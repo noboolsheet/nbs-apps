@@ -5,6 +5,34 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — Base de verdad a cero: fuera las tareas huérfanas y el pago de prueba ✅
+
+Último recorte del owner: «borra las tareas que sin los proyectos no sirven a nada, además son viejas. Borra también
+el pago de prueba que no quiero que se archive por gusto».
+
+Las **6 tareas** eran del 14-ago, todas de primer nivel (ninguna subtarea que arrastrar, comprobado antes) y sin
+proyecto desde que se vació Notion. El **pago** era el fixture de 100 € `PENDING` sin cliente ni contacto. Fuera los
+dos, con sus rastros: `notes`, `change_events` y `outbox_events` van **a mano** porque son polimórficas y no hay FK que
+las arrastre —`deleteRecordTraces` es el único sitio del código que las conoce y aquí había que replicarlo— más 8
+`audit_logs`.
+
+**De paso, dos residuos del mismo rato:** el `audit_log` de una captura de la bandeja que se había escapado de la
+lista de la tanda anterior, y el intento con GitHub de las 16:54 —conectar, 5 sincronizaciones fallidas por
+`falta GITHUB_TOKEN`, desconectar a las 16:55—, que dejaba 1 `job` FAILED y 5 `sync_runs` FAILED de una integración
+que ya no existe. Se habrían ido con la rotación, pero mientras tanto salen en «Estado del sistema › errores
+recientes» y como «última sync» al reconectar GitHub.
+
+**Estado: 35 de 36 tablas a cero.** La única con filas es `audit_logs`, con los 12 CONNECT/DISCONNECT de las cinco
+integraciones: eso sí es historia que vale (cuándo se conectó y se desconectó cada una, incluida la prueba en vivo de
+F-43). Queda, aparte, la organización, el usuario del owner con su credencial y su sesión.
+
+**Y el detalle que el owner nombró sin nombrarlo:** «no quiero que se archive por gusto» es el barrido
+`sweep.terminal_archive`, que a los 7 días archiva lo que esté en estado terminal midiendo por `updated_at`. Con la
+tabla vacía no tiene nada que hacer; era la razón correcta para borrar en vez de dejarlo ahí.
+
+Verificado: `/api/health/db` en `ok` y el e2e completo (J1–J18 + hardening) pasa contra la base vacía. Backups
+`180232` (antes) y `180350` (después).
+
 ## 2026-12-26 — Base a cero: lo que vive en Notion también fuera ✅ (y F-43 confirmado en vivo)
 
 **F-43 confirmado funcionando, no sólo en test:** tras recrear la imagen `web`, el owner desconectó Notion y quedó
