@@ -5,6 +5,45 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — La base local, limpia de datos de prueba · y el e2e deja de ensuciarla ✅
+
+El owner autorizó borrar los datos de prueba. Antes de tocar nada, **backup** (`scripts/backup.sh`, recién arreglado),
+y la limpieza entera en **una transacción**, ensayada tres veces con `ROLLBACK` hasta que salió sin un solo error.
+
+**Qué se borró, en tres grupos:**
+1. **15 organizaciones de prueba** (`tw-*`, `J Org`, `ret-*`) con sus 56 `automation_runs`, 8 `change_events`, 1
+   `inbox_channel` y sus miembros.
+2. **28 usuarios de prueba** (`repro-*`, `f26-*`, `journeys-*`, `rev-*`, `owner@example.com` del seed…) con sus
+   sesiones y credenciales. Queda **uno**: el del owner.
+3. **El dataset del seed** dentro de la organización real, identificado por su **ID fijo**
+   `00000000-0000-0000-0000-%` (`packages/db/src/seed.ts`) y no por el nombre: Acme Corp, Globex, Jane Doe, la
+   oportunidad «Acme website revamp», los tres proyectos con sus 5 tareas, «Business OS», «Lanzar Control Tower», los
+   2 servicios, las 3 capacidades, 2 decisiones, 3 ítems de conocimiento, 2 reutilizables y los 2 del portafolio.
+
+**Lo que NO se tocó, y por qué importa:** los **5 clientes, 5 contactos, 3 oportunidades y 7 tareas vienen de Twenty**
+(`external_identities`), así que no son de CT para borrarlos — ADR-009. El owner nombró cuatro clientes actuales y en
+la base hay cinco: **EFESTO** y **UAI-UTCS** no estaban en su lista, pero «Digitalizacion de UAI-UTCS» es un proyecto
+**CLOSED**, o sea historia de un trabajo hecho. Se quedan: si sobran, el sitio donde se quitan es **Twenty**, y el
+siguiente sync los retira aquí solo.
+
+**Dos cosas que el borrado por patrón de ID NO cogía**, y que son exactamente el fallo que avisa M40: «Globex Prod DB»
+era un recurso con **ID real** colgando del cliente Globex, y su identidad de Notion quedó **huérfana**. Un puntero a
+una fila muerta hace que el sync haga `UPDATE … WHERE id = <muerto>`, toque 0 filas, lo cuente como actualizado y el
+registro no vuelva **jamás**, sin error. Purgadas las identidades sin destino, como hace `reconcileMissing`.
+
+**Y de dónde salía la basura: `scripts/e2e-journeys.sh` no tenía `trap`.** Limpiaba al final, así que una ejecución que
+no llegaba al final —Ctrl-C, un `exit` a mitad, el server que no levanta— dejaba su organización y su usuario dentro
+**para siempre**. Ahí estaban los 15 `J Org` y los 28 `journeys-*`. Ahora la limpieza es `cleanup()` registrada en
+`trap … EXIT INT TERM` **antes** de crear nada. De paso, a la lista de tablas le faltaban **ocho** —`automation_runs`,
+`sync_runs`, `review_items`, `payments`, `assets`, `services`, `calendar_events`, `log_archives`— y las hijas sin
+`organization_id` (`project_phases`, `project_assets`, `service_capabilities`) no se borraban, así que la FK bloqueaba
+el borrado del padre **en silencio**, porque `psql_t` se traga el stderr.
+
+Verificado de verdad, no por lectura: la suite completa pasa (**J1–J18 + hardening, todo OK**) y **no deja ni una fila**;
+y un run **interrumpido a propósito** con `kill -INT` a mitad tampoco deja organización, ni usuario, ni el puerto
+ocupado. Recuento final: 1 organización · 1 usuario · 5 clientes · 5 proyectos · 7 tareas · 37 identidades externas.
+Backups en `backups/` (antes y después).
+
 ## 2026-12-26 — Levantar Control Tower en el Mac: el backup no corría y los documentos mentían el nombre del `.env` ✅
 
 El owner decide **trabajar en local** en vez de en el VPS. Levantar el stack no tenía misterio —el volumen
@@ -36,9 +75,7 @@ Creados `.env.dev` (worker, con `SYNC_DAILY_HOUR=-1`: en local el sync se lanza 
 `pnpm dev` en el host, con el **mismo** `BETTER_AUTH_SECRET` que el contenedor, así la sesión del navegador vale en
 los dos modos). Ambos gitignored.
 
-**Lo que queda, y es decisión del owner:** la base local mezcla datos reales con **basura de pruebas** —15
-organizaciones `tw-*`/`J Org`/`ret-*`, 27 usuarios `repro-*`/`f26-*`, y los proyectos `Acme Website`/`Globex Portal`/
-`Internal Automation` del seed—. No se ha borrado nada.
+**Lo que quedaba —la basura de pruebas— se limpió el mismo día:** ver la entrada de abajo.
 
 Verificado: `pnpm -r typecheck` · `pnpm lint` · `pnpm test` (**224**) · `pnpm build`.
 

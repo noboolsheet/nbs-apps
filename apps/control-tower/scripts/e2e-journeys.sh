@@ -31,6 +31,48 @@ JAR=/tmp/ct-journeys.txt; rm -f $JAR
 EMAIL="journeys-$(date +%s)@example.com"
 uuid() { grep -oE '"id":"[0-9a-f-]{36}"' | head -1 | grep -oE '[0-9a-f-]{36}'; }
 
+# --- limpieza (registrada ANTES de crear nada) ---
+# Va en un `trap` y no al final del script porque SIN ÉL una ejecución que no llega al final —Ctrl-C, un
+# `exit` a mitad, el server que no levanta— dejaba su organización y su usuario dentro de la base de dev
+# PARA SIEMPRE. Así se llenó: 15 organizaciones «J Org»/«tw-*» y 28 usuarios `journeys-*`/`repro-*` que
+# hubo que borrar a mano el 2026-12-26. El trap corre pase lo que pase.
+#
+# La lista cubre TODAS las tablas con `organization_id` (hija→padre, según las FKs reales). Las que no lo
+# tienen se acotan por su padre. Faltaban ocho —`automation_runs`, `sync_runs`, `review_items`, `payments`,
+# `assets`, `services`, `calendar_events`, `log_archives`— y, como `psql_t` se traga el stderr, el borrado
+# que la FK bloqueaba fallaba **en silencio**.
+ORGID=''
+USERID=''
+cleanup() {
+  if [ -n "$ORGID" ]; then
+    # Hijas sin `organization_id`: se acotan por su padre y van ANTES que él o la FK bloquea el borrado.
+    psql_t "delete from project_phases where project_id in (select id from projects where organization_id='$ORGID');" >/dev/null
+    psql_t "delete from project_assets where project_id in (select id from projects where organization_id='$ORGID');" >/dev/null
+    psql_t "delete from service_capabilities where service_id in (select id from services where organization_id='$ORGID');" >/dev/null
+    psql_t "update projects set current_phase_id = null where organization_id='$ORGID';" >/dev/null
+    for t in quick_notes notes learning_items resources inbox_channels audit_logs change_events \
+             outbox_events portfolio_items review_items payments tasks deliverables decisions documents \
+             knowledge_items knowledge_inbox external_identities integrations jobs automation_runs \
+             automations sync_runs calendar_events log_archives projects contacts opportunities clients \
+             assets services capabilities goals strategic_areas; do
+      psql_t "delete from $t where organization_id='$ORGID';" >/dev/null
+    done
+    psql_t "delete from organization_members where organization_id='$ORGID';" >/dev/null
+  fi
+  if [ -n "$USERID" ]; then
+    psql_t "delete from sessions where user_id='$USERID'; delete from accounts where user_id='$USERID';" >/dev/null
+    psql_t "delete from organization_members where user_id='$USERID';" >/dev/null
+    psql_t "delete from users where id='$USERID';" >/dev/null
+  fi
+  [ -n "$ORGID" ] && psql_t "delete from organizations where id='$ORGID';" >/dev/null
+  kill $SRV 2>/dev/null
+  kill_port $PORT
+  return 0
+}
+# INT y TERM además de EXIT: con un `trap` sólo en EXIT, un Ctrl-C mata el shell sin pasar por él
+# en algunas versiones de bash — justo el caso que esto viene a tapar.
+trap cleanup EXIT INT TERM
+
 # --- provisioning ---
 USERID=$(curl -s -c $JAR -X POST "$B/api/auth/sign-up/email" -H 'Content-Type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"supersecret123\",\"name\":\"J\"}" | uuid)
 # El hook de registro auto-provisiona una org; para aislar el test la quitamos y creamos la nuestra.
@@ -256,10 +298,6 @@ check "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/clients" -H '
 check "$(curl -s -D - -o /dev/null "$B/" | grep -qi 'x-content-type-options: nosniff' && echo present)" "present" "cabecera de seguridad presente"
 
 # --- cleanup ---
-for t in quick_notes notes learning_items resources inbox_channels audit_logs change_events outbox_events portfolio_items tasks deliverables decisions documents knowledge_items knowledge_inbox external_identities integrations jobs projects contacts opportunities clients capabilities goals strategic_areas; do
-  psql_t "delete from $t where organization_id='$ORGID';" >/dev/null
-done
-psql_t "delete from organization_members where organization_id='$ORGID'; delete from sessions where user_id='$USERID'; delete from accounts where user_id='$USERID'; delete from users where id='$USERID'; delete from organizations where id='$ORGID';" >/dev/null
-kill $SRV 2>/dev/null; kill_port $PORT
+# La limpieza vive en `cleanup()`, registrada con `trap` más arriba: aquí sólo se cierra el informe.
 echo "-----"
 if [ "$FAIL" = "0" ]; then echo "TODOS LOS JOURNEYS OK ✅"; else echo "HAY FALLOS ❌"; exit 1; fi
