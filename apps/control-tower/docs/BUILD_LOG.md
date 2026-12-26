@@ -5,6 +5,51 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — Base a cero: lo que vive en Notion también fuera ✅ (y F-43 confirmado en vivo)
+
+**F-43 confirmado funcionando, no sólo en test:** tras recrear la imagen `web`, el owner desconectó Notion y quedó
+el `DISCONNECT` a las **16:51:59** en `audit_logs`. Los **50 `sync_runs` siguen ahí con el puntero a null** — justo lo
+que el arreglo buscaba: la integración se va, el historial se queda.
+
+**Y después, la puesta a cero.** «Pon a cero todos los datos de Control Tower que vivan en Notion para que los coja
+directamente desde el Notion cuando lo vuelva a conectar y no haya basura.»
+
+**Lo que hubo que comprobar antes de borrar, porque la respuesta no era obvia:** en `notion-specs.ts`, `project`,
+`asset`, `capability`, `decision`, `knowledge_item`, `goal`, `service`, `strategic_area` y `review_item` son
+**bidireccionales** (tienen `importFromNotion`) ⇒ Notion las devuelve. Pero **`resource` y `learning_item` son
+push-only**: de ésas no vuelve NADA, y borrarlas habría sido pérdida definitiva. Hoy estaban las dos a 0, así que no
+costó nada — pero la comprobación es obligatoria antes de vaciar cualquiera de estas tablas.
+
+**Dos cosas que salieron al mirar:**
+- **Los 6 activos eran 3 pares duplicados** —`alondra-web`, `hct-web` y `piserver_config`, cada uno dos veces: uno con
+  identidad `GITHUB+NOTION` y otro sólo `NOTION`—. Es exactamente la duplicación que avisa el `CLAUDE.md` («repoblar
+  desde Notion/GitHub duplica por diseño»), materializada desde la migración a vibox. La puesta a cero la limpia.
+- **5 filas no tenían identidad de Notion**, o sea que nunca llegaron allí y Notion no las devolvería: los
+  `knowledge_items` «Procesado Boreal» y «Charla sobre Zentauro y colas (v2)» y los `review_items` «Artículo de
+  prueba» y «Sin procesar Aurora». Revisadas una a una antes de borrar: `source_url = https://example.com/z`, resúmenes
+  vacíos, un `reviewed_at` de 2025 — **fixtures de las pruebas del 2026-09-01**, que es justo la basura que había que
+  quitar.
+
+Vaciadas las 16 tablas espejadas con sus hijas (`project_phases`, `project_assets`, `service_capabilities`) y sus
+rastros: **17 identidades** (NOTION **y GITHUB**, porque las de GitHub sólo apuntaban a los activos que se iban y un
+puntero huérfano hace que el sync actualice 0 filas en silencio), 37 `audit_logs`, 5 `change_events`, 13
+`outbox_events` y los 50 `sync_runs` de Notion/GitHub, que describían importaciones de filas que ya no existen.
+
+**Lo que queda a propósito:** 1 organización, 1 usuario, **6 tareas** (ninguna tarea se espeja a Notion, F-18; son
+CT-nativas desde que se les cortó el cordón con Twenty) y **1 pago** de prueba (Pagos es CT-nativo, no vive en Notion;
+queda señalado para que el owner decida). Cero clientes, contactos, oportunidades, proyectos, activos, decisiones,
+conocimiento, áreas, objetivos, servicios y capacidades. **Cero identidades externas: no hay un solo puntero huérfano.**
+
+Verificado: `/api/health/db` en `ok`, las nueve secciones responden, y el e2e completo (J1–J18 + hardening) pasa contra
+la base ya vacía — el estado vacío de cada pantalla no rompe nada. Backups antes y después (`175359`).
+
+**Siguiente paso, decidido por el owner:** antes de conectar el Twenty nuevo va a configurar sus entidades y etiquetas,
+y luego lo da a revisar para **mapear las etiquetas antes del sync**. Lo que habrá que mirar entonces: los 13 stages de
+oportunidad (si se separan, el pull cae a `LEAD` y el push devuelve 400, ver ADR-002 addendum), el vocabulario de
+`PERSON_RELATIONSHIP_ROLE` y `COMPANY_RELATIONSHIP_ROLE`, y los nombres de los campos de roles en
+`configuration.fields.{personRelationshipRoles,companyRelationshipRoles}` — sin ellos no se reclasifica a nadie y el
+run sale «con advertencias» (ADR-010 y su addendum).
+
 ## 2026-12-26 — El CRM, a cero · y por qué Notion no se dejaba desconectar (F-43) ✅
 
 Dos cosas del owner en el mismo mensaje.
