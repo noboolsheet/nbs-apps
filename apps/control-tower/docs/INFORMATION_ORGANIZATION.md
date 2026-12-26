@@ -24,6 +24,15 @@ Cada sistema es dueño de una capa, sin duplicar la verdad:
 Espeja los dominios de negocio (los mismos que Notion/CT), orientada a *ficheros*. La carpeta raíz es la que
 está compartida con la service-account y configurada en `integrations.configuration.folderId`.
 
+**`folderId` real (2026-12-26):** `13jj1Pu6PCQWH8nwHQtsPd_aQg5Ay6Q9l` — la carpeta «Control Tower Drive». Queda
+escrito aquí por lo mismo que los `database_id` de Notion viven en `NOTION_INFORMATION_ARCHITECTURE.md` §9: **no es un
+secreto** (va en la URL de la carpeta) y **sólo existía dentro de `integrations.configuration`**, que se borra al
+desconectar la integración. Hubo que rescatarlo de un `pg_dump`. Se pega en la UI así:
+
+```json
+{ "folderId": "13jj1Pu6PCQWH8nwHQtsPd_aQg5Ay6Q9l" }
+```
+
 ```
 📁 Control Tower Drive  (carpeta compartida raíz = folderId)
 ├── 01 — Business          (estrategia, modelo de negocio, ANEXOS de los SOP*, legal & admin, facturas)

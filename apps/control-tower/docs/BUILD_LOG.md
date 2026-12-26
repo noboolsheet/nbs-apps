@@ -5,6 +5,25 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — El `folderId` de Drive sólo vivía en la base, y se había borrado ✅
+
+Al tocar conectar Drive, la UI pide «Configuración» y lo que quiere es **un `folderId`**: la carpeta raíz que indexa.
+Ese valor **sólo existía dentro de `integrations.configuration`**, y esa fila se borra al desconectar la integración
+—cosa que el owner hizo ayer a las 16:15 UTC—. No estaba en ningún documento.
+
+Recuperado de un `pg_dump`, no de memoria: `backups/control-tower-20261226-162332.sql.gz` (15:23 UTC, anterior a las
+desconexiones) → **`13jj1Pu6PCQWH8nwHQtsPd_aQg5Ay6Q9l`**, la carpeta «Control Tower Drive». De paso se confirmó que
+sólo GDRIVE y NOTION tenían configuración (Twenty, GitHub y Calendar la tenían a `NULL`: van sólo por env) y que el
+mapa de Notion del backup es **idéntico** al que se escribió ayer en el contrato — dos fuentes, mismo valor.
+
+Anotado donde tenía que haber estado desde el principio, en `INFORMATION_ORGANIZATION.md`, junto al árbol de carpetas,
+y copiado a `backups/export-antes-de-limpiar/drive-folder.json`. **El mismo razonamiento que para los `database_id` de
+Notion:** no es un secreto —va en la URL de la carpeta— y perderlo cuesta ir a buscarlo a mano o, peor, apuntar a otra
+carpeta sin notarlo.
+
+**El patrón, que ya van dos:** lo que vive sólo en `integrations.configuration` desaparece al desconectar. Las dos
+únicas integraciones que tienen configuración son Notion y Drive, y ahora las dos la tienen escrita en su documento.
+
 ## 2026-12-26 — El contrato de Notion listaba 8 bases y hay 10 ✅
 
 Tocaba explicar cómo reconectar Notion, y al cruzar el contrato con la configuración real salió un agujero.
