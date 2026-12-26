@@ -326,6 +326,36 @@ LOW/MEDIUM/HIGH/URGENT.
 | Projects | `3bbbecf260de800a8b9dd93a80b3364b` | 🔧 `Start / Target` (1 fecha) → separar en `Start date` + `Target date`; typo `Knowlegde Items`; `Client`=texto (ok) |
 | Knowledge Items | `3bbbecf260de80af9b27e29c3914c317` | ❓ relaciones Area/Project/Client/Service/Capability sin contrapartida en CT (§4.1) — decidir |
 | Assets | `3bbbecf260de807ea535c54ea5cbd588` | ➕ falta `Description` (rich_text) |
+| Resources | `3bbbecf260de80269c33e634034ff8dc` | ✅ **push-only** (sin `importFromNotion`: CT es el único dueño) |
+| Learning Path | `3bbbecf260de80d09db4d6c84d67e3c1` | ✅ **push-only** (ídem) |
+| Review Queue («Por revisar») | — | ⬜ **sin DB en Notion**: la spec existe y es bidireccional, pero la clave `reviewItems` nunca se configuró, así que no se sincroniza |
+
+> **⚑ Actualizado el 2026-12-26: faltaban `Resources` y `Learning Path`.** Entraron después del 2026-08-13 y la tabla
+> se quedó con las 8 de entonces. Importa porque `runNotionSync` **sólo recorre las claves que haya** en
+> `configuration.databases`: una que falte no da error, simplemente **no se sincroniza**. Quien reconstruyera la
+> configuración copiando de aquí habría perdido dos sin enterarse.
+
+**La configuración completa, tal cual se pega en la UI** (Automatización › Integraciones › Notion › Configuración):
+
+```json
+{
+  "databases": {
+    "decisions":      "3babecf260de802aa2d0c25fa802780b",
+    "strategicAreas": "3bbbecf260de8067a74ec7fbaa46c7cc",
+    "capabilities":   "3bbbecf260de80a29200fe7102d73a1f",
+    "services":       "3bbbecf260de803ab430c7a1adb7a550",
+    "goals":          "3bbbecf260de80f296f3e7cdd9ed2426",
+    "projects":       "3bbbecf260de800a8b9dd93a80b3364b",
+    "knowledgeItems": "3bbbecf260de80af9b27e29c3914c317",
+    "assets":         "3bbbecf260de807ea535c54ea5cbd588",
+    "resources":      "3bbbecf260de80269c33e634034ff8dc",
+    "learning":       "3bbbecf260de80d09db4d6c84d67e3c1"
+  }
+}
+```
+
+Los nombres de clave **no son libres**: son exactamente los de `RUNNERS` en
+`packages/application/src/integrations/notion-specs.ts`. Una clave mal escrita se ignora sin avisar.
 
 **Relaciones:** el push de relaciones (Goal→Area, Project→Service, Services↔Capabilities) es una 2ª pasada (resuelven
 `notion_page_id` cruzando `external_identities`, en el orden de §3). La 1ª pasada empuja campos escalares.

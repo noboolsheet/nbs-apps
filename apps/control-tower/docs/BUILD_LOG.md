@@ -5,6 +5,28 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — El contrato de Notion listaba 8 bases y hay 10 ✅
+
+Tocaba explicar cómo reconectar Notion, y al cruzar el contrato con la configuración real salió un agujero.
+
+**§9 de `NOTION_INFORMATION_ARCHITECTURE.md` listaba 8 `database_id`**; la configuración que corría de verdad —rescatada
+a `backups/export-antes-de-limpiar/notion-databases.json` antes de desconectar la integración— tiene **10**:
+`resources` y `learning` entraron después del 2026-08-13 y nadie volvió a la tabla.
+
+**Por qué no es cosmético:** `runNotionSync` recorre **sólo las claves que haya** en `configuration.databases`
+(`for (const [key, id] of Object.entries(databases))`, sin validar nada contra `RUNNERS`). Una clave que falte **no da
+error**: simplemente esa entidad no se sincroniza. Quien reconstruyera la configuración copiando del contrato —que es
+exactamente lo que tocaba hacer hoy— habría perdido dos entidades sin enterarse jamás.
+
+Completada la tabla con las dos, marcadas **push-only** (no tienen `importFromNotion`: CT es su único dueño), y
+añadida la fila de **Review Queue**, que sigue sin DB en Notion — la spec existe y es bidireccional, pero la clave
+`reviewItems` nunca se configuró, así que «Por revisar» no se sincroniza. Estaba como `⟨PENDIENTE⟩` en §4.11 desde el
+principio y no figuraba en §9 en absoluto.
+
+Y se pega en el contrato **el JSON completo tal cual va en la UI**, con un aviso de que los nombres de clave no son
+libres: son los de `RUNNERS` y uno mal escrito se ignora en silencio. **Comprobado que el JSON del documento es
+idéntico al que tenía el sistema vivo** (10 claves, `==` exacto), no transcrito a ojo.
+
 ## 2026-12-26 — `install-google-sa-key.sh`: el paso que fallaba siempre, hecho por el script ✅
 
 Al reconectar los calendarios, el owner tiene la cuenta de servicio viva y los calendarios ya compartidos de cuando
