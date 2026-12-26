@@ -5,6 +5,40 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — Conectar un Twenty NUEVO: qué pasa de verdad, y las tareas sueltas del muerto ✅
+
+El Twenty de vibox ya no funciona y el owner está montando uno nuevo en local. Preguntó lo correcto: al conectarlo,
+¿se actualiza la información y se borra lo que no aparezca? Comprobado **en el código**, no de memoria:
+
+- **Actualizar: sólo lo que pueda emparejar por el UUID del registro en Twenty.** `sync-twenty.ts` resuelve con
+  `resolveInternalId(provider,'company',externalId)` y **no tiene reserva por nombre**. Una instancia nueva genera
+  UUID nuevos ⇒ **no empareja nada**: todo entra como creación. El `slug` lleva `-<8 primeros del externalId>`, así
+  que ni siquiera chocaría: no hay error que avise.
+- **Borrar: no. Archiva.** `reconcileMissing` lo dice explícito —«se archiva, no se borra, a propósito»—: lo que deja
+  de venir va a Ajustes › Archivados, reversible.
+- **Mientras el Twenty nuevo esté vacío no pasa nada:** la guardia del pull vacío (`seen.size === 0`) existe para un
+  token caído y aquí protege igual. El efecto llega con el **primer sync con datos**: los 5 clientes, 5 contactos y 3
+  oportunidades viejos se **archivan** y se crean los nuevos al lado.
+
+**Lo que hizo falta mirar antes de proponer nada: CT es HOY la única copia viva de ese CRM.** El Twenty que lo tenía
+está muerto, así que los correos, teléfonos y cargos de Ilena, Francesca, Antonio, Salvatore y Cataldo sólo existen
+aquí. Borrar primero y cargar después habría sido perderlos. Exportados a CSV (`backups/twenty-import/`, gitignored,
+**con datos personales**) para poder cargarlos en el Twenty nuevo: empresas, personas y oportunidades.
+
+**Y una mina que había que desactivar: las 7 tareas estaban atadas al Twenty muerto.** Tenían identidad `TWENTY/task`
+de un pull viejo, pero por **F-18** el owner decidió (2026-09-26) que las tareas **viven en CT** y el pull de tasks
+está inerte. Mientras esas identidades existieran, el día que el Twenty nuevo tuviera **una** tarea la guardia del
+pull vacío dejaba de aplicar y `reconcileMissing` **archivaba las siete de golpe** — trabajo real («Hacer Sitio Web
+Alondra», «Crear Ditio Web HCT», «Preparar Propuesta del Curso Cataldo») que el origen nuevo no va a devolver nunca.
+Cortado el cordón: borradas las 6 identidades `TWENTY/task` (sus `external_id` eran de una instancia que ya no existe,
+así que no valían para nada) y las tareas pasan a ser **nativas de CT**, que es lo que F-18 dejó decidido. De paso se
+fue «Tarea de prueba», la última de la tanda de prueba: sobrevivió a la limpieza anterior porque venía de Twenty y
+tenía ID real, no del seed.
+
+**Queda por decidir el orden de la carga** (el owner elige): archivar-y-purgar desde Ajustes › Archivados después del
+primer sync —que es el camino que el propio diseño prevé y no necesita SQL— o limpiar antes a mano. Lo segundo sólo
+tiene sentido **una vez el Twenty nuevo ya tenga los datos**.
+
 ## 2026-12-26 — `dev` y `prod` en GitHub, y una copia diaria que de verdad corre ✅
 
 Dos encargos del owner, los dos con una sorpresa dentro.
