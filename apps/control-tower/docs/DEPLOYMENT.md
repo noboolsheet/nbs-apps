@@ -64,10 +64,19 @@ Los secretos van en **`apps/control-tower/.env.<perfil>`** (gitignored) y los **
 de sync (ver plantilla en `.env.example`). **No hay un `.env` a secas: hay uno por perfil** — `.env.dev` en el Mac,
 `.env.prod`/`.env.demo` en vibox—, y es el nombre que leen tanto `compose.yml` (local) como
 `deploy-control-tower.sh <perfil>`:
-- **Twenty** (self-hosted): `TWENTY_API_URL=http://twenty.app.prod:3000` (DNS interno de Docker),
-  `TWENTY_API_KEY` (créala en Twenty → Settings → APIs & Webhooks), y `TWENTY_CRM_URL=http://<TWENTY_TS_IP>:3000`
-  (URL del navegador vía Tailscale) para el enlace "Open in CRM". Desde una máquina de dev que no resuelve
-  `twenty.app.prod`, apunta `TWENTY_API_URL` a la IP de Tailscale.
+- **Twenty** (self-hosted): `TWENTY_API_KEY` se crea en Twenty → Settings → APIs. Las dos URLs dependen de dónde
+  corra Twenty, y **no son la misma**: `TWENTY_API_URL` la usa el contenedor del worker, `TWENTY_CRM_URL` la usa tu
+  navegador (enlace "Open in CRM").
+  - **En el Mac (perfil `dev`), que es donde está Twenty desde el 2026-12-26:**
+    `TWENTY_API_URL=http://host.docker.internal:3000` y `TWENTY_CRM_URL=http://localhost:3000`.
+    `localhost` NO vale para la primera (dentro del contenedor es el propio contenedor) y `twenty.app.dev` tampoco
+    (el `compose.yml` local es self-contained y no comparte red con el stack de Twenty). Docker Desktop sí reenvía
+    `host.docker.internal` al loopback del host, aunque Twenty esté atado a `127.0.0.1`.
+  - **En un servidor (perfil `prod`):** `TWENTY_API_URL=http://twenty.app.prod:3000` (DNS interno de Docker) y
+    `TWENTY_CRM_URL=http://<TWENTY_TS_IP>:3000` (vía Tailscale).
+
+  Al cambiar cualquiera de las tres, **recrea** el worker (`docker compose up -d --force-recreate worker`): el
+  `env_file` se lee al crear el contenedor, no al reiniciarlo.
 - **Notion**: `NOTION_API_KEY` (integración interna; comparte con ella las páginas/DB).
 - **GitHub**: `GITHUB_TOKEN` (PAT lectura de repos) + opcional `GITHUB_OWNER`.
 - **Google Drive y Google Calendar**: `GOOGLE_SA_KEY_B64` = clave JSON de una **cuenta de servicio** en base64 (el
