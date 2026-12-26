@@ -314,8 +314,10 @@ crea nada; CT lo **propone** (aviso en Inicio + botón en la ficha de la oportun
 
 - **SÓLO referencias, NUNCA secretos.** `credential_location` es un **puntero** al gestor de secretos (p. ej.
   "1Password → Clientes"), jamás el secreto. Las credenciales NO van en la DB ni en Notion.
-- Secretos de integración en **`apps/control-tower/.env`** (gitignored; `.env.*` ignorado salvo `.env.example`),
-  inyectados al **worker** vía `env_file`.
+- Secretos de integración en **`apps/control-tower/.env.<perfil>`** (gitignored; `.env.*` ignorado salvo
+  `.env.example`), inyectados al **worker** vía `env_file`. **Uno por perfil, no un `.env` a secas:** `.env.dev` es
+  el que lee `compose.yml` en el Mac y `.env.prod`/`.env.demo` los que carga `deploy-control-tower.sh <perfil>`.
+  Varios documentos antiguos todavía dicen «`.env`» a secas; el nombre bueno es el del perfil.
 - Tokens de canales del Inbox: se guardan **hasheados** (SHA-256); el texto plano se muestra una sola vez al crear/regenerar.
 
 ## Convenciones

@@ -5,6 +5,43 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — Levantar Control Tower en el Mac: el backup no corría y los documentos mentían el nombre del `.env` ✅
+
+El owner decide **trabajar en local** en vez de en el VPS. Levantar el stack no tenía misterio —el volumen
+`control-tower-dev_ct_pgdata_dev` seguía ahí con los datos de agosto (Alondra, HCT, EFESTO, Tempsa, UAI-UTCS) y las
+**31/31 migraciones aplicadas**—, pero al verificar el camino entero salieron dos cosas rotas.
+
+**1. `scripts/backup.sh` y `scripts/restore.sh` NO corrían en el Mac.** `set -u` + `"${EXEC_ARGS[@]}"` con el array
+**vacío** aborta con `unbound variable` en **bash 3.2**, que es el que trae macOS (en Fedora, bash 5, funciona). O sea:
+el único script de copia de seguridad del proyecto fallaba justo en la máquina donde ahora viven los datos, y fallaba
+**antes** de escribir nada —dejaba un `.sql.gz` de 20 bytes y se iba—. Arreglado expandiendo con
+`${EXEC_ARGS[@]+"${EXEC_ARGS[@]}"}` (ambos scripts, con el porqué escrito al lado). Comprobado de verdad: backup de
+42 KB + `restore.sh` a una base de pruebas → **43 tablas**, y la base de pruebas borrada después. `xargs -r` sí existe
+en este macOS, no hacía falta tocarlo. Es la misma clase de trampa que la raíz avisa para las rutas: **lo que sólo se
+prueba en una de las dos máquinas, en la otra está roto**.
+
+**2. El fichero de secretos no se llama `.env`.** Se llama **`.env.<perfil>`** y así lo leen los dos sitios que
+importan: `compose.yml` (`env_file: ./.env.dev`) y `deploy-control-tower.sh <perfil>`. `.env.example` y el README ya
+lo decían bien desde 2026-09-27, pero `DEPLOYMENT.md` (la receta de «conectar integraciones», que es la que se sigue
+con las manos) y la **regla dura** de `CLAUDE.md` seguían diciendo `.env` a secas. Cuesta diez minutos de «he puesto
+la clave y el worker no la ve». Corregidos los dos, y en `CLAUDE.md` queda dicho que los documentos antiguos usan el
+nombre viejo. **No se tocan** el `BUILD_LOG` histórico ni las auditorías (son fotos de su momento); quedan con el
+nombre antiguo, a propósito. Siguen diciendo `.env` a secas, sin corregir: `SECURITY.md` §37, `SECURITY_CHECKLIST.md`
+§77-78 y `ROTATE_GOOGLE_SA_KEY.md` — operativos los tres, y el de rotar la clave de Google es el que más duele.
+
+**Dejado listo en el Mac** (sin tocar ni un dato): `pnpm install` al día, migraciones aplicadas, imágenes `web` y
+`worker` reconstruidas desde el código de `6490272` (la de `worker` bajó de 1,35 GB a 402 MB — el adelgazamiento del
+Dockerfile nunca se había horneado aquí), los tres contenedores arriba y `/api/health` + `/api/health/db` en `ok`.
+Creados `.env.dev` (worker, con `SYNC_DAILY_HOUR=-1`: en local el sync se lanza a mano) y `apps/web/.env.local` (para
+`pnpm dev` en el host, con el **mismo** `BETTER_AUTH_SECRET` que el contenedor, así la sesión del navegador vale en
+los dos modos). Ambos gitignored.
+
+**Lo que queda, y es decisión del owner:** la base local mezcla datos reales con **basura de pruebas** —15
+organizaciones `tw-*`/`J Org`/`ret-*`, 27 usuarios `repro-*`/`f26-*`, y los proyectos `Acme Website`/`Globex Portal`/
+`Internal Automation` del seed—. No se ha borrado nada.
+
+Verificado: `pnpm -r typecheck` · `pnpm lint` · `pnpm test` (**224**) · `pnpm build`.
+
 ## 2026-10-04 — Un cliente que es una persona ya no parece una ficha a medias ✅
 
 Con la columna «Relación» puesta, el owner vio el efecto secundario y lo corrigió el mismo día:

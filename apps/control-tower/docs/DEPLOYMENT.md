@@ -41,11 +41,11 @@ cp .env.example .env
 curl -s http://<IP-Pi>:4272/api/health        # {"status":"ok"}
 curl -s http://<IP-Pi>:4272/api/health/db      # {"status":"ok"} cuando la db responde
 ```
-`deploy-control-tower.sh` carga `envs/.env.prod` + `apps/control-tower/.env`, crea `CONTROL_TOWER_DATA_DIR`
+`deploy-control-tower.sh` carga `envs/.env.prod` + `apps/control-tower/.env.prod`, crea `CONTROL_TOWER_DATA_DIR`
 (bind-mount de PostgreSQL), levanta el stack y ejecuta `pnpm --filter @ct/db migrate` en el worker.
 
 > ⚠️ **Usa SIEMPRE el script para desplegar/recrear**, nunca `docker compose …` a pelo. El `DATABASE_URL` de
-> prod se construye de `POSTGRES_USER/PASSWORD/DB`, que viven en `apps/control-tower/.env` y **solo el script
+> prod se construye de `POSTGRES_USER/PASSWORD/DB`, que viven en `apps/control-tower/.env.prod` y **solo el script
 > los carga al shell** para la interpolación. Un `docker compose` manual sin cargarlos generaría una URL con
 > usuario vacío (→ fallo `password authentication failed for user "root"`). El compose ahora tiene guardas `:?`
 > que **abortan con un error claro** si faltan esas variables, en vez de romperse en silencio. Si de verdad
@@ -60,8 +60,10 @@ docker compose --env-file ../../envs/.env.prod -f control-tower.docker-compose.p
 ```
 
 ## Conectar integraciones (Twenty / Notion / GitHub / Google Drive)
-Los secretos van en `apps/control-tower/.env` (gitignored) y los **lee el worker** al ejecutar un job de sync
-(ver plantilla en `.env.example`):
+Los secretos van en **`apps/control-tower/.env.<perfil>`** (gitignored) y los **lee el worker** al ejecutar un job
+de sync (ver plantilla en `.env.example`). **No hay un `.env` a secas: hay uno por perfil** — `.env.dev` en el Mac,
+`.env.prod`/`.env.demo` en vibox—, y es el nombre que leen tanto `compose.yml` (local) como
+`deploy-control-tower.sh <perfil>`:
 - **Twenty** (self-hosted): `TWENTY_API_URL=http://twenty.app.prod:3000` (DNS interno de Docker),
   `TWENTY_API_KEY` (créala en Twenty → Settings → APIs & Webhooks), y `TWENTY_CRM_URL=http://<TWENTY_TS_IP>:3000`
   (URL del navegador vía Tailscale) para el enlace "Open in CRM". Desde una máquina de dev que no resuelve
@@ -74,7 +76,8 @@ Los secretos van en `apps/control-tower/.env` (gitignored) y los **lee el worker
   `GOOGLE_DRIVE_TOKEN`/`GOOGLE_CALENDAR_TOKEN` quedan sólo como **fallback de desarrollo** (access token estático que
   caduca ~1h). Valida siempre que el base64 decodifica a JSON válido antes de sincronizar.
 
-Tras editar `.env`, recarga el worker (`./deploy-control-tower.sh <env>` o reinicia el contenedor worker).
+Tras editar `.env.<perfil>`, **recrea** el worker (`./deploy-control-tower.sh <perfil>` en el servidor; en local
+`docker compose up -d --force-recreate --no-deps worker`). Un `restart` a secas NO relee el `env_file`.
 Luego en la UI `/automation/integrations`: **Connect** el proveedor → **Sync now**. El estado (ACTIVE/ERROR) y
 `lastHealthCheckAt` se actualizan al terminar el sync; el detalle en `/automation/health`.
 
