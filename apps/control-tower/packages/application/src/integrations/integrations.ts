@@ -1,9 +1,9 @@
 import { and, eq, asc } from 'drizzle-orm';
 import type { Database } from '@ct/db';
-import { integrations, calendarEvents } from '@ct/db/schema';
+import { integrations, calendarEvents, syncRuns } from '@ct/db/schema';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit } from '../audit/index';
-import { notFound } from '../errors';
+import { mapDbError, notFound } from '../errors';
 
 /** Gestión de integraciones configuradas (doc 5 §26). Secretos en env, NUNCA en `configuration`. */
 
@@ -72,6 +72,13 @@ export async function setIntegrationHealth(
  * Desconecta una integración: borra su fila (deja de sincronizarse y vuelve a "Disponibles"). Para
  * proveedores cuya caché no tiene otro dueño en CT (GCALENDAR → calendar_events), también la limpia
  * para no dejar datos obsoletos. NO borra external_identities (así un reconnect + re-sync re-vincula).
+ *
+ * ⚠ **`sync_runs.integration_id` apunta aquí y NO lleva `ON DELETE`**, así que la FK bloqueaba el borrado y
+ * la desconexión moría con un 500 opaco («ocurre un error interno»). Lo contó el owner el 2026-12-26: las
+ * cuatro integraciones sin un solo run se desconectaban bien y **Notion, con 50, no había manera** — el
+ * síntoma no señalaba a la causa en absoluto. El historial **no se borra**: se le suelta el puntero. Nada lo
+ * lee (`listSyncRuns`, `latestSyncRunByProvider` y `purgeOldSyncRuns` van todas por `provider`, y la columna
+ * es nullable), así que al reconectar se sigue viendo la última sync del proveedor.
  */
 export async function disconnectIntegration(db: Database, ctx: OrgContext, id: string) {
   requireCan(ctx.role, 'write');
@@ -87,7 +94,17 @@ export async function disconnectIntegration(db: Database, ctx: OrgContext, id: s
       .where(and(orgEq(calendarEvents.organizationId, ctx), eq(calendarEvents.provider, 'GCALENDAR')));
   }
 
-  await db.delete(integrations).where(eq(integrations.id, existing.id));
+  try {
+    await db
+      .update(syncRuns)
+      .set({ integrationId: null })
+      .where(and(orgEq(syncRuns.organizationId, ctx), eq(syncRuns.integrationId, existing.id)));
+    await db.delete(integrations).where(eq(integrations.id, existing.id));
+  } catch (e) {
+    // Si mañana aparece otra FK hacia `integrations`, que al menos el fallo diga de qué va en vez de
+    // devolver un 500 sin texto: eso es lo que hizo falta depurar esto a mano.
+    throw mapDbError(e, { entity: 'integration' });
+  }
   await recordAudit(db, ctx, { action: 'DISCONNECT', entityType: 'integration', entityId: existing.id, metadata: { provider: existing.provider } });
   return { id: existing.id, provider: existing.provider };
 }

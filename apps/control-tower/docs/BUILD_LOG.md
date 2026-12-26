@@ -5,6 +5,42 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — El CRM, a cero · y por qué Notion no se dejaba desconectar (F-43) ✅
+
+Dos cosas del owner en el mismo mensaje.
+
+**1. El CRM se vacía.** «No me interesa conservar los datos ya que incluso esos eran de prueba, aún no había empezado
+a utilizar el CRM seriamente.» Borrados los **5 clientes, 5 contactos y 3 oportunidades** con sus 13 identidades de
+Twenty y sus rastros (14 `audit_logs`, 1 `outbox_event`). Antes de borrar, **la exportación se quedó hecha igual**
+(`backups/export-antes-de-limpiar/`, gitignored, con datos personales): empresas, personas, oportunidades y el mapa de
+las 10 bases de Notion, porque desconectar Notion borra su fila y con ella esos IDs. Cuesta un minuto y evita
+reconstruirlos a mano.
+
+**Lo que NO se tocó:** los 5 proyectos y las 6 tareas. No son CRM —vienen de Notion o son nativos— y son trabajo real
+(«Sitio web y redes sociales Alondra», «Digitalizacion de HCT»). Y, por lo mismo que en el bug de abajo, antes de
+borrar se **sueltan los punteros** de lo que sobrevive (`projects.client_id`, `tasks.opportunity_id`,
+`payments.client_id`) en vez de dejar que la FK bloquee: hoy estaban todos a null, pero el día que no lo estén el
+borrado habría muerto con el mismo 500 mudo.
+
+**2. F-43 — «ocurre un error interno» al desconectar Notion.** Diagnosticado y arreglado. `sync_runs.integration_id`
+tiene FK a `integrations` **sin `ON DELETE`**, así que `disconnectIntegration` chocaba con `23503`; y como el comando
+no pasaba por `mapDbError`, el owner veía un **500 sin texto**. Lo que lo hacía difícil de ver: **cuatro de las cinco
+integraciones se desconectaban perfectamente** porque no tenían ni un run, y Notion tenía **50** — el síntoma no
+apuntaba a la causa.
+
+Arreglo: antes del borrado se **suelta el puntero** (`integration_id = NULL`) en vez de borrar el historial. La columna
+es nullable y **nada la lee** —`listSyncRuns`, `latestSyncRunByProvider` y `purgeOldSyncRuns` van todas por
+`provider`—, así que al reconectar se sigue viendo «última sync». Se descartó tocar la FK con una migración: el patrón
+del repo es resolver las dependientes en la aplicación (`deleteDependents`) y aquí además interesa conservar el
+historial. Y el comando se envuelve en `mapDbError` para que la próxima FK no vuelva a salir muda.
+
+Test nuevo: `tests/integration/integration-disconnect.test.ts` (con historial y sin él). **Comprobado que falla sin el
+arreglo**, con el mismo `23503` de producción: un test de regresión que no se ha visto fallar no demuestra nada.
+
+Verificado: `pnpm -r typecheck` · `pnpm lint` · `pnpm test` (**224**) · `pnpm test:integration` (**223**, 2 nuevos) ·
+`pnpm build`. Imagen `web` reconstruida: el arreglo vive en `@ct/application`, que la web lleva **horneada** —sin
+rebuild, la UI habría seguido dando el mismo error con el código ya arreglado en disco.
+
 ## 2026-12-26 — Conectar un Twenty NUEVO: qué pasa de verdad, y las tareas sueltas del muerto ✅
 
 El Twenty de vibox ya no funciona y el owner está montando uno nuevo en local. Preguntó lo correcto: al conectarlo,

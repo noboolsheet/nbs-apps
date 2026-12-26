@@ -10,6 +10,10 @@
 
 Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisión de arquitectura.
 
+> **⚑ Nota (2026-12-26).** El owner pasa a trabajar **en local en el Mac** y a usar el CRM de verdad desde cero. En
+> esa tanda salió **F-43** (nuevo y cerrado el mismo día): desconectar una integración con historial de syncs daba
+> «error interno» porque `sync_runs.integration_id` tiene FK sin `ON DELETE`. Nada más del backlog cambió de estado.
+
 > **⚑ Repaso de estados (2026-09-27).** Segundo repaso ítem por ítem **contra el código** (el anterior es el de
 > 2026-09-01, abajo). Lo que cambió con este repaso:
 > - **Se cierran, porque ya estaban hechas y seguían anotadas** (auditoría técnica `AUDIT_2026-08-30.md`): el
@@ -1368,6 +1372,25 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Cómo alinear sin adivinar**, que es lo que falló aquí: pedirle a Twenty los valores que de verdad usa
   (`/rest/people?limit=…` y mirar los valores distintos del campo, o la API de metadatos) antes de dar una lista por
   completa. Queda escrito en el addendum de **ADR-010**.
+
+### F-43 · Desconectar una integración con historial de syncs daba «error interno» 🟡 RESUELTO (2026-12-26, bug real)
+
+- **Aviso del owner (2026-12-26):** «estoy tratando de desconectar la integración con Notion para que regrese a
+  disponible y me está diciendo que ocurre un error interno».
+- **Causa:** **`sync_runs.integration_id` tiene FK a `integrations` y NO lleva `ON DELETE`.** `disconnectIntegration`
+  borra la fila de la integración, así que con un solo run en el historial Postgres devolvía `23503` y, como el
+  comando no pasaba por `mapDbError`, salía un **500 sin texto**.
+- **Por qué costó verlo:** de las cinco integraciones, **cuatro se desconectaban perfectamente** porque no tenían ni
+  un `sync_run`; **Notion tenía 50**. El síntoma —«una integración concreta no se deja desconectar»— no apunta a la
+  causa por ningún lado. Reproducido con un `DELETE` a mano antes de tocar código.
+- **Cómo se resolvió:** antes del borrado se **suelta el puntero** (`sync_runs.integration_id = NULL`) en vez de
+  borrar el historial. La columna es nullable y **nada la lee**: `listSyncRuns`, `latestSyncRunByProvider` y
+  `purgeOldSyncRuns` van todas por `provider`, así que al reconectar se sigue viendo «última sync» del proveedor. Se
+  descartó tocar la FK con una migración: el patrón del repo es resolver las dependientes en la capa de aplicación
+  (`deleteDependents`), y aquí además conviene conservar el historial. De paso, el comando se envuelve en
+  `mapDbError` para que la próxima FK que aparezca no vuelva a salir como un 500 mudo.
+- **Test:** `tests/integration/integration-disconnect.test.ts`, con los dos casos (con historial y sin él).
+  **Comprobado que falla sin el arreglo**, con el mismo `23503` de producción — si no, no valdría como regresión.
 
 ### F-41 · Un test de integración depende del orden de los ficheros y falla de forma intermitente ✅ RESUELTO (2026-09-27)
 
