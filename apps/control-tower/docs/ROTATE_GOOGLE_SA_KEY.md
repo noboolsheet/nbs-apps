@@ -35,11 +35,17 @@ una nueva y actualizar `GOOGLE_SA_KEY_B64`.
 
 ## Parte C — Instalar el nuevo secreto correctamente
 
-5. Pásalo a base64 en UNA sola línea (macOS):
+5. **Lo más rápido: deja que el script lo haga** (valida el JSON, lo pasa a base64 en una línea, escribe o
+   reemplaza `GOOGLE_SA_KEY_B64` en el `.env` del perfil y comprueba de ida y vuelta que decodifica a la misma
+   cuenta). Imprime el `client_email` para que puedas compararlo con el que tiene compartido el recurso:
+   ```sh
+   ./scripts/install-google-sa-key.sh ~/Downloads/la-nueva-clave.json dev
+   ```
+   A mano es esto, y los pasos 6–7 de abajo:
    ```sh
    base64 -i /ruta/a/la-nueva-clave.json | tr -d '\n'
    ```
-   (Linux/Pi: `base64 -w0 /ruta/a/la-nueva-clave.json`)
+   (Linux/servidor: `base64 -w0 /ruta/a/la-nueva-clave.json`)
 6. Pega el resultado en `apps/control-tower/.env.<perfil>` (gitignored; `.env.dev` en el Mac) como **una sola línea**:
    ```
    GOOGLE_SA_KEY_B64=<pega-aquí-el-base64>

@@ -5,6 +5,29 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — `install-google-sa-key.sh`: el paso que fallaba siempre, hecho por el script ✅
+
+Al reconectar los calendarios, el owner tiene la cuenta de servicio viva y los calendarios ya compartidos de cuando
+corría en vibox; lo único que falta es **una clave nueva** (la vieja se revocó) metida como `GOOGLE_SA_KEY_B64`.
+Reutilizar la misma SA es lo correcto: el `client_email` no cambia, así que lo compartido sigue valiendo.
+
+Ese paso, a mano, ha fallado de las tres mismas formas y **ninguna avisa claro**:
+- el base64 **partido en varias líneas** (un `base64` sin `tr -d '\n'`),
+- el **nombre duplicado dentro del valor** —`GOOGLE_SA_KEY_B64=GOOGLE_SA_KEY_B64=…`—, que es **F-21**, ya pasado,
+- y pegar la clave de **otra** cuenta, con lo que el recurso compartido no coincide y el 403 no dice por qué.
+
+`scripts/install-google-sa-key.sh <clave.json> [perfil]` los cierra los tres: valida que el JSON sea
+`type: service_account` y tenga `client_email`/`private_key`, **imprime el `client_email`** para compararlo con el que
+tiene compartido el calendario, escribe la línea entera de una vez (reemplazando la que hubiera, puesta **o
+comentada**) y hace una **comprobación de ida y vuelta** — vuelve a leer el `.env`, decodifica y exige que salga la
+misma cuenta. Nunca imprime el secreto.
+
+Probado con una clave de mentira (RSA real, `client_email` de la SA del proyecto) contra un `.env.prueba`: los dos
+caminos, **reemplazar** línea comentada y **añadir** si no existe; la línea queda en **una sola** (2.630 caracteres) y
+un `diff` confirma que **no toca nada más** del fichero. Los ficheros de prueba, borrados.
+
+Referenciado desde `ROTATE_GOOGLE_SA_KEY.md` como la vía rápida del paso 5, dejando el método a mano debajo.
+
 ## 2026-12-26 — El runbook de la clave de Google, al día antes de usarlo ✅
 
 El owner va a reconectar los calendarios y hay que crear clave de servicio nueva, así que tocaba leer
