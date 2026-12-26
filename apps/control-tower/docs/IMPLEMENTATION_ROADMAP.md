@@ -4,7 +4,7 @@
 > (`~/.claude/plans/quiero-construir-una-nueva-pure-balloon.md`). Vive en git para sobrevivir al
 > cierre del chat. El progreso real se registra en [`BUILD_LOG.md`](./BUILD_LOG.md).
 >
-> Estado: **APROBADO — en ejecución** · Rama: `control-tower-mvp` · Inicio: 2026-08-10
+> Estado: **APROBADO — en ejecución** · Rama: `dev` (antes `control-tower-mvp`) · Inicio: 2026-08-10
 
 ---
 

@@ -56,7 +56,7 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
   `asset/source` de `next.config.mjs` y la pinta con `components/markdown.tsx` (renderer propio, sin dependencias). Es la
   MISMA fuente para repo y app: al cambiar datos de propiedad/flujo, actualiza también este fichero.
 
-**Rama de trabajo: `control-tower-mvp`.** Documentar cada paso en `BUILD_LOG.md` y marcar el backlog en
+**Rama de trabajo: `dev`.** Documentar cada paso en `BUILD_LOG.md` y marcar el backlog en
 `FINDINGS_AND_DEFERRED.md` (feedback del owner: en proyectos largos, plan + progreso en `.md` dentro del repo).
 
 ## ⚑⚑ REGLA DE CIERRE (owner, 2026-09-01): lo que se termina, se marca
@@ -103,17 +103,21 @@ cabecera de `FINDINGS_AND_DEFERRED.md` mantiene la lista agrupada de lo que sigu
 una anotación sin cerrar.
 
 **⚑ FLUJO DE ENTREGA (feedback owner 2026-08-16):** al terminar CADA cambio (verificado: typecheck·lint·build),
-commitea en `control-tower-mvp` y **SIEMPRE** haz merge **FF `control-tower-mvp` → `prod`** y `git push origin prod`.
-No esperes visto bueno para mergear: el owner valida contra `prod` ya desplegado.
+commitea en `dev` y **SIEMPRE** haz merge **FF `dev` → `prod`** y sube **las dos**. No esperes visto bueno para
+mergear: el owner valida contra `prod` ya desplegado.
 
-**Ramas que existen de verdad en `nbs-apps` (comprobado 2026-09-24):** sólo **`control-tower-mvp`** (local, de
-trabajo) y **`prod`** (la única con remoto, `origin/prod`). **`dev` ya NO existe** — estuvo en la receta durante
-meses y se quedó escrita aquí cuando desapareció; si te la encuentras mencionada en otro documento, sobra.
-`nbs-infra` y los repos de cliente trabajan también sobre `prod`.
+**Ramas que existen de verdad en `nbs-apps` (comprobado 2026-12-26):** **`dev`** (trabajo) y **`prod`**
+(desplegable), **las dos con remoto** en `origin`. `dev` es la antigua `control-tower-mvp`, renombrada el
+2026-12-26 a petición del owner, que quiere las dos en GitHub para volver a desplegar en un VPS; hasta entonces
+la rama de trabajo era local y sólo viajaba `prod`. Si encuentras `control-tower-mvp` mencionada en otro
+documento, es esta misma. `nbs-infra` y los repos de cliente siguen trabajando sólo sobre `prod`.
+
+⚠ **`dev` aquí es una RAMA, no el perfil de despliegue `dev`** (contenedores, `.env.dev`, puerto 4270). Comparten
+nombre y no son lo mismo: por eso la rama había desaparecido en su día.
 
 ```sh
-git checkout prod && git merge --ff-only control-tower-mvp && git push origin prod
-git checkout control-tower-mvp
+git checkout prod && git merge --ff-only dev && git push origin prod
+git checkout dev && git push origin dev
 ```
 
 ## ⚑ Patrón de creación/edición: panel lateral estilo Twenty (TERMINADO)

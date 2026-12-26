@@ -5,6 +5,46 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — `dev` y `prod` en GitHub, y una copia diaria que de verdad corre ✅
+
+Dos encargos del owner, los dos con una sorpresa dentro.
+
+**1. Las dos ramas en el remoto.** Pidió mantener «dev y prod» al día y los repos en GitHub «para futuros usos en
+VPS». `dev` **no existía**: en `nbs-apps` había `control-tower-mvp` (local, sin remoto) y `prod` (la única subida), y
+este mismo `CLAUDE.md` decía que `dev` se había quitado a propósito porque `dev`/`prod`/`demo` ya nombran los
+**perfiles de despliegue**. Se le planteó y eligió **renombrar**: `control-tower-mvp` → **`dev`**, las dos con
+`origin` y upstream. El flujo pasa a ser commit en `dev` → merge **FF** a `prod` → subir **las dos**. Actualizados
+`CLAUDE.md` (este), el `CLAUDE.md` de `proyectos/` y el roadmap; queda escrito que esa `dev` es una **rama** y no el
+perfil, que es justo la confusión por la que había desaparecido.
+
+**2. La copia diaria, y por qué no puede vivir en el repo.** El primer intento fue un agente de launchd llamando a
+`scripts/backup-scheduled.sh`. Falló así:
+
+```
+/bin/bash: .../apps/control-tower/scripts/backup-scheduled.sh: Operation not permitted
+```
+
+**macOS protege `~/Documents` con TCC.** Un agente de launchd no puede leer ni ejecutar nada de ahí —ni escribir en
+`backups/`—, así que la copia habría quedado instalada, cargada, aparentemente bien… y **sin hacer una sola copia**.
+Es exactamente el modo de fallo que hace inútil un backup: parece que está.
+
+Solución: la copia programada es **autónoma y vive fuera del repo**, en
+`~/Library/Application Support/noboolsheet/ct-backup.sh`. No toca el repo para nada: habla sólo con Docker
+(`docker exec … pg_dump`), que no está protegido, y deja los `.sql.gz` a su lado. Agente
+`com.noboolsheet.control-tower-backup`, **a diario a las 14:00**, 14 copias de rotación, log en
+`~/Library/Logs/control-tower-backup.log`. Escribe a `.parcial` y sólo renombra si el volcado terminó bien, con
+`pipefail`, para no dar por buena una copia truncada. Y registra la **edad de la última copia** también cuando NO
+puede copiar: es lo único que convierte «no ha pasado nada» en «llevas N días sin copia».
+
+`scripts/backup-scheduled.sh` se queda en el repo —con la limitación escrita en su cabecera— porque en un VPS con
+cron no hay TCC y es el que se usará allí. La copia **a mano** sigue siendo `./scripts/backup.sh` (la Terminal sí
+tiene permiso) y va a `backups/`.
+
+**Verificado de punta a punta, que es el único modo que cuenta aquí:** disparado desde launchd con `kickstart` →
+copia OK de 28 KB → `restore.sh` a una base de pruebas → **43 tablas**, 5 clientes, 5 proyectos, 1 usuario → base de
+pruebas borrada. También el camino de fallo: con la base parada, avisa y sale con 1 en vez de dejar un fichero vacío.
+**Lo que NO cubre:** los datos de **Twenty**, que van a otro cluster (`nbs-db.dev`, repo `nbs-infra`).
+
 ## 2026-12-26 — La base local, limpia de datos de prueba · y el e2e deja de ensuciarla ✅
 
 El owner autorizó borrar los datos de prueba. Antes de tocar nada, **backup** (`scripts/backup.sh`, recién arreglado),

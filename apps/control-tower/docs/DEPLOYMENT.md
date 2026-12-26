@@ -221,6 +221,31 @@ DB_CONTAINER=nbs-db.prod DB_EXEC_USER=postgres POSTGRES_USER=postgres \
 El backup incluye `--clean --if-exists`; el restore por defecto crea `control_tower_restore` para no pisar prod.
 **Regla:** guarda una copia de los backups fuera del servidor.
 
+### En el Mac: copia diaria automática (2026-12-26)
+Desde que el owner trabaja en local, los datos reales viven en el volumen `ct_pgdata_dev` del Mac, así que la copia
+no es opcional. Hay un agente de launchd, **`com.noboolsheet.control-tower-backup`**, que corre **todos los días a
+las 14:00** (si el Mac está dormido, launchd lo ejecuta al despertar: no se salta el día) y conserva **14** copias.
+
+```sh
+launchctl list | grep control-tower-backup                                   # ¿está cargado?
+launchctl kickstart -k gui/$(id -u)/com.noboolsheet.control-tower-backup     # lanzarlo ahora
+tail -f ~/Library/Logs/control-tower-backup.log                              # qué hizo
+ls -lt "$HOME/Library/Application Support/noboolsheet/control-tower-backups" # las copias
+launchctl bootout gui/$(id -u)/com.noboolsheet.control-tower-backup          # desinstalar
+```
+
+> ⚠ **Ni el agente ni sus copias están dentro del repo, y no es por gusto.** macOS protege `~/Documents` con TCC: un
+> agente de launchd **no puede leer ni ejecutar** nada de ahí (el primer intento murió con `Operation not permitted`
+> antes de arrancar bash) ni escribir en `backups/`. Por eso la copia programada es **autónoma** —sólo habla con
+> Docker, que no está protegido— y vive en `~/Library/Application Support/noboolsheet/ct-backup.sh`, con los
+> `.sql.gz` al lado. `scripts/backup-scheduled.sh` es el equivalente **para cron en un VPS**, donde esto no aplica.
+> La copia **a mano** sigue siendo `./scripts/backup.sh` desde el repo: la Terminal sí tiene permiso sobre
+> `~/Documents`, y esas copias van a `backups/` (gitignored).
+>
+> Lo que el agente **no** cubre: los datos de **Twenty**, que viven en otro cluster (`nbs-db.dev`, repo `nbs-infra`).
+> Verificado de punta a punta el 2026-12-26: disparado desde launchd → `pg_dump` → `gzip` → `restore.sh` a una base
+> de pruebas → **43 tablas y los recuentos correctos**. Un backup nunca restaurado no cuenta.
+
 ## Recuperación ante desastre
 Reconstruible desde: **Git (código) + apps/control-tower/.env (config) + último backup de PostgreSQL**.
 ```
