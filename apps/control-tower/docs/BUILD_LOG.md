@@ -5,6 +5,31 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-26 — El runbook de la clave de Google, al día antes de usarlo ✅
+
+El owner va a reconectar los calendarios y hay que crear clave de servicio nueva, así que tocaba leer
+`ROTATE_GOOGLE_SA_KEY.md` — y decía tres cosas que ya no eran ciertas:
+
+- **El fichero de secretos.** Decía `apps/control-tower/.env` en tres sitios; es `.env.<perfil>` (`.env.dev` en el
+  Mac). Mismo arrastre que se corrigió en `DEPLOYMENT.md` y `CLAUDE.md` esta misma mañana.
+- **«En la Pi».** Ya no hay Pi: el paso es recrear el worker, aquí o en el servidor.
+- **Que la clave era «de Drive».** **La misma clave sirve para Drive y para Calendar**, con dos scopes distintos
+  (`drive.readonly` y `calendar.readonly`, `makeGoogleTokenProvider`). Escrito, porque es lo primero que se pregunta
+  quien va a conectar el calendario: no hacen falta dos cuentas, hace falta compartir cada cosa con el mismo
+  `client_email`. Añadido también el paso de verificación de Calendar, que no estaba.
+
+**Y la Parte D («purgar el historial»), que figuraba como pendiente de confirmación: ya no aplica, pero no por lo que
+parecía.** No es que se purgara —el owner la había **descartado** el 2026-09-01 (`AUDIT_2026-08-30.md`, crítico 1)—:
+es que **`nbs-apps` se reinició el 2026-09-20** con el commit «Estructura inicial». Hoy el repo tiene **57 commits** y
+el `3e7258b` que la auditoría señala como el que metió la clave **no existe aquí**; `git rev-list --all --objects` no
+lista ni un objeto con ese nombre. La decisión quedó sin objeto sola.
+
+Casi lo escribo mal: la primera comprobación («no está en el historial») daba a entender que la purga se había hecho,
+y contradecía la auditoría. Mirar el commit raíz es lo que explicó la contradicción. Queda anotado **el motivo**, no
+sólo el resultado, y con dos avisos que siguen en pie: el repositorio **anterior**, si existe en algún clon o en
+GitHub, sigue teniendo la clave en su historial, y lo único que de verdad la deja inservible es la **Parte A** —
+revocarla en Google, que el owner hizo el 2026-08-31.
+
 ## 2026-12-26 — Base de verdad a cero: fuera las tareas huérfanas y el pago de prueba ✅
 
 Último recorte del owner: «borra las tareas que sin los proyectos no sirven a nada, además son viejas. Borra también
