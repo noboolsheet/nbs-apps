@@ -60,11 +60,17 @@ export const es = {
   // Tipo de organización
   'enum.BUSINESS': 'Empresa',
   'enum.SCHOOL_EDUCATION': 'Centro educativo',
+  'enum.TRAINING_ACADEMY': 'Academia de formación',
   'enum.PUBLIC_BODY': 'Organismo público',
   'enum.NONPROFIT_ASSOCIATION': 'Asociación sin ánimo de lucro',
   'enum.FREELANCER_PROFESSIONAL': 'Autónomo o profesional',
   // Roles de relación (empresa y persona; son multi-select)
   'enum.COMMERCIAL_ACCOUNT': 'Cuenta comercial',
+  // Sólo de EMPRESA: con quién se firma, que no siempre es quien recibe el servicio.
+  'enum.CONTRACTING_ENTITY': 'Entidad contratante',
+  // Sólo de PERSONA. `REFERENCE` no se repite aquí: ya existe como tipo de conocimiento («Referencia») y el
+  // diccionario va por código, así que la misma clave sirve para los dos y la traducción encaja en ambos.
+  'enum.COMPANY_OWNER': 'Dueño de la empresa',
   // «Cliente individual» y no «particular» (owner 2026-10-04): es la etiqueta de Twenty, y es la que se enseña en
   // la columna «Tipo de organización» de un cliente que es una persona. La columna «Tipo» sigue diciendo «Particular».
   'enum.INDIVIDUAL_CLIENT': 'Cliente individual',

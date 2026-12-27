@@ -179,6 +179,11 @@ export const SECTOR_SUGGESTIONS = [
 export const ORGANIZATION_TYPE = [
   'BUSINESS',
   'SCHOOL_EDUCATION',
+  // Academia de formación. Es el tipo de las TRES empresas que trajo el sync del 2026-12-27, y **este campo no
+  // avisa nunca**: `orgTypeCode` guarda el valor tal cual cuando no está en esta lista (es etiqueta libre a
+  // propósito), así que un tipo desconocido no sale en los saltados — sale en pantalla, como código en mayúsculas,
+  // porque `enumLabel` cae al código cuando no encuentra `enum.<CODIGO>`. Era el caso de `TRAINING_ACADEMY`.
+  'TRAINING_ACADEMY',
   'PUBLIC_BODY',
   'NONPROFIT_ASSOCIATION',
   'FREELANCER_PROFESSIONAL',
@@ -192,6 +197,10 @@ export const ORGANIZATION_TYPE = [
  */
 export const COMPANY_RELATIONSHIP_ROLE = [
   'COMMERCIAL_ACCOUNT',
+  // La entidad con la que se FIRMA, que no siempre es el cliente que recibe el servicio (un centro que contrata
+  // por su asociación, una matriz que factura por su filial). Lo trajo el Twenty del owner y CT no lo conocía, así
+  // que el sync del 2026-12-27 avisó: «Roles de relación de empresa que Twenty trae y Control Tower no conoce».
+  'CONTRACTING_ENTITY',
   'PARTNER',
   'SUPPLIER',
   'COLLABORATOR',
@@ -205,6 +214,13 @@ export const PERSON_RELATIONSHIP_ROLE = [
   // quedó fuera, así que cada sync marcaba «con advertencias» por el rol más normal de todos. No cambia la
   // clasificación —sólo `INDIVIDUAL_CLIENT` hace cliente a una persona— pero deja de ser un valor «desconocido».
   'CONTACT',
+  // Las dos siguientes llegaron del Twenty del owner en el sync del 2026-12-27, con el mismo aviso que `CONTACT` en
+  // su día: «Roles de relación que Twenty trae y Control Tower no conoce: se han ignorado al clasificar».
+  // `COMPANY_OWNER` = la persona dueña de la empresa; `REFERENCE` = alguien a quien se puede citar como referencia.
+  // Ninguna de las dos cambia dónde acaba el registro: **sólo `INDIVIDUAL_CLIENT` convierte a una persona en
+  // cliente** (ADR-010). Añadirlas sirve para que dejen de contar como valor desconocido y se vean traducidas.
+  'COMPANY_OWNER',
+  'REFERENCE',
   'PARTNER',
   'SUPPLIER',
   'COLLABORATOR',

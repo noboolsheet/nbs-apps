@@ -103,7 +103,9 @@ handoff listaba los otros cinco y ése se quedó fuera, así que **cada sincroni
 advertencias» por el caso normal**, y el ruido tapaba los avisos que sí importan.
 
 **Los roles de persona que CT reconoce** (`PERSON_RELATIONSHIP_ROLE`) son: `INDIVIDUAL_CLIENT` · **`CONTACT`** ·
-`PARTNER` · `SUPPLIER` · `COLLABORATOR` · `REFERRAL_SOURCE` · `OTHER`. La comparación es **tolerante**: se normaliza
+**`COMPANY_OWNER`** · **`REFERENCE`** · `PARTNER` · `SUPPLIER` · `COLLABORATOR` · `REFERRAL_SOURCE` · `OTHER`.
+*(Las dos en negrita se añadieron el **2026-12-27**, con el mismo aviso que `CONTACT` en su día, al conectar el Twenty
+nuevo del owner. Ninguna reclasifica: sólo `INDIVIDUAL_CLIENT` hace cliente a una persona.)* La comparación es **tolerante**: se normaliza
 mayúsculas, espacios y guiones («Individual Client», `individual-client` y `INDIVIDUAL_CLIENT` son el mismo rol). La
 regla de clasificación no cambia: sólo `INDIVIDUAL_CLIENT` convierte a una persona en cliente de CT; con los dos roles
 a la vez, manda `INDIVIDUAL_CLIENT` (es a quien se factura).
@@ -113,7 +115,7 @@ a la vez, manda `INDIVIDUAL_CLIENT` (es a quien se factura).
 | Campo de Twenty | Si la etiqueta no está en el contrato |
 |---|---|
 | **People › Relationship Roles** | se **ignora** ese rol (los demás del registro sí cuentan) y el sync lo informa con su nombre. Nadie se reclasifica por un rol que no se entiende. |
-| **Companies › Organization Type** | se **guarda tal cual**. Es una etiqueta descriptiva: mostrar «Cooperativa» sin traducir informa más que descartarla, y se ve en pantalla sin necesidad de aviso. |
+| **Companies › Organization Type** | se **guarda tal cual**. Es una etiqueta descriptiva: mostrar «Cooperativa» sin traducir informa más que descartarla, y se ve en pantalla sin necesidad de aviso. **Addendum 2026-12-27:** ese «se ve en pantalla» tiene un filo. Al no avisar nunca, un tipo nuevo sólo se nota **mirando la lista**, y `enumLabel` lo pinta como **código en mayúsculas** (`TRAINING_ACADEMY`), que parece un fallo. Sigue siendo etiqueta libre —no se descarta nada—, pero cuando una aparezca y vaya a quedarse, conviene añadirla a `ORGANIZATION_TYPE` + su `enum.<CODIGO>` para que salga traducida. Hecho con `TRAINING_ACADEMY` → «Academia de formación». |
 | **Opportunity › Stage** | cae a `LEAD` **y ahora se avisa** (antes era silencioso). Es el caso más delicado: el stage es lo único que CT escribe de vuelta, así que una etapa nueva en Twenty aparecía aquí como «Prospecto» sin que nada lo dijera. |
 
 **Lo que CT NO lee de esos tres objetos**, aunque tenga el enum declarado: los campos del handoff que aún no se tiran
@@ -156,8 +158,10 @@ había resuelto para las personas con `INDIVIDUAL_CLIENT`, pero en el otro objet
 **Simetría con las personas, con una diferencia que importa.** Las dos familias usan el mismo lector tolerante
 (`parseRelationshipRoles` en `@ct/domain/relationship-roles`: normaliza mayúsculas, espacios y guiones, informa de lo
 desconocido y distingue «el campo no viene» de «viene vacío»), pero **el vocabulario es propio de cada una**:
-`COMPANY_RELATIONSHIP_ROLE` = `COMMERCIAL_ACCOUNT` · `PARTNER` · `SUPPLIER` · `COLLABORATOR` · `REFERRAL_SOURCE` ·
-`OTHER`. Un `INDIVIDUAL_CLIENT` en una empresa **no** se guarda: se avisa como etiqueta desconocida. Esa es la guarda que
+`COMPANY_RELATIONSHIP_ROLE` = `COMMERCIAL_ACCOUNT` · **`CONTRACTING_ENTITY`** · `PARTNER` · `SUPPLIER` ·
+`COLLABORATOR` · `REFERRAL_SOURCE` · `OTHER`. *(`CONTRACTING_ENTITY` —la entidad con la que se firma, que no siempre
+es quien recibe el servicio— se añadió el **2026-12-27**: el sync avisaba «no se han guardado» y el rol se descartaba
+entero.)* Un `INDIVIDUAL_CLIENT` en una empresa **no** se guarda: se avisa como etiqueta desconocida. Esa es la guarda que
 delata el error más probable —apuntar la configuración al campo de la otra familia—, porque en un Twenty estándar los dos
 campos se llaman igual (`relationshipRoles`) y son campos distintos.
 

@@ -5,6 +5,48 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — Twenty conectado: las etiquetas que faltaban, y una que no avisaba ✅
+
+Primer sync real del Twenty nuevo: **3 empresas, 5 personas, 1 oportunidad**, «con advertencias». El owner pasó los
+dos avisos y pidió añadir lo que faltaba.
+
+**Las tres que avisaba el sync.** Ningún `CHECK` en la base (`relationship_roles` es `character varying[]`), así que
+**sin migración**: la validación vive en el dominio.
+- `CONTRACTING_ENTITY` → **`COMPANY_RELATIONSHIP_ROLE`**. La entidad con la que se firma, que no siempre es quien
+  recibe el servicio. Era la del aviso «no se han guardado»: el rol se descartaba entero.
+- `COMPANY_OWNER` y `REFERENCE` → **`PERSON_RELATIONSHIP_ROLE`**. Las del aviso «se han ignorado al clasificar».
+  Ninguna cambia dónde acaba el registro: **sólo `INDIVIDUAL_CLIENT` convierte a una persona en cliente** (ADR-010).
+- Etiquetas: `enum.CONTRACTING_ENTITY` = «Entidad contratante», `enum.COMPANY_OWNER` = «Dueño de la empresa».
+  **`REFERENCE` no necesitaba ninguna**: ya existía como tipo de conocimiento («Referencia») y el diccionario va por
+  código, así que la misma clave sirve para los dos vocabularios.
+
+**Y una CUARTA que el sync no menciona, porque no puede.** Las tres empresas llegaron con
+`industry = TRAINING_ACADEMY`, un tipo de organización que CT no conocía. **El tipo de organización no avisa nunca:**
+`orgTypeCode` (mapper.ts:84) guarda el valor **tal cual** cuando no está en `ORGANIZATION_TYPE` —es etiqueta libre a
+propósito—, así que no entra en los saltados. Donde sale es **en pantalla**: `enumLabel` cae al código crudo cuando no
+encuentra `enum.<CODIGO>`, y la columna «Tipo de organización» ponía `TRAINING_ACADEMY` en mayúsculas. Añadido al enum
++ «Academia de formación». **Esto no estaba en los avisos del owner: salió de repasar los códigos importados uno a uno
+contra el diccionario**, que es lo que había que hacer y no sólo leer los dos mensajes.
+
+**Comprobado de verdad, no por lectura:**
+- La guarda de i18n **se vio fallar**: quitando `enum.CONTRACTING_ENTITY` →
+  `expected [ 'CONTRACTING_ENTITY' ] to deeply equal []`. Restaurada después.
+- **Re-sync real** encolando el job como hace el botón (sin `dev-sync.ts`, que le habría cambiado el `displayName` a
+  «TWENTY (dev-sync)»): el run nuevo sale **`COMPLETED`, `skipped_count: 0`** — los avisos desaparecieron — frente al
+  anterior `COMPLETED_WITH_WARNINGS` con 2.
+- Y los roles **se guardan**: `Management Academy` y `Tempsa Formazione` tienen ya `{CONTRACTING_ENTITY}`, y
+  `Cataldo Otranto` entró como **cliente desde una Person** (identidad `person`), o sea que `INDIVIDUAL_CLIENT`
+  funciona.
+- Repaso completo de códigos importados (`industry`, `relationship_roles`, `stage`, `status` de cliente, contacto y
+  oportunidad) contra el diccionario: **todos con etiqueta**.
+
+**Documentos vivos puestos al día**, que es donde estas listas mienten enseguida: **ADR-010** (las dos listas de
+vocabulario, más un addendum al «Organization Type se guarda tal cual» explicando el filo que tiene: al no avisar
+nunca, un tipo nuevo sólo se nota mirando la lista, y sale como código en mayúsculas) y **`user-guide.md`**, las dos
+frases que enumeran los roles que CT entiende, en Clientes y en Clientes particulares.
+
+Verificado: `pnpm -r typecheck` · `pnpm lint` · `pnpm test` (**224**) · `pnpm test:integration` (**223**) · `pnpm build`.
+
 ## 2026-12-27 — El `folderId` de Drive sólo vivía en la base, y se había borrado ✅
 
 Al tocar conectar Drive, la UI pide «Configuración» y lo que quiere es **un `folderId`**: la carpeta raíz que indexa.
