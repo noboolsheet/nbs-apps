@@ -72,7 +72,7 @@ export function DropdownMenu({ items, label, trigger }: { items: DropdownItem[];
           id={menuId}
           role="menu"
           onKeyDown={onMenuKey}
-          className="absolute right-0 z-20 mt-1 min-w-40 rounded-md border border-line bg-surface p-1 shadow-lg"
+          className="absolute right-0 z-20 mt-1 min-w-40 rounded-md border border-line bg-surface-overlay p-1 shadow-lg"
         >
           {items.map((item) => (
             <button

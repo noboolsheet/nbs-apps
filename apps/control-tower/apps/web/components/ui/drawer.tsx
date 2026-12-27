@@ -64,7 +64,7 @@ export function Drawer({
         aria-labelledby="drawer-title"
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-surface shadow-xl outline-none"
+        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-surface-overlay shadow-xl outline-none"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">

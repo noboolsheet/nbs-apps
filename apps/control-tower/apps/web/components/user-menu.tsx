@@ -60,7 +60,7 @@ export function UserMenu({ user }: { user: { name: string; email: string; image?
       {open && (
         <div
           role="menu"
-          className="absolute bottom-full left-0 z-50 mb-2 w-64 overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+          className="absolute bottom-full left-0 z-50 mb-2 w-64 overflow-hidden rounded-lg border border-line bg-surface-overlay shadow-lg"
         >
           {/* Cabecera: identidad */}
           <div className="flex items-center gap-3 border-b border-line-subtle px-3 py-3">

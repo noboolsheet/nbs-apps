@@ -83,7 +83,7 @@ export function InboxChannels({ channels, canManage }: { channels: InboxChannel[
             <li key={c.id} className="flex flex-col gap-2 px-3 py-3 text-sm">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-medium">{c.name}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${c.status === 'ACTIVE' ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' : 'bg-neutral-soft text-fg-muted'}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs ${c.status === 'ACTIVE' ? 'bg-success-soft text-success-soft-fg' : 'bg-neutral-soft text-fg-muted'}`}>
                   {c.status === 'ACTIVE' ? t('knowledge.channelActive') : t('knowledge.channelDisabled')}
                 </span>
                 <span className="text-xs text-fg-subtle">

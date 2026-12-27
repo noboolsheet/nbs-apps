@@ -375,7 +375,7 @@ export function RecordPanel() {
         aria-label={isNew ? createLabel(spec.entity) : spec.label}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-surface shadow-xl outline-none"
+        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-surface-overlay shadow-xl outline-none"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -416,7 +416,7 @@ export function RecordPanel() {
             {/* La ficha completa solo para entidades con secciones internas. Una SUBTAREA (task con
                 parentTaskId) es panel-only: no ofrece ficha ni, por tanto, sub-subtareas. */}
             {!isNew && id && spec.detailPath && !raw?.parentTaskId && (
-              <Link href={spec.detailPath(id)} className="shrink-0 text-xs text-blue-600 underline dark:text-blue-400">
+              <Link href={spec.detailPath(id)} className="shrink-0 text-xs text-link underline">
                 {t('panel.openFullRecord')}
               </Link>
             )}

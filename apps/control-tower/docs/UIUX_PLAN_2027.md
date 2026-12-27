@@ -5,7 +5,7 @@
 > | Fase | Estado |
 > |---|---|
 > | 0 · Correcciones inmediatas | ✅ 2026-12-27 (F-44, los 13 puntos). Migración M50. Datos pendientes de la owner: zona horaria `Europe/Rome` y el reutilizable «alondra» duplicado |
-> | 1 · Sistema de diseño | ⬜ pendiente |
+> | 1 · Sistema de diseño | 🚧 en curso: ✅ 1.1 tokens (escala de superficies, índigo, violeta, `scripts/check-contrast.mjs`) |
 > | 2 · Navegación y búsqueda | ⬜ pendiente |
 > | 3 · Tablas, formularios y fichas | ⬜ pendiente |
 > | 4 · Inicio y Tareas | ⬜ pendiente |
@@ -90,6 +90,10 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
    | `--brand` | #8B9CF6 | #4F46E5 |
 
    - Habrá además un token violeta para lo que es automatización.
+   - *Hecho (2026-12-27).* Los nombres finales reutilizan las utilidades de siempre: `--surface-base` es `--canvas`,
+     `--surface-card` sigue siendo `--surface`, `--surface-hover` sigue siendo `--surface-muted` y `--brand` es
+     `--primary`/`--accent`. Así ninguna vista tuvo que cambiar de clase para coger la paleta. `--fg-subtle` quedó en
+     #9097A5/#646D7C, algo más claro y más oscuro de lo previsto, para llegar a AA sobre el hover.
    - Las utilidades actuales siguen funcionando para no romper nada, y las páginas pasan a la escala nueva una a una.
    - Un script en `scripts/` comprueba el contraste AA de cada par de texto.
 2. **Tipografía y medidas.** Inter (o Geist) con `next/font`. Escala de 26/20/16/14/13/12, con 30–36 para las

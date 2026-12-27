@@ -171,7 +171,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                     <span>Fuente: {identity.provider}</span>
                     <span className="text-fg-subtle">· id externo {identity.externalId}</span>
                     {crmUrl ? (
-                      <a href={crmUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline-offset-2 hover:underline dark:text-blue-400">
+                      <a href={crmUrl} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-2 hover:underline">
                         {t('crm.openInCrmLink')}
                       </a>
                     ) : (

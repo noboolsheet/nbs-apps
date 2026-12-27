@@ -51,7 +51,7 @@ function renderInline(text: string, kp: string): ReactNode[] {
             key={`${kp}-a${i}`}
             href={href}
             {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            className="text-blue-600 underline-offset-2 hover:underline dark:text-blue-400"
+            className="text-link underline-offset-2 hover:underline"
           >
             {lm[1] ?? ''}
           </a>,
@@ -107,7 +107,7 @@ export function Markdown({ source }: { source: string }): ReactNode {
       }
       i++; // cierre ```
       blocks.push(
-        <pre key={key++} className="overflow-x-auto rounded bg-neutral-900 p-3 text-xs leading-5 text-neutral-100">
+        <pre key={key++} className="overflow-x-auto rounded border border-line bg-surface-muted p-3 text-xs leading-5 text-fg">
           <code>{buf.join('\n')}</code>
         </pre>,
       );

@@ -3,8 +3,11 @@
 /*
  * ─── Tokens semánticos de tema (fuente única del color) ────────────────────────────────────────────
  * Cambia un color AQUÍ y se propaga a toda la UI que use su utilidad (bg-surface, text-fg, bg-primary,
- * text-link, text-danger, bg-*-soft…). Los valores son EXACTAMENTE los de la paleta que ya usaba la app
- * (neutral/blue/red/amber/green/indigo), así que no hay cambio visual.
+ * text-link, text-danger, bg-*-soft…).
+ *
+ * Paleta del plan UI/UX 2027 (fase 1): una ESCALA de superficies —lienzo → barra lateral → tarjeta → lo que flota—
+ * para que los niveles se distingan (antes casi todo era el mismo negro), un índigo de marca como primaria y un
+ * violeta para la automatización. Contraste AA comprobado con `node scripts/check-contrast.mjs`.
  *
  * Modo oscuro: automático por `prefers-color-scheme` (como hasta ahora). Los tokens son "toggle-ready":
  * un futuro selector solo tendrá que poner `data-theme="dark"|"light"` en <html> y ganará al del sistema.
@@ -13,85 +16,89 @@
 :root {
   color-scheme: light dark;
 
-  /* superficies y líneas */
-  --surface: #ffffff; /* fondo base (páginas, paneles, cards) */
-  --surface-muted: #fafafa; /* superficie sutil (barras de selección, hover) — neutral-50 */
+  --canvas: #f7f8fa; /* fondo de página (lo que hay detrás de tarjetas y tablas) */
+  --surface: #ffffff; /* tarjetas, tablas, filas: el plano sobre el lienzo */
+  --surface-sidebar: #ffffff; /* barra lateral */
+  --surface-overlay: #ffffff; /* menús, desplegables, panel lateral, diálogos: lo que flota */
+  --surface-muted: #f0f2f5; /* hover y superficie sutil dentro de una tarjeta */
   --field: #ffffff; /* fondo de inputs */
-  --line: #e5e5e5; /* borde por defecto — neutral-200 */
-  --line-subtle: #f5f5f5; /* divisor/borde tenue — neutral-100 */
-  --line-strong: #d4d4d4; /* borde de inputs/controles — neutral-300 */
-
-  /* texto */
-  --fg: #171717; /* texto principal — neutral-900 */
-  --fg-muted: #737373; /* texto secundario — neutral-500 */
-  --fg-subtle: #a3a3a3; /* texto tenue — neutral-400 */
-
-  /* acciones y semántica */
-  --primary: #171717; /* acción primaria (fondo) — neutral-900 */
+  --line: #e4e7ec; /* borde por defecto */
+  --line-subtle: #f0f2f5; /* divisor tenue */
+  --line-strong: #cdd2da; /* borde de inputs y controles */
+  --fg: #17191d; /* texto principal */
+  --fg-muted: #596273; /* texto secundario */
+  --fg-subtle: #646d7c; /* texto tenue (ayudas, metadatos) */
+  --primary: #4f46e5; /* acción primaria y sección activa: el índigo de marca */
   --primary-fg: #ffffff; /* texto sobre primaria */
-  --link: #2563eb; /* enlaces — blue-600 */
-  --danger: #dc2626; /* peligro/borrar — red-600 */
-  --warning: #d97706; /* aviso — amber-600 */
-  --success: #16a34a; /* éxito — green-600 */
-  --accent: #4f46e5; /* acento (fuente externa) — indigo-600 */
-
-  /* pares "soft" para badges (fondo + texto) */
+  --link: #2563eb; /* enlaces e información (azul) */
+  --danger: #dc2626; /* error, vencido, destructivo */
+  --warning: #b45309; /* pendiente, por revisar, próximo a vencer */
+  --success: #15803d; /* completado, conectado, cobrado */
+  --accent: #4f46e5; /* marca (fuente externa, acentos) */
+  --automation: #7c3aed; /* automatización (violeta) */
   --success-soft: #dcfce7;
   --success-soft-fg: #166534;
   --warning-soft: #fef3c7;
   --warning-soft-fg: #92400e;
   --danger-soft: #fee2e2;
   --danger-soft-fg: #991b1b;
-  --neutral-soft: #f5f5f5;
-  --neutral-soft-fg: #404040;
-  --info-soft: #dbeafe; /* blue-100 — estados "hecho pero neutro", p. ej. un pago ya pagado */
-  --info-soft-fg: #1e40af; /* blue-800 */
+  --neutral-soft: #f0f2f5;
+  --neutral-soft-fg: #374151;
+  --info-soft: #dbeafe; /* estados «hecho pero neutro», p. ej. un pago ya pagado */
+  --info-soft-fg: #1e40af;
   --accent-soft: #e0e7ff;
   --accent-soft-fg: #3730a3;
-  --danger-border: #fca5a5; /* borde de avisos de peligro — red-300 */
-  --warning-border: #fcd34d; /* borde de avisos — amber-300 */
-
-  /* foco de teclado y fila seleccionada */
-  --ring: #2563eb; /* anillo de :focus-visible — blue-600 (= --link en claro) */
-  --row-selected: rgb(239 246 255 / 0.6); /* fila seleccionada en tablas — blue-50/60 */
+  --automation-soft: #ede9fe;
+  --automation-soft-fg: #5b21b6;
+  --danger-border: #fca5a5; /* borde de avisos de peligro */
+  --warning-border: #fcd34d; /* borde de avisos */
+  --ring: #4f46e5; /* anillo de :focus-visible */
+  --row-selected: rgb(79 70 229 / 0.08); /* fila seleccionada en tablas */
 }
 
-/* Overrides de modo oscuro (mismos valores de la paleta `dark:` que ya usaba la app). */
+/* Oscuro por sistema. ⚑ Los mismos valores que el oscuro forzado de abajo: CSS no deja compartir un bloque entre una
+ * media query y un selector, así que se escriben dos veces. `scripts/check-contrast.mjs` falla si se separan. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --surface: #0a0a0a; /* neutral-950 */
-    --surface-muted: #171717; /* neutral-900 */
-    --field: #171717;
-    --line: #262626; /* neutral-800 */
-    --line-subtle: #171717; /* neutral-900 */
-    --line-strong: #404040; /* neutral-700 */
-    --fg: #f5f5f5; /* neutral-100 */
-    --fg-muted: #a3a3a3;
-    --fg-subtle: #737373;
-    --primary: #f5f5f5; /* neutral-100 */
-    --primary-fg: #171717;
-    --link: #60a5fa; /* blue-400 */
-    --danger: #f87171; /* red-400 */
-    --warning: #fbbf24; /* amber-400 */
-    --success: #4ade80; /* green-400 */
-    --accent: #a5b4fc; /* indigo-300 */
+    --canvas: #101114;
+    --surface: #1b1d22;
+    --surface-sidebar: #15161a;
+    --surface-overlay: #23252c;
+    --surface-muted: #292c34;
+    --field: #15161a;
+    --line: #32353d;
+    --line-subtle: #26282f;
+    --line-strong: #454954;
+    --fg: #f4f5f7;
+    --fg-muted: #a8afbd;
+    --fg-subtle: #9097a5;
+    --primary: #8b9cf6;
+    --primary-fg: #101114;
+    --link: #6aa8ff;
+    --danger: #f87171;
+    --warning: #fbbf24;
+    --success: #4ade80;
+    --accent: #8b9cf6;
+    --automation: #c4b5fd;
     --success-soft: rgb(20 83 45 / 0.4);
     --success-soft-fg: #86efac;
     --warning-soft: rgb(120 53 15 / 0.4);
     --warning-soft-fg: #fcd34d;
     --danger-soft: rgb(127 29 29 / 0.4);
     --danger-soft-fg: #fca5a5;
-    --neutral-soft: #262626;
-    --neutral-soft-fg: #d4d4d4;
+    --neutral-soft: #292c34;
+    --neutral-soft-fg: #d4d7dd;
     --info-soft: rgb(30 58 138 / 0.4);
     --info-soft-fg: #93c5fd;
-    --accent-soft: rgb(49 46 129 / 0.4);
-    --accent-soft-fg: #a5b4fc;
+    --accent-soft: rgb(79 70 229 / 0.25);
+    --accent-soft-fg: #c7d2fe;
+    --automation-soft: rgb(91 33 182 / 0.35);
+    --automation-soft-fg: #ddd6fe;
     --danger-border: rgb(127 29 29 / 0.6);
     --warning-border: rgb(146 64 14 / 0.6);
-    --ring: #60a5fa; /* blue-400 */
-    --row-selected: rgb(23 37 84 / 0.2); /* blue-950/20 */
+    --ring: #8b9cf6;
+    --row-selected: rgb(139 156 246 / 0.14);
   }
 }
 
@@ -100,47 +107,56 @@
   color-scheme: light;
 }
 
-/* Toggle-ready: forzar oscuro con data-theme="dark" en <html>, con independencia del SO. */
+/* Forzar oscuro con data-theme="dark" en <html>, con independencia del SO. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --surface: #0a0a0a;
-  --surface-muted: #171717;
-  --field: #171717;
-  --line: #262626;
-  --line-subtle: #171717;
-  --line-strong: #404040;
-  --fg: #f5f5f5;
-  --fg-muted: #a3a3a3;
-  --fg-subtle: #737373;
-  --primary: #f5f5f5;
-  --primary-fg: #171717;
-  --link: #60a5fa;
+  --canvas: #101114;
+  --surface: #1b1d22;
+  --surface-sidebar: #15161a;
+  --surface-overlay: #23252c;
+  --surface-muted: #292c34;
+  --field: #15161a;
+  --line: #32353d;
+  --line-subtle: #26282f;
+  --line-strong: #454954;
+  --fg: #f4f5f7;
+  --fg-muted: #a8afbd;
+  --fg-subtle: #9097a5;
+  --primary: #8b9cf6;
+  --primary-fg: #101114;
+  --link: #6aa8ff;
   --danger: #f87171;
   --warning: #fbbf24;
   --success: #4ade80;
-  --accent: #a5b4fc;
+  --accent: #8b9cf6;
+  --automation: #c4b5fd;
   --success-soft: rgb(20 83 45 / 0.4);
   --success-soft-fg: #86efac;
   --warning-soft: rgb(120 53 15 / 0.4);
   --warning-soft-fg: #fcd34d;
   --danger-soft: rgb(127 29 29 / 0.4);
   --danger-soft-fg: #fca5a5;
-  --neutral-soft: #262626;
-  --neutral-soft-fg: #d4d4d4;
+  --neutral-soft: #292c34;
+  --neutral-soft-fg: #d4d7dd;
   --info-soft: rgb(30 58 138 / 0.4);
   --info-soft-fg: #93c5fd;
-  --accent-soft: rgb(49 46 129 / 0.4);
-  --accent-soft-fg: #a5b4fc;
+  --accent-soft: rgb(79 70 229 / 0.25);
+  --accent-soft-fg: #c7d2fe;
+  --automation-soft: rgb(91 33 182 / 0.35);
+  --automation-soft-fg: #ddd6fe;
   --danger-border: rgb(127 29 29 / 0.6);
   --warning-border: rgb(146 64 14 / 0.6);
-  --ring: #60a5fa;
-  --row-selected: rgb(23 37 84 / 0.2);
+  --ring: #8b9cf6;
+  --row-selected: rgb(139 156 246 / 0.14);
 }
 
 /* Expone los tokens como utilidades Tailwind (bg-surface, text-fg, border-line, bg-primary, text-link…).
  * `inline` → la utilidad resuelve la variable en runtime, así la MISMA clase vale claro/oscuro sin `dark:`. */
 @theme inline {
+  --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-surface-sidebar: var(--surface-sidebar);
+  --color-surface-overlay: var(--surface-overlay);
   --color-surface-muted: var(--surface-muted);
   --color-field: var(--field);
   --color-line: var(--line);
@@ -156,6 +172,9 @@
   --color-warning: var(--warning);
   --color-success: var(--success);
   --color-accent: var(--accent);
+  --color-automation: var(--automation);
+  --color-automation-soft: var(--automation-soft);
+  --color-automation-soft-fg: var(--automation-soft-fg);
   --color-success-soft: var(--success-soft);
   --color-success-soft-fg: var(--success-soft-fg);
   --color-warning-soft: var(--warning-soft);
@@ -201,7 +220,7 @@ input[type='number']::-webkit-inner-spin-button {
  * Fondo/texto EXPLÍCITOS por token: así el lienzo de la página no depende del `color-scheme` de la UA (que en un SO
  * en oscuro pintaba el fondo negro aunque forzáramos tema claro). Ahora el tema manda siempre. */
 body {
-  background-color: var(--surface);
+  background-color: var(--canvas);
   color: var(--fg);
   font-family:
     var(--font-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

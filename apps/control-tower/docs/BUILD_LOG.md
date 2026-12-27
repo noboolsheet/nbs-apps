@@ -44,6 +44,23 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — UI/UX fase 1.1: paleta 2027 (escala de superficies, índigo, violeta) y script de contraste
+
+- **Tokens** (`globals.css`): lienzo, barra lateral, tarjeta, lo que flota y hover son ya cinco niveles distintos
+  (antes casi todo era el mismo negro). Índigo de marca en primaria, foco y acento; violeta nuevo para la
+  automatización. Las utilidades no cambian de nombre, así que ninguna vista tuvo que tocarse para coger la paleta.
+  Los tres bloques del CSS se generaron desde una sola tabla, para que el oscuro por sistema y el forzado sean
+  idénticos.
+- **Dónde se aplica cada nivel:** `body` en `bg-canvas`; barra lateral en `bg-surface-sidebar`, con la sección activa
+  en índigo suave (antes era un bloque blanco o negro). Panel lateral, drawer, ⌘K, menús y desplegables en
+  `bg-surface-overlay`.
+- **Colores crudos** que se habían vuelto a colar: cinco enlaces y chips en azul/verde a mano, y el bloque de código
+  de `markdown`, pasan a tokens.
+- **`scripts/check-contrast.mjs`** (nuevo): 60 pares texto/fondo (30 por tema) en los dos temas, todos ≥ 4,5:1, y comprueba que el
+  oscuro por sistema y el forzado no se separen. `--fg-subtle` se ajustó para llegar a AA sobre el hover.
+- **Visto con capturas** (Playwright, 1512×821, oscuro y claro) contra un servidor temporal con usuario y organización
+  de prueba, borrados al terminar: Inicio, Colaboraciones, panel de tarea nueva y Ajustes.
+
 ## 2026-12-27 — UI/UX fase 0.12–0.13: zona horaria y contexto en el buscador · **fase 0 cerrada** (F-44)
 
 - **Zona horaria.** Se añade `Europe/Rome` a la lista de Ajustes. El valor de la organización no se ha cambiado: lo

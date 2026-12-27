@@ -2,9 +2,32 @@
 
 Fuente única del color y la forma de la UI. **Para cambiar un color en toda la app, se edita en un solo sitio.**
 
+## Paleta 2027 (plan UI/UX, fase 1)
+Desde el 2026-12-27 la paleta es la del análisis de UI/UX: una **escala de superficies** para que los niveles se
+distingan, un **índigo de marca** y un **violeta de automatización**.
+
+| Nivel | Token · utilidad | Oscuro | Claro | Dónde |
+|---|---|---|---|---|
+| Lienzo | `--canvas` · `bg-canvas` | #101114 | #F7F8FA | fondo de página (`body`) |
+| Barra lateral | `--surface-sidebar` | #15161A | #FFFFFF | `sidebar.tsx` |
+| Tarjeta | `--surface` · `bg-surface` | #1B1D22 | #FFFFFF | tarjetas, tablas, filas |
+| Lo que flota | `--surface-overlay` | #23252C | #FFFFFF | panel lateral, menús, desplegables, ⌘K |
+| Hover | `--surface-muted` | #292C34 | #F0F2F5 | hover y superficie sutil dentro de una tarjeta |
+| Marca | `--primary` = `--accent` = `--ring` | #8B9CF6 | #4F46E5 | botón primario, foco, acento |
+| Sección activa | `bg-accent-soft text-accent-soft-fg` | | | barra lateral |
+| Automatización | `--automation(-soft)(-fg)` | #C4B5FD | #7C3AED | lo que hace el sistema solo |
+
+**Contraste:** `node scripts/check-contrast.mjs` comprueba que cada par texto/fondo llegue a 4,5:1 (AA) en los dos
+temas y que el oscuro por sistema y el forzado no se separen (están escritos dos veces en el CSS). Sale con error si
+algo falla. **Pásalo cada vez que toques un color.**
+
+**Dónde poner qué:** en una vista nueva, el contenedor que se apoya en la página va en `bg-surface` (o `Card`), lo que
+flota encima en `bg-surface-overlay` y nada pinta `bg-canvas` salvo el `body`.
+
 ## Cómo cambiar un color (lo importante)
 Edita el token en **`apps/web/app/globals.css`** (bloque `:root` para claro; `@media (prefers-color-scheme: dark)` y
-`:root[data-theme="dark"]` para oscuro). Se propaga a todo lo que use su utilidad. Ejemplos:
+`:root[data-theme="dark"]` para oscuro, **con los mismos valores en los dos**). Se propaga a todo lo que use su
+utilidad. Ejemplos:
 - Color de acción primaria (botones): `--primary` / `--primary-fg`.
 - Enlaces: `--link`. Peligro: `--danger`. Aviso: `--warning`. Éxito: `--success`. Acento: `--accent`.
 - Superficies: `--surface`, `--surface-muted`, `--field` (inputs). Bordes: `--line`, `--line-strong`. Texto: `--fg`,
@@ -53,6 +76,8 @@ basta poner `data-theme="dark"|"light"` en `<html>` (gana al del sistema); los o
 - [x] **Fundación + primitivas** (`Button`/`Input`/`Card`/`TextLink`) + refactor de badges.
 - [x] **Páginas `app/(app)/**` + chrome de componentes**: color crudo `neutral-*`/`dark:` migrado a tokens (de ~592 a 0
   usos crudos, salvo el bloque de código de `markdown` —fondo oscuro intencional— y los overlays `bg-black/*`).
+  *(2026-12-27: el bloque de código de `markdown` también pasó a tokens, y con él cinco azules/verdes que se habían
+  vuelto a colar en enlaces y en el chip de canal activo.)*
 - [x] **Rojos/ámbar sueltos** unificados a `text-danger`/`text-warning` y a callouts con `border-danger-border`/
   `border-warning-border` + `bg-*-soft` (0 rojos/ámbar crudos).
 - [x] **Últimos 4 colores crudos eliminados (2026-09-01)**: los checkboxes (`data-table.tsx`, `record-panel.tsx`) usan
@@ -64,8 +89,8 @@ basta poner `data-theme="dark"|"light"` en `<html>` (gana al del sistema); los o
 - [x] **`<Card>`** adoptado en las tarjetas/tiles genuinas (metric-card, tiles de automation/health). Los `<li>` de
   fila y los wrappers de tabla/modales se dejan (Card es un `<div>`; no son "cards"). `cardCls` disponible para `<Link>`/`<li>`.
 
-### Pendiente (opcional)
-- [ ] Selector de tema claro/oscuro/sistema (los tokens ya lo soportan vía `data-theme`).
+- [x] **Selector de tema** claro/oscuro/sistema: en el menú de usuario (`user-menu.tsx`, `lib/theme.ts`).
+- [x] **Paleta 2027** (2026-12-27): escala de superficies, índigo, violeta y script de contraste (ver arriba).
 
 ## Regla al añadir UI nueva
 1) Colores → utilidades de token (`bg-surface`/`text-fg`/`text-primary-fg`/`text-danger`…), sin `dark:`.

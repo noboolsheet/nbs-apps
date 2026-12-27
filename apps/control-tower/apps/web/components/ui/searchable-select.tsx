@@ -110,7 +110,7 @@ export function SearchableSelect({
       {open && (
         <>
           <span className="fixed inset-0 z-10" onClick={close} />
-          <div className="absolute left-0 z-20 mt-1 w-full rounded-lg border border-line bg-surface p-1 shadow-lg">
+          <div className="absolute left-0 z-20 mt-1 w-full rounded-lg border border-line bg-surface-overlay p-1 shadow-lg">
             <input
               autoFocus
               value={q}

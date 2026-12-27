@@ -153,7 +153,7 @@ export function GlobalSearch() {
             aria-modal="true"
             aria-label={t('search.dialogLabel')}
             onKeyDown={trapTab}
-            className="w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface shadow-xl"
+            className="w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface-overlay shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <input
