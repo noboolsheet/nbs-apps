@@ -5,6 +5,39 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+> **⚑ DÓNDE NOS QUEDAMOS (2026-12-27).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
+>
+> **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
+> el mismo día:
+> 1. **Colaboraciones** (M47, migración `0031`): los proyectos se llaman así en la interfaz; tipo = servicio;
+>    objetivos, punto actual, próxima acción, horas e importe.
+> 2. **Contratos** (M48, `0032`): desde la ficha del cliente; una colaboración cuelga de un contrato de su cliente.
+> 3. **MariFer** (M49, `0033`): sustituye a Pagos; facturas manuales, movimientos con categoría, calendario fiscal del
+>    forfettario y reserva del 30 % sobre lo facturado.
+> 4. **Inicio** rehecho: colaboraciones vivas y agenda de 30 días.
+> 5. **Calendario** (`/calendar`): mes y semana; el sync de Google trae 31 días atrás y 90 adelante.
+>
+> Más dos arreglos del espejo a Notion (`Service` es una **relación**; una relación vacía en CT no vacía la de Notion)
+> y `mapDbError`, que no reconocía duplicados ni FKs desde drizzle 0.44.
+>
+> **Git:** `dev` = `prod` = `origin/*` en `43b774a`. Verificado: typecheck · lint · unit **242** · integración **249** ·
+> build · e2e J1–J21. **Todo esto corre sólo en local (Mac, `localhost:4270`): no se ha desplegado a vibox.** Al
+> desplegar, el worker aplica `0031`–`0033` solo; antes, `pg_dump` de la database de `nbs-db`.
+>
+> **Pendiente de la owner (datos, no código):**
+> - poner cliente, servicio, punto actual y próxima acción a las 4 colaboraciones activas (hoy están vacías: NBS
+>   Infraestructura actividad P.IVA · Alondra · MA Management Academy cursos live IA · Curso IA Cataldo) y volver a
+>   sincronizar Notion;
+> - contratos: ya existe el «Contrato Marco General» de Management Academy (firmado); falta el de Tempsa y enlazarles
+>   sus colaboraciones;
+> - MariFer: generar el calendario fiscal de 2027 y registrar las facturas (hoy 0 de cada);
+> - pulsar **Sync now** en Google Calendar para que la caché pase de «hoy» a la ventana nueva.
+>
+> **Abierto en el backlog:** E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
+> para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
+> pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
+> implementar todavía**) · acciones del owner en vibox (F-31, F-37, contraseña de Postgres) · E-9a, E-18, A-7/E-11.
+
 ## 2026-12-27 — Plan de transformación 2027 · Fase 5: Calendario ✅ — plan completo
 
 **El plan de transformación 2027 queda terminado.** Sin migraciones en esta fase.
@@ -2032,7 +2065,7 @@ Plan completo por bloques en `~/.claude/plans/quiero-hacer-unas-mejoras-golden-b
 > seco por defecto). Detalle en la entrada de esa fecha. **Migrar CT entre servidores = `pg_dump` completo**, no
 > repoblar desde Notion.
 >
-> **⚑ DÓNDE NOS QUEDAMOS (2026-09-01, sesión 14b).** *(Estado revisado ítem por ítem contra el código: ver la cabecera
+> **⚑ (Histórico) DÓNDE NOS QUEDAMOS (2026-09-01, sesión 14b) — la vigente está arriba del todo.** *(Estado revisado ítem por ítem contra el código: ver la cabecera
 > de `FINDINGS_AND_DEFERRED.md` para la lista agrupada de lo que sigue abierto.)* **Roadmap M01–M18 completo**, **auditoría técnica y de UI/UX
 > cerradas** y, en esta sesión, **vaciado el grueso del backlog de hallazgos**: A-1/A-2/A-3 (gaps de modelo, con
 > ADR-005/006/007 y migraciones 0014), C-1 + F-4 (auditoría completa + historial campo a campo), F-16 (historial de

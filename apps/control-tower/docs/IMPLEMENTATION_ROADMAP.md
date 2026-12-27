@@ -157,5 +157,9 @@ Capture→Review→Approve→Link · Decision Draft→Review→Approved · Creat
 | M17 | Security + testing | ✅ completado (CSRF/rate-limit/headers; e2e journeys 5/5 + hardening) |
 | M18 | Deployment | ✅ completado (backup/restore drill verde; compose prod validado; runbook). Se hizo sobre la **Raspberry Pi**; desde 2026-09-24 el servidor es **vibox** y lo que queda de esa migración está en F-31 (techo de memoria) y F-37 (acceso por la red local) |
 
+> **Después del MVP (2026-12-27):** el **plan de transformación 2027** (`TRANSFORMATION_PLAN_2027.md`, ADR-011) está
+> completo: M47 Colaboraciones (`0031`), M48 Contratos (`0032`), M49 MariFer (`0033`), Inicio rehecho y Calendario
+> (sin migraciones). Desde aquí, el progreso se sigue en ese plan y en `BUILD_LOG.md`, no en esta tabla.
+
 **🎉 MVP COMPLETO (18/18).** Ver el resumen de cierre en [`BUILD_LOG.md`](./BUILD_LOG.md). Pendiente de infra/creds:
 pull real de integraciones + `docker compose up` de producción en la Pi (ver [`DEPLOYMENT.md`](./DEPLOYMENT.md)).

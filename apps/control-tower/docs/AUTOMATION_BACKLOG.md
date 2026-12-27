@@ -50,7 +50,7 @@ Lo que ya corre sobre los motores de §0. Úsalo para no duplicar.
 | ACT-7 | **Sync Notion** | job `integration.notion.sync` | Pull tipado + push propiedad-por-campo (10 DBs) | `sync-notion-entity` |
 | ACT-8 | **Sync GitHub** | job `integration.github.sync` | Repos → assets (referencia) | `sync-git` |
 | ACT-9 | **Sync Google Drive** | job `integration.gdrive.sync` | Ficheros recursivo → documents + **reconcilia borrados** | `sync-drive` |
-| ACT-10 | **Sync Google Calendar** | job `integration.gcalendar.sync` | Eventos de hoy → `calendar_events` + **reconcilia borrados** | `sync-calendar` |
+| ACT-10 | **Sync Google Calendar** | job `integration.gcalendar.sync` | Eventos de una **ventana** (31 días atrás, 90 adelante; Fase 5 del plan 2027, 2026-12-27) → `calendar_events` + **reconcilia borrados**. Inicio lee los de hoy; `/calendar`, la ventana entera | `sync-calendar` |
 | ACT-11 | **Captura del Inbox por webhook** | POST externo con token de canal | Crea entrada en knowledge_inbox (n8n/ChatGPT/email…) | `inbox-channels` + webhook route |
 | ACT-12 | **Auto-archivado de oportunidades cerradas** | 1×/día | Archiva las de la columna «Cerradas» (`LOST`/`ONBOARDED`) ~7 días después de cerrarse (las **ganadas no**). Sólo afecta a CT: en Twenty no cambia nada | `maintenance/retention` (`runOpportunityArchiveSweep`) |
 | ACT-13 | **Purga de la bandeja procesada** | 1×/día | Borra las capturas ya procesadas/descartadas según la política | `runInboxPurgeSweep` |

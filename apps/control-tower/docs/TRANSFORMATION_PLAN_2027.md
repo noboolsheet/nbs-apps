@@ -10,6 +10,7 @@
 > | 3 · MariFer | ✅ 2026-12-27: migración M49 (`invoices`, `fiscal_obligations`, `payments` con categoría, factura y colaboración), sección `/marifer` con Resumen · Facturas · Movimientos · Calendario fiscal, reserva del 30 % sobre lo facturado (también en Inicio), facturación en las fichas de cliente y colaboración, `/payments` → `/marifer` y journey J20 |
 > | 4 · Inicio | ✅ 2026-12-27: colaboraciones vivas a todo el ancho (cliente · servicio, punto actual, próxima acción), agenda única de 30 días (tareas, vencimientos fiscales, fines de contrato, cobros), aviso de vencimiento fiscal pasado y el bloque de dinero de MariFer. Sin migraciones |
 > | 5 · Calendario | ✅ 2026-12-27: el sync de Google Calendar trae una ventana (31 días atrás, 90 adelante) en vez de sólo hoy; `/calendar` con vista mensual y semanal (lunes primero) que junta eventos, tareas, vencimientos fiscales, fines de contrato y cobros en su día local; entrada en el menú y journey J21. Sin migraciones |
+> | **Tras el plan** | Código terminado y en `dev` = `prod`, **sin desplegar a vibox**. Pendiente de la owner: cliente, servicio y próxima acción de las 4 colaboraciones activas; contrato de Tempsa (el marco de Management Academy ya existe); calendario fiscal 2027 y facturas; **Sync now** de Google Calendar |
 >
 > **Desviaciones respecto al plan (Fase 3):** cuatro pestañas, no cinco: el porcentaje de reserva se edita en el
 > propio Resumen y la plantilla del calendario no es editable como tal (se edita cada vencimiento generado, y se

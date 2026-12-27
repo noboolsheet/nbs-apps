@@ -12,7 +12,11 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
 ## ⚑ Para retomar una sesión: dónde está el estado
 
 - **`docs/BUILD_LOG.md`** = **fuente de verdad del progreso** (bitácora cronológica, lo más reciente arriba). Léelo
-  primero para saber "en qué punto nos quedamos". **Estado (2026-09-27):** roadmap **M01–M18 completo**, Bloque 2
+  primero para saber "en qué punto nos quedamos" (su cabecera «⚑ DÓNDE NOS QUEDAMOS» de arriba es la vigente).
+  **Estado (2026-12-27):** **plan de transformación 2027 completo** (Colaboraciones · Contratos · MariFer · Inicio ·
+  Calendario, ver abajo), en `dev` = `prod` (`43b774a`) y **sólo en local: sin desplegar a vibox**; lo que queda es
+  meter los datos reales (cliente/servicio de las colaboraciones, contratos, facturas, calendario fiscal) y E-20.
+  **Estado anterior (2026-09-27):** roadmap **M01–M18 completo**, Bloque 2
   completo (integraciones + automatización por evento), panel lateral estilo Twenty terminado y probado por el owner,
   auditorías técnica y de UI/UX **cerradas** y el backlog vaciado hasta lo que necesita una decisión. Las últimas
   tandas: **ADR-009/010** (el CRM es de Twenty · una Person con `INDIVIDUAL_CLIENT` es cliente) · **F-38** (el

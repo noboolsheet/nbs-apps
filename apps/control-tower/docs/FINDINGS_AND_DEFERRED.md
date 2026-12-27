@@ -13,7 +13,10 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > **⚑ Nota (2026-12-27).** Empieza el **plan de transformación 2027** (`TRANSFORMATION_PLAN_2027.md`, ADR-011):
 > Colaboraciones → contratos → MariFer → Inicio → Calendario. Lo que ese plan deja fuera a propósito está en **E-20**.
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
-> Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día.
+> Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
+> abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
+> F-31/F-37 y la contraseña de Postgres (acción del owner en vibox) · E-9a · E-18 · A-7/E-11. Además, **sin desplegar a
+> vibox** y con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
 
 > **⚑ Nota (2026-12-26).** El owner pasa a trabajar **en local en el Mac** y a usar el CRM de verdad desde cero. En
 > esa tanda salió **F-43** (nuevo y cerrado el mismo día): desconectar una integración con historial de syncs daba
