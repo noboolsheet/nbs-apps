@@ -32,12 +32,26 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > - contratos: ya existe el «Contrato Marco General» de Management Academy (firmado); falta el de Tempsa y enlazarles
 >   sus colaboraciones;
 > - MariFer: generar el calendario fiscal de 2027 y registrar las facturas (hoy 0 de cada);
-> - pulsar **Sync now** en Google Calendar para que la caché pase de «hoy» a la ventana nueva.
+> - ~~pulsar **Sync now** en Google Calendar~~ ✅ 2026-12-27: hecho; la caché tiene ya los dos calendarios en la ventana
+>   nueva. Y el **sync diario vuelve a estar encendido en local** (`SYNC_DAILY_HOUR=7`, ver entrada de hoy).
 >
 > **Abierto en el backlog:** E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-27 — El sync diario se enciende en local
+
+**Por qué.** `.env.dev` llevaba `SYNC_DAILY_HOUR=-1` desde que existía el servidor: el Mac sólo sincronizaba a mano
+para no duplicar llamadas con él. Sin servidor, eso dejaba **todas** las integraciones paradas hasta pulsar «Sync now»
+(la owner vio el calendario congelado en el 26/12, con la ventana vieja de «sólo hoy»).
+
+**Qué.** `SYNC_DAILY_HOUR=7` en `.env.dev` (no versionado) y worker recreado. El programador encoló 4 syncs nada más
+arrancar (Notion no, porque ya tenía uno en las últimas 20 h: deduplicación normal) y todos terminaron `COMPLETED`.
+Calendar quedó con los **dos** calendarios de `GCAL_CALENDAR_ID` en la ventana 26/11–27/03 (51 + 37 eventos).
+
+**A tener en cuenta.** Con el Mac apagado a las 7, el sync corre en el primer tick tras encenderlo (ese día). Para
+volver a manual: `SYNC_DAILY_HOUR=-1` y `docker compose up -d --force-recreate --no-deps worker`.
 
 ## 2026-12-27 — Ya no hay servidor: fuera las referencias a vibox
 
@@ -716,7 +730,7 @@ nombre antiguo, a propósito. Siguen diciendo `.env` a secas, sin corregir: `SEC
 **Dejado listo en el Mac** (sin tocar ni un dato): `pnpm install` al día, migraciones aplicadas, imágenes `web` y
 `worker` reconstruidas desde el código de `6490272` (la de `worker` bajó de 1,35 GB a 402 MB — el adelgazamiento del
 Dockerfile nunca se había horneado aquí), los tres contenedores arriba y `/api/health` + `/api/health/db` en `ok`.
-Creados `.env.dev` (worker, con `SYNC_DAILY_HOUR=-1`: en local el sync se lanza a mano) y `apps/web/.env.local` (para
+Creados `.env.dev` (worker, con `SYNC_DAILY_HOUR=-1`: en local el sync se lanza a mano; *encendido a las 7 el 2026-12-27*) y `apps/web/.env.local` (para
 `pnpm dev` en el host, con el **mismo** `BETTER_AUTH_SECRET` que el contenedor, así la sesión del navegador vale en
 los dos modos). Ambos gitignored.
 
