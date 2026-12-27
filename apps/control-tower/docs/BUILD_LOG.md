@@ -42,6 +42,15 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — UI/UX fase 0.5–0.6: terminología en español (F-44.5)
+
+- **Diccionario (`es.ts`):** Portfolio → «Portafolio»; inbox → «bandeja»; *learning path* → «ruta de aprendizaje»;
+  *sync* → «sincronización»; *check* → «conexión comprobada»; *Slug* → «Identificador».
+- **Guía (`user-guide.md`):** fuera «Sync now», y corregido el párrafo que decía que los clientes se editaban en CT
+  y CT los empujaba a Twenty (ADR-009). De paso se quitó una mención a la automatización «ganada → proyecto», que se
+  eliminó hoy.
+- **Verificación:** typecheck · unit 247.
+
 ## 2026-12-27 — UI/UX fase 0.2–0.4: tarjeta de oportunidad, empresa del prospecto y estado de cliente (F-44.2–4)
 
 - **Tarjeta de oportunidad.** Fuera el badge de etapa, que repetía lo que dicen la columna y el desplegable. La

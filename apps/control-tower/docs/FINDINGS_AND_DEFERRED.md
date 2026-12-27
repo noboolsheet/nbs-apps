@@ -1699,7 +1699,13 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
      - **Verificado:** `TWENTY_MIRRORED` sólo contiene `opportunity`, así que el estado del cliente nunca se envía.
      - **Cambio:** el campo lleva `localOnly` en el registro y el panel dice «Propio de Control Tower: no se envía a
        Twenty».
-  5. Conviven «Portfolio» y «Portafolio», y hay anglicismos en la interfaz (*learning path*, *check*, *sync*).
+  5. ~~Conviven «Portfolio» y «Portafolio», y hay anglicismos en la interfaz (*learning path*, *check*, *sync*).~~
+     ✅ 2026-12-27. Repaso de `es.ts` con un grep de anglicismos. Cambios: «Portafolio», bandeja, ruta de
+     aprendizaje, sincronización, «conexión comprobada: {fecha}» (antes «check:», que se confundía con la hora del
+     sync) e «Identificador» en lugar de «Slug». También se corrigió la guía, que decía «Sync now» y que los campos
+     de un cliente se podían editar en CT (no es así desde ADR-009).
+     Se quedan a propósito: Twenty/Notion/Drive (nombres propios), «token» y «webhook» en la configuración técnica
+     de canales (pasan a Sistema en la fase 7) y «SOP», que es como la owner llama a sus procesos.
   6. «Desconectar» está junto a «Sincronizar ahora» y con el mismo peso.
   7. «Purgar ahora» está junto a los ajustes normales y no dice cuánto va a borrar.
   8. El aviso de autoguardado está al final del panel.

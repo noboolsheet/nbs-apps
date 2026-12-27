@@ -376,7 +376,7 @@ export const es = {
   'entity.knowledge_item': 'Conocimiento',
   'entity.learning': 'Aprendizaje',
   'entity.opportunity': 'Oportunidad',
-  'entity.portfolio_item': 'Portfolio',
+  'entity.portfolio_item': 'Portafolio',
   'entity.project': 'Colaboración',
   'entity.project_phase': 'Fase',
   'entity.resource': 'Recurso',
@@ -698,14 +698,14 @@ export const es = {
   'knowledge.documentsEmpty': 'Aún no hay documentos',
   'knowledge.documentsEmptyHint': 'Se poblarán al sincronizar Google Drive, o desde las pestañas de Colaboración/Cliente.',
   'knowledge.documentBadge': 'Documento',
-  'knowledge.inboxEmpty': 'Tu inbox está vacío',
+  'knowledge.inboxEmpty': 'Tu bandeja está vacía',
   'knowledge.inboxEmptyHint': 'Captura una idea con el formulario de arriba.',
   'knowledge.captureChannelsTitle': 'Canales de captura',
   'knowledge.itemBadge': 'Item',
   'knowledge.openResource': 'Abrir recurso',
   'knowledge.resourceLinkLabel': 'Link al recurso',
   'knowledge.learningPathTitle': 'Ruta de aprendizaje',
-  'knowledge.learningEmpty': 'Aún no hay nada en tu learning path',
+  'knowledge.learningEmpty': 'Aún no hay nada en tu ruta de aprendizaje',
   'knowledge.learningEmptyHint': 'Añade un curso, habilidad o tema con el botón «Nuevo».',
   'knowledge.contentTitle': 'Contenido',
   'knowledge.openSource': 'Abrir fuente',
@@ -714,14 +714,14 @@ export const es = {
   'knowledge.reviewedAt': 'Revisado',
   'knowledge.libraryTitle': 'Biblioteca',
   'knowledge.libraryEmpty': 'Aún no hay conocimiento',
-  'knowledge.libraryEmptyHint': 'Crea uno con «Nuevo» o promueve capturas desde el Inbox.',
+  'knowledge.libraryEmptyHint': 'Crea uno con «Nuevo» o promueve capturas desde la Bandeja.',
   'knowledge.inboxPendingCard': 'Bandeja pendiente',
   'knowledge.libraryCardTitle': 'Biblioteca de conocimiento',
 
   // ─── portfolio ──────────────────────────────────────────────────────────────────────────────────────
   'portfolio.visibilityLabel': 'Visibilidad:',
   'portfolio.externalRefLabel': 'Referencia externa:',
-  'portfolio.empty': 'Aún no hay items de portfolio',
+  'portfolio.empty': 'Aún no hay nada en el portafolio',
 
   // ─── automation ─────────────────────────────────────────────────────────────────────────────────────
   'automation.database': 'Base de datos',
@@ -733,7 +733,7 @@ export const es = {
   'automation.recentErrorsEmpty': 'Sin errores recientes. 🎉',
   'automation.connectedEmpty': 'Sin integraciones conectadas',
   'automation.noRunsYet': 'Sin ejecuciones registradas todavía.',
-  'sync.lastRun': 'Última sync {fecha}:',
+  'sync.lastRun': 'Última sincronización {fecha}:',
   'sync.counters': '{creados} creados · {actualizados} actualizados',
   'sync.archived': '{n} archivados (ya no están en el origen)',
   'sync.deleted': '{n} borrados',
@@ -769,7 +769,7 @@ export const es = {
   'settings.retentionCompletedTasks': 'Retención de tareas completadas',
   'settings.retentionArchived': 'Retención de archivados',
   'settings.roleInOrg': 'Rol en la organización',
-  'settings.orgSlug': 'Slug de la organización',
+  'settings.orgSlug': 'Identificador de la organización',
   'settings.ownerOnlyHint': 'Sólo el OWNER de la organización puede editar estos ajustes.',
   'settings.yourProfile': 'Tu perfil',
   'settings.guide': 'Guía de uso',
@@ -785,12 +785,12 @@ export const es = {
   'business.processesTitle': 'Procesos (SOP)',
   'business.processesHint': 'Los SOP son ítems de conocimiento de tipo «Proceso». El documento vive en Notion; el enlace de cada fila lleva a la carpeta de Drive con sus anexos (checklists, formularios) cuando la hay.',
   'business.processesEmpty': 'Aún no hay procesos documentados',
-  'business.processesEmptyHint': 'Crea uno con «Nuevo» (nace ya como Proceso y se espeja a Notion), o créalo en la base de Knowledge Items de Notion y llegará con el sync.',
+  'business.processesEmptyHint': 'Crea uno con «Nuevo» (nace ya como Proceso y se espeja a Notion), o créalo en la base de Knowledge Items de Notion y llegará al sincronizar.',
   'business.servicesTitle': 'Servicios',
   'business.newCapability': 'Nueva capacidad',
   'business.capabilitiesLinkedEmpty': 'Ninguna capacidad vinculada.',
   'business.servicesEmpty': 'Aún no hay servicios',
-  'business.slugLabel': 'Slug',
+  'business.slugLabel': 'Identificador',
   'business.newGoal': 'Nuevo objetivo',
   'business.goalsLinkedEmpty': 'Ningún objetivo vinculado a esta área todavía.',
   'business.areasEmpty': 'Aún no hay áreas estratégicas',
@@ -837,7 +837,7 @@ export const es = {
   'knowledge.channelsEmpty': 'Aún no hay canales. Crea uno para capturar desde herramientas externas.',
   'knowledge.regenerateToken': 'Regenerar token',
   'common.remove': 'Eliminar',
-  'knowledge.webhookLabel': 'Webhook:',
+  'knowledge.webhookLabel': 'Dirección de entrada (webhook):',
   'filter.clear': 'Limpiar',
   'tasks.rescheduleToday': 'Reprogramar para hoy',
   'tasks.markCompleted': 'Marcar como completada',
@@ -910,7 +910,7 @@ export const es = {
   'crm.presalesTasksPendingEmpty': 'Sin tareas por hacer',
   'deliverables.nativeSource': 'Control Tower (entregable nativo)',
   'knowledge.decisionNativeSource': 'Control Tower (decisión nativa)',
-  'knowledge.learningNativeSource': 'Control Tower (learning nativo)',
+  'knowledge.learningNativeSource': 'Control Tower (aprendizaje nativo)',
   'resources.nativeSource': 'Control Tower (recurso nativo)',
   'settings.keepForever': 'Conservar siempre',
   // Botones de purga: MISMA etiqueta en los tres (la política de al lado es la que da el contexto).
@@ -946,7 +946,7 @@ export const es = {
   'settings.archivedHint': 'Fuera de las listas, todavía en la base: selecciónalos para devolverlos a su lista o eliminarlos definitivamente.',
   'settings.archivedReason': 'Motivo',
   'settings.archivedNotRestorable': 'Lo trae el CRM: reaparece o desaparece según lo que exista en Twenty, así que aquí sólo se puede eliminar.',
-  'knowledge.captureChannelsHint': 'Conecta herramientas externas (n8n, email, extensión…) para que envíen notas a este Inbox. Cada canal tiene su propio token; actívalo o regenéralo para conectar/desconectar.',
+  'knowledge.captureChannelsHint': 'Conecta herramientas externas (n8n, email, extensión…) para que envíen notas a esta Bandeja. Cada canal tiene su propio token; actívalo o regenéralo para conectar/desconectar.',
   'automation.listHint': 'Todo lo que Control Tower hace por su cuenta. Pulsa una para ver el detalle y activarla, desactivarla o ejecutarla ahora.',
   'settings.changePhotoHint': 'Sube una imagen desde tu ordenador (se recorta a un círculo).',
   'automation.panelCoreNotice': 'Parte del núcleo del motor; siempre activa (no se puede desactivar).',
@@ -958,7 +958,7 @@ export const es = {
   'tasks.noProject': 'Sin colaboración',
 
   // ─── Columnas y pestañas ────────────────────────────────────────────────────────────────────────────
-  'crm.opportunitiesFromTwentyHint': 'Las oportunidades se crean en Twenty y llegan aquí con el sync. Conecta la integración o lanza «Sync now» en Sistema › Integraciones.',
+  'crm.opportunitiesFromTwentyHint': 'Las oportunidades se crean en Twenty y llegan aquí al sincronizar. Conecta la integración o pulsa «Sincronizar ahora» en Sistema › Integraciones.',
   'crm.stageOnlyEditableHint': 'Lo único que se cambia desde Control Tower. El resto de datos se editan en Twenty.',
   // Oportunidad ganada → proyecto: la automatización está suspendida y se pregunta cada vez (owner 2026-09-27).
   // Empresa o particular: se DERIVA del origen del cliente (una `company` de Twenty o una `person` con el rol
@@ -981,7 +981,7 @@ export const es = {
 
   // ─── Envíos fallidos (outbox) ───────────────────────────────────────────────────────────────────────
   'automation.failedPushes': 'Envíos fallidos a sistemas externos',
-  'automation.failedPushesHint': 'Cambios hechos en Control Tower que NO llegaron a Twenty o Notion: siguen sin enviarse. Mientras estén aquí, el sync no sobrescribe esos registros, así que tu cambio no se pierde.',
+  'automation.failedPushesHint': 'Cambios hechos en Control Tower que NO llegaron a Twenty o Notion: siguen sin enviarse. Mientras estén aquí, la sincronización no sobrescribe esos registros, así que tu cambio no se pierde.',
   'automation.noFailedPushes': 'Ningún envío fallido',
   'automation.retry': 'Reintentar',
   'automation.retrying': 'Reintentando…',
@@ -1017,8 +1017,8 @@ export const es = {
   'table.confirmRestore.other': '¿Restaurar {n} elementos? Volverán a aparecer en su lista.',
   'table.confirmDelete.one': '¿Borrar 1 elemento? Es DEFINITIVO (no se puede recuperar). Se borrarán también sus subtareas.',
   'table.confirmDelete.other': '¿Borrar {n} elementos? Es DEFINITIVO (no se puede recuperar). Se borrarán también sus subtareas.',
-  'table.confirmPurge.one': '¿Eliminar 1 elemento PARA SIEMPRE? No se puede recuperar. Si vino de Twenty, Notion o GitHub y allí sigue existiendo, el próximo sync lo traerá de nuevo.',
-  'table.confirmPurge.other': '¿Eliminar {n} elementos PARA SIEMPRE? No se pueden recuperar. Los que vinieran de Twenty, Notion o GitHub y allí sigan existiendo, el próximo sync los traerá de nuevo.',
+  'table.confirmPurge.one': '¿Eliminar 1 elemento PARA SIEMPRE? No se puede recuperar. Si vino de Twenty, Notion o GitHub y allí sigue existiendo, la próxima sincronización lo traerá de nuevo.',
+  'table.confirmPurge.other': '¿Eliminar {n} elementos PARA SIEMPRE? No se pueden recuperar. Los que vinieran de Twenty, Notion o GitHub y allí sigan existiendo, la próxima sincronización los traerá de nuevo.',
   'table.purgeBlocked.one': 'Se conservó 1 elemento: algo que sigue vivo lo usa. Archiva primero lo que está dentro.',
   'table.purgeBlocked.other': 'Se conservaron {n} elementos: algo que sigue vivo los usa. Archiva primero lo que está dentro.',
   'attention.deliverables_review.one': '1 entregable en revisión',
@@ -1044,7 +1044,7 @@ export const es = {
 
   // ─── Acciones sobre envíos fallidos ─────────────────────────────────────────────────────────────────
   'automation.discard': 'Descartar',
-  'automation.discardConfirm': '¿Dar por cerrado este envío sin mandarlo? Deja de avisar y el sync vuelve a poder actualizar ese registro desde el origen. Úsalo si ya lo corregiste a mano en el sistema externo.',
+  'automation.discardConfirm': '¿Dar por cerrado este envío sin mandarlo? Deja de avisar y la sincronización vuelve a poder actualizar ese registro desde el origen. Úsalo si ya lo corregiste a mano en el sistema externo.',
   'automation.failedPushesActions': '«Reintentar» vuelve a enviar el valor que Control Tower tiene AHORA (no el que falló). «Descartar» lo da por cerrado sin enviarlo: elígelo si ya lo arreglaste a mano en el sistema externo.',
 
   // ─── Pagos ──────────────────────────────────────────────────────────────────────────────────────────
@@ -1263,6 +1263,6 @@ export const es = {
   'automation.disconnected': 'Desconectada',
   'automation.configJsonLabel': 'JSON de configuración (no secretos).',
   'automation.configJsonInvalid': 'JSON inválido',
-  'automation.healthCheckAt': 'check: {fecha}',
-  'automation.healthCheckNever': 'sin check',
+  'automation.healthCheckAt': 'conexión comprobada: {fecha}',
+  'automation.healthCheckNever': 'conexión sin comprobar',
 } as const;
