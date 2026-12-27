@@ -310,6 +310,30 @@ export const es = {
 
   // ─── Componentes compartidos (panel, tabla, selects, badges) ────────────────────────────────────────
   'common.new': 'Nuevo',
+  // Botón y título del panel al CREAR, por entidad (F-44: antes «Nuevo» para todo y «Nuevo · Pago» también para
+  // los ingresos). Lo lee `createLabel` de `lib/record-registry.ts`; un test exige uno por entidad creable.
+  'create.client': 'Nuevo cliente',
+  'create.contact': 'Nuevo contacto',
+  'create.project': 'Nueva colaboración',
+  'create.task': 'Nueva tarea',
+  'create.project_phase': 'Nueva fase',
+  'create.deliverable': 'Nuevo entregable',
+  'create.strategic_area': 'Nueva área estratégica',
+  'create.goal': 'Crear objetivo',
+  'create.capability': 'Nueva capacidad',
+  'create.service': 'Nuevo servicio',
+  'create.knowledge_inbox': 'Capturar',
+  'create.knowledge_item': 'Añadir conocimiento',
+  'create.decision': 'Registrar decisión',
+  'create.asset': 'Nuevo reutilizable',
+  'create.learning': 'Nuevo aprendizaje',
+  'create.portfolio_item': 'Nuevo elemento de portafolio',
+  'create.review_item': 'Añadir para revisar',
+  'create.payment': 'Registrar movimiento',
+  'create.invoice': 'Registrar factura',
+  'create.fiscal_obligation': 'Añadir vencimiento',
+  'create.contract': 'Nuevo contrato',
+  'create.resource': 'Añadir recurso',
   'common.edit': 'Editar',
   'common.create': 'Crear',
   'common.close': 'Cerrar',
@@ -334,6 +358,8 @@ export const es = {
   'select.useCustom': 'Usar «{value}»',
   'select.searchOrType': 'Buscar o escribir…',
   'select.filter': 'Filtrar…',
+  'select.choose': 'Seleccionar {field}…',
+  'select.clear': 'Quitar selección',
   'select.noResults': 'Sin resultados',
   'table.selectAll': 'Seleccionar todo',
   'table.selectRow': 'Seleccionar fila',
@@ -784,6 +810,7 @@ export const es = {
   'business.areaLabel': 'Área',
   'business.areasTitle': 'Áreas estratégicas',
   'business.processesTitle': 'Procesos (SOP)',
+  'business.newProcess': 'Nuevo proceso',
   'business.processesHint': 'Los SOP son ítems de conocimiento de tipo «Proceso». El documento vive en Notion; el enlace de cada fila lleva a la carpeta de Drive con sus anexos (checklists, formularios) cuando la hay.',
   'business.processesEmpty': 'Aún no hay procesos documentados',
   'business.processesEmptyHint': 'Crea uno con «Nuevo» (nace ya como Proceso y se espeja a Notion), o créalo en la base de Knowledge Items de Notion y llegará al sincronizar.',
@@ -856,7 +883,13 @@ export const es = {
   // ─── Panel lateral e historial ──────────────────────────────────────────────────────────────────────
   'panel.clickToEdit': 'Clic para editar',
   'history.empty': 'Sin cambios registrados.',
-  'panel.autosaveNotice': 'Los cambios se guardan automáticamente.',
+  // Estado del autoguardado en la cabecera del panel (F-44).
+  'panel.saveIdle': 'Autoguardado',
+  'panel.saveEditing': 'Editando…',
+  'panel.saveSaving': 'Guardando…',
+  'panel.saveSaved': '✓ Cambios guardados',
+  'panel.saveError': 'No se pudo guardar',
+  'panel.retry': 'Reintentar',
   'common.changeStatus': 'Cambiar estado',
 
   // ─── login ──────────────────────────────────────────────────────────────────────────────────────────

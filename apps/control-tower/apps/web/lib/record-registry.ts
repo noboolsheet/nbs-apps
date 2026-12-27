@@ -32,7 +32,7 @@ import {
 } from '@ct/domain';
 import { PORTFOLIO_ITEM_TYPE, PROJECT_PHASE_STATUS } from '@ct/validation';
 import { CURRENCIES } from './currencies';
-import { t } from './i18n';
+import { t, tOptional } from './i18n';
 
 /**
  * Registro por entidad para el panel lateral (creación/edición de metadatos, estilo Twenty).
@@ -62,6 +62,8 @@ export interface PanelField {
   };
   suggest?: string; // endpoint GET → { data: string[] }: sugerencias para un campo de texto libre (datalist)
   required?: boolean;
+  /** Texto del selector vacío («Seleccionar cliente…»). Sin él se compone con la etiqueta del campo. */
+  placeholder?: string;
   readOnly?: boolean;
   /** Valor inicial en modo CREACIÓN (p. ej. estado 'TODO' por defecto en una tarea nueva). */
   defaultValue?: string;
@@ -180,6 +182,15 @@ export function auditEntityTarget(entityType: string): { rec: string } | { href:
   if (RECORDS[key]) return { rec: key };
   const page = AUDIT_ENTITY_PAGE[entityType];
   return page ? { href: page } : null;
+}
+
+/**
+ * Texto para CREAR un registro de esta entidad: el botón «＋ …» de su lista y el título del panel en creación
+ * («Registrar factura», «Nueva colaboración»). F-44: antes todo decía «Nuevo». Vive en el diccionario como
+ * `create.<entity>`; si faltara, se compone «Nuevo · <entidad>» (y `record-registry.test.ts` lo detecta).
+ */
+export function createLabel(entity: string): string {
+  return tOptional(`create.${entity}`) ?? `${t('common.new')} · ${RECORDS[entity]?.label ?? entity}`;
 }
 
 export const RECORDS: Record<string, RecordSpec> = {

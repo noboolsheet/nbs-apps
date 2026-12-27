@@ -21,6 +21,7 @@ export function SearchableSelect({
   options,
   placeholder = t('common.select'),
   emptyLabel,
+  clearLabel,
   allowCustom = false,
   block = false,
   disabled = false,
@@ -30,6 +31,11 @@ export function SearchableSelect({
   options: { value: string; label: string }[];
   placeholder?: string;
   emptyLabel?: string; // etiqueta de la opción "sin selección" (value '')
+  /**
+   * Como `emptyLabel`, pero sólo en la LISTA: sin selección se ve el `placeholder` («Seleccionar cliente…»), no la
+   * etiqueta de vaciar. F-44: el panel enseñaba un «—» que no decía qué había que elegir.
+   */
+  clearLabel?: string;
   allowCustom?: boolean; // permite teclear un valor nuevo que no está en las sugerencias (texto libre)
   /** `true` = ocupa TODO el ancho de su contenedor (columna de un formulario). `false` = en línea (barra de filtros). */
   block?: boolean;
@@ -42,7 +48,7 @@ export function SearchableSelect({
   const ql = q.trim().toLowerCase();
   const filtered = ql ? options.filter((o) => o.label.toLowerCase().includes(ql)) : options;
   // En modo texto libre, si el valor actual no está entre las sugerencias, se muestra tal cual.
-  const displayLabel = selected ? selected.label : allowCustom && value ? value : emptyLabel ?? placeholder;
+  const displayLabel = selected ? selected.label : allowCustom && value ? value : clearLabel !== undefined ? placeholder : (emptyLabel ?? placeholder);
   const muted = !selected && !(allowCustom && value);
   // Fila para añadir el texto tecleado cuando no coincide exactamente con una sugerencia existente.
   const qTrim = q.trim();
@@ -60,7 +66,9 @@ export function SearchableSelect({
 
   // Lista de elementos navegables por teclado, EN EL ORDEN en que se renderizan (empty → custom → opciones).
   const items: Item[] = [];
-  if (emptyLabel !== undefined) items.push({ value: '', label: emptyLabel });
+  const clearItem = clearLabel ?? emptyLabel;
+  // La opción de vaciar sólo tiene sentido si hay algo que vaciar, o si `emptyLabel` es un valor con significado.
+  if (clearItem !== undefined && (clearLabel === undefined || value !== '')) items.push({ value: '', label: clearItem });
   if (showCustom) items.push({ value: qTrim, label: t('select.useCustom', { value: qTrim }) });
   for (const o of filtered) items.push({ value: o.value, label: o.label });
 

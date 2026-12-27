@@ -175,3 +175,14 @@ describe('el CRM no se archiva desde CT', () => {
     expect([...usados].filter((e) => !ARCHIVABLE[e])).toEqual([]);
   });
 });
+
+describe('texto de creación por entidad (F-44)', () => {
+  it('toda entidad que se crea desde el panel tiene su «create.<entidad>» en el diccionario', async () => {
+    const { tOptional } = await import('./i18n');
+    const creatable = Object.values(RECORDS)
+      .filter((s) => s.createPath || s.contextCreate)
+      .map((s) => s.entity);
+    expect(creatable.length).toBeGreaterThan(10);
+    expect(creatable.filter((e) => !tOptional(`create.${e}`))).toEqual([]);
+  });
+});

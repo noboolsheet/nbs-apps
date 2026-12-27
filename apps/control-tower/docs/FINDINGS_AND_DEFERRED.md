@@ -1717,9 +1717,24 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
        «Borrar N definitivamente», borra. Sin política o sin nada que borrar, se dice y no se ofrece seguir.
      - **Recuentos:** `countPurgeableArchived`, `countPurgeableCompletedTasks` y `countPurgeableReviewed` comparten
        la condición con su purga, para que no puedan desalinearse. Lo vigila `retention.test.ts`.
-  8. El aviso de autoguardado está al final del panel.
-  9. Los selectores vacíos muestran un «—».
-  10. Los botones dicen «Nuevo» para todo, y aparece «Nuevo · Pago» también para los ingresos.
+  8. ~~El aviso de autoguardado está al final del panel.~~ ✅ 2026-12-27.
+     - **Dónde está ahora:** en la cabecera del panel, al lado del título, con `role="status"`.
+     - **Estados:** Autoguardado · Editando… · Guardando… · ✓ Cambios guardados · No se pudo guardar · Reintentar.
+       «Reintentar» repite el último envío fallido.
+     - **Fuera a propósito:** el estado «conflicto (cambió en origen)» que propone el análisis. Hoy no hay forma de
+       detectarlo, porque el PATCH no compara versiones.
+  9. ~~Los selectores vacíos muestran un «—».~~ ✅ 2026-12-27.
+     - **Texto nuevo:** «Seleccionar {campo}…» (`select.choose`); un campo puede fijar el suyo con `placeholder` en
+       el `RecordSpec`.
+     - **Vaciar:** la opción se llama «Quitar selección» y sólo sale si hay algo elegido (`clearLabel` nuevo en
+       `SearchableSelect`).
+     - **Desplegables de enum:** su opción vacía usa el mismo texto.
+  10. ~~Los botones dicen «Nuevo» para todo, y aparece «Nuevo · Pago» también para los ingresos.~~ ✅ 2026-12-27.
+      - **Textos:** `create.<entidad>` en el diccionario («Nueva colaboración», «Registrar factura», «Registrar
+        movimiento», «Crear objetivo», «Añadir recurso»…). Los lee `createLabel()` (`record-registry.ts`), y lo usan
+        `NewRecordButton` y el título del panel en creación.
+      - **Guarda:** un test exige uno por cada entidad creable.
+      - **Lo que ya estaba:** los botones contextuales ya tenían su texto. Procesos dice «Nuevo proceso».
   11. Falta `Europe/Rome` en la lista de zonas horarias.
   12. El buscador no distingue registros con el mismo nombre.
 

@@ -1,9 +1,10 @@
 import { RecordLink } from './record-link';
 import { btnPrimary } from './button';
-import { t } from '@/lib/i18n';
+import { createLabel } from '@/lib/record-registry';
 
 /**
- * Botón "＋ Nuevo" (arriba a la derecha de una lista). Abre el panel lateral de creación con
+ * Botón «＋ Nueva colaboración», «＋ Registrar factura»… (arriba a la derecha de una lista; el texto sale de
+ * `createLabel`). Abre el panel lateral de creación con
  * `?rec=<entity>:new` (preservando la query actual). La creación real ocurre al pulsar "Crear".
  */
 export function NewRecordButton({
@@ -17,7 +18,7 @@ export function NewRecordButton({
    *  para que el registro nuevo nazca dentro del filtro que estás mirando y no fuera de él. */
   preset?: string;
 }) {
-  const text = label ?? t('common.new');
+  const text = label ?? createLabel(entity);
   return (
     <RecordLink
       entity={entity}

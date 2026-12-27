@@ -40,7 +40,7 @@ export default async function ProcessesPage() {
         <h1 className="text-2xl font-semibold tracking-tight">
           {t('business.processesTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span>
         </h1>
-        <NewRecordButton entity="knowledge_item" preset="knowledgeType:PROCESS" />
+        <NewRecordButton entity="knowledge_item" preset="knowledgeType:PROCESS" label={t('business.newProcess')} />
       </div>
       <p className="text-sm text-fg-muted">{t('business.processesHint')}</p>
       {rows.length === 0 ? (

@@ -42,6 +42,17 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — UI/UX fase 0.9–0.11: estado de guardado, selectores y botones de crear (F-44.8–10)
+
+- **Panel lateral.**
+  - El estado del autoguardado va en la cabecera: Editando / Guardando / ✓ Guardado / No se pudo guardar ·
+    Reintentar. Sustituye al aviso fijo que había al pie.
+  - Los selectores vacíos dicen «Seleccionar {campo}…», con «Quitar selección» en la lista sólo si hay algo elegido.
+  - El título de creación sale de `createLabel`.
+- **Botones de crear.** Cada lista dice qué crea («＋ Registrar factura», «＋ Registrar movimiento», «＋ Nueva
+  colaboración»…). Los textos son claves `create.<entidad>` y un test exige una por entidad creable.
+- **Verificación:** typecheck · lint · unit 248 · build · imagen web reconstruida y **e2e J1–J21 en verde**.
+
 ## 2026-12-27 — UI/UX fase 0.7–0.8: «Desconectar» en un menú y la Zona de peligro (F-44.6–7)
 
 - **Integraciones.** «Desconectar» sale de la fila y va a un menú «•••». Para ello se crea la primitiva

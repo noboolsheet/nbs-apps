@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { postJson, patchJson } from '@/lib/client';
-import { RECORDS, type PanelField } from '@/lib/record-registry';
+import { RECORDS, createLabel, type PanelField } from '@/lib/record-registry';
 import { PROVIDER_LABEL } from '@ct/domain';
 import { enumLabel } from '@/lib/labels';
 import { TaskPanelActions } from '@/components/projects/forms';
@@ -83,6 +83,13 @@ export function RecordPanel() {
   const [busyField, setBusyField] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * Estado del autoguardado, en la CABECERA del panel (F-44, 2026-12-27). Antes sólo había un «los cambios se
+   * guardan automáticamente» al final, debajo de todos los campos, y nada decía si un cambio concreto se había
+   * guardado. `failed` guarda el último intento para «Reintentar» sin volver a escribirlo.
+   */
+  const [saveState, setSaveState] = useState<'idle' | 'editing' | 'saving' | 'saved' | 'error'>('idle');
+  const [failed, setFailed] = useState<{ field: PanelField; value: string } | null>(null);
 
   // Cerrar/navegar preservando el resto de la query (p. ej. el filtro ?status= de la lista).
   const withoutRec = useCallback(() => {
@@ -148,6 +155,8 @@ export function RecordPanel() {
   useEffect(() => {
     if (!spec) return;
     setError(null);
+    setSaveState('idle');
+    setFailed(null);
     if (isNew || !id) {
       // Creación: precarga los valores por defecto declarados (p. ej. estado 'TODO' en una tarea nueva).
       const init: Values = {};
@@ -283,6 +292,7 @@ export function RecordPanel() {
 
   function setVal(name: string, value: string) {
     setValues((v) => ({ ...v, [name]: value }));
+    if (!isNew) setSaveState('editing');
   }
 
   // ¿El campo está oculto según los valores actuales? (p. ej. proyecto personal oculta cliente/oportunidad/
@@ -299,15 +309,27 @@ export function RecordPanel() {
     if (isNew || !id || f.readOnly || f.derivedFrom || f.context) return;
     // Dirty-check: si el valor no cambió respecto al cargado, no hacemos PATCH ni refresh (evita escrituras
     // redundantes al tabular por los campos sin editarlos).
-    if (value === toStr(raw?.[f.name])) return;
+    if (value === toStr(raw?.[f.name])) {
+      // Se tocó el campo y se dejó como estaba: no hay nada pendiente de guardar.
+      setSaveState((s) => (s === 'editing' ? 'idle' : s));
+      return;
+    }
     setBusyField(f.name);
     setError(null);
+    setSaveState('saving');
     const endpoint = f.commitPath ? f.commitPath(id) : spec!.itemPath(id);
     const key = f.commitKey ?? f.name;
     const res = await patchJson(endpoint, { [key]: value === '' ? null : coerce(f, value) });
     setBusyField(null);
-    if (res.error) setError(res.error.message);
-    else router.refresh();
+    if (res.error) {
+      setError(res.error.message);
+      setSaveState('error');
+      setFailed({ field: f, value });
+    } else {
+      setSaveState('saved');
+      setFailed(null);
+      router.refresh();
+    }
   }
 
   /** ¿Esta entidad se puede crear desde el panel? (a nivel de lista o dentro de su padre). */
@@ -350,14 +372,47 @@ export function RecordPanel() {
         ref={asideRef}
         role="dialog"
         aria-modal="true"
-        aria-label={isNew ? `${t('common.new')} · ${spec.label}` : spec.label}
+        aria-label={isNew ? createLabel(spec.entity) : spec.label}
         tabIndex={-1}
         onKeyDown={trapTab}
         className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-surface shadow-xl outline-none"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <h2 className="truncate text-sm font-semibold">{isNew ? `${t('common.new')} · ${spec.label}` : spec.label}</h2>
+            <h2 className="truncate text-sm font-semibold">{isNew ? createLabel(spec.entity) : spec.label}</h2>
+            {!isNew && (
+              <span role="status" aria-live="polite" className="shrink-0 text-xs">
+                {saveState === 'error' ? (
+                  <span className="text-danger">
+                    {t('panel.saveError')}
+                    {failed && (
+                      <>
+                        {' · '}
+                        <button
+                          type="button"
+                          className="underline underline-offset-2"
+                          onClick={() => void commitField(failed.field, failed.value)}
+                        >
+                          {t('panel.retry')}
+                        </button>
+                      </>
+                    )}
+                  </span>
+                ) : (
+                  <span className={saveState === 'saved' ? 'text-success' : 'text-fg-subtle'}>
+                    {t(
+                      saveState === 'editing'
+                        ? 'panel.saveEditing'
+                        : saveState === 'saving'
+                          ? 'panel.saveSaving'
+                          : saveState === 'saved'
+                            ? 'panel.saveSaved'
+                            : 'panel.saveIdle',
+                    )}
+                  </span>
+                )}
+              </span>
+            )}
             {/* La ficha completa solo para entidades con secciones internas. Una SUBTAREA (task con
                 parentTaskId) es panel-only: no ofrece ficha ni, por tanto, sub-subtareas. */}
             {!isNew && id && spec.detailPath && !raw?.parentTaskId && (
@@ -443,9 +498,7 @@ export function RecordPanel() {
                 >
                   {creating ? t('panel.creating') : t('common.create')}
                 </button>
-              ) : (
-                <p className="text-xs text-fg-subtle">{t('panel.autosaveNotice')}</p>
-              )}
+              ) : null}
 
               {/* Botones de fecha específicos de tarea/subtarea (Reprogramar + Pasar a hoy). */}
               {spec.entity === 'task' && !isNew && id && (
@@ -575,6 +628,11 @@ function ContextRow({ label, children }: { label: string; children: ReactNode })
   );
 }
 
+/** «Seleccionar cliente…»: lo que se ve en un selector vacío (F-44; antes un «—» que no decía qué elegir). */
+function fieldPlaceholder(field: PanelField): string {
+  return field.placeholder ?? t('select.choose', { field: field.label.toLowerCase() });
+}
+
 function FieldControl({
   field,
   value,
@@ -626,7 +684,7 @@ function FieldControl({
           onCommit?.(e.target.value);
         }}
       >
-        <option value="">—</option>
+        <option value="">{fieldPlaceholder(field)}</option>
         {choices.map((o) => (
           <option key={o} value={o}>
             {enumLabel(o)}
@@ -644,7 +702,8 @@ function FieldControl({
           onCommit?.(v);
         }}
         options={options ?? []}
-        emptyLabel="—"
+        placeholder={fieldPlaceholder(field)}
+        clearLabel={t('select.clear')}
         block
         disabled={disabled}
       />
@@ -680,7 +739,8 @@ function FieldControl({
           onCommit?.(v);
         }}
         options={(suggestions ?? []).map((s) => ({ value: s, label: s }))}
-        emptyLabel="—"
+        placeholder={fieldPlaceholder(field)}
+        clearLabel={t('select.clear')}
         allowCustom
         block
         disabled={disabled}
