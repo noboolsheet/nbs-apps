@@ -12,7 +12,7 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 
 > **⚑ Nota (2026-12-27).** Empieza el **plan de transformación 2027** (`TRANSFORMATION_PLAN_2027.md`, ADR-011):
 > Colaboraciones → contratos → MariFer → Inicio → Calendario. Lo que ese plan deja fuera a propósito está en **E-20**.
-> Fase 1 (Colaboraciones, M47) cerrada el mismo día.
+> Fase 1 (Colaboraciones, M47) y Fase 2 (contratos en la ficha del cliente, M48) cerradas el mismo día.
 
 > **⚑ Nota (2026-12-26).** El owner pasa a trabajar **en local en el Mac** y a usar el CRM de verdad desde cero. En
 > esa tanda salió **F-43** (nuevo y cerrado el mismo día): desconectar una integración con historial de syncs daba

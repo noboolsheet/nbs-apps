@@ -3,6 +3,7 @@ export * from './auth/index';
 export * from './governance/index';
 export * from './crm/index';
 export * from './payments/index';
+export * from './contracts/index';
 export * from './projects/index';
 export * from './knowledge/index';
 export * from './review/index';

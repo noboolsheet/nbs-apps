@@ -14,3 +14,4 @@ export * from './payments';
 export * from './review';
 export * from './notes';
 export * from './quick-notes';
+export * from './contracts';

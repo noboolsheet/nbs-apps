@@ -12,7 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { pk, createdAt, updatedAt, archivedAt, inValues, searchVector } from './_shared';
 import { organizations } from './organizations';
-import { OPPORTUNITY_STAGE, OPPORTUNITY_STATUS, PAYMENT_DIRECTION, PAYMENT_STATUS } from './enums';
+import { OPPORTUNITY_STAGE, OPPORTUNITY_STATUS, PAYMENT_DIRECTION, PAYMENT_STATUS, CONTRACT_STATUS } from './enums';
 
 // doc 5 §13 — clients (entidad propia; Twenty = SoT del CRM, CT = proyección/contexto)
 export const clients = pgTable(
@@ -155,5 +155,49 @@ export const payments = pgTable(
     index('payments_search_idx').using('gin', t.searchVector),
     inValues('payments_direction_check', t.direction, PAYMENT_DIRECTION),
     inValues('payments_status_check', t.status, PAYMENT_STATUS),
+  ],
+);
+
+/**
+ * Contratos (M48, ADR-011). Se gestionan **desde la ficha del cliente**: no hay una sección de menú por cliente.
+ * Un contrato puede cubrir **varias colaboraciones** (`projects.contract_id`): dos cursos bajo un mismo contrato marco
+ * siguen siendo dos encargos independientes.
+ *
+ * Siempre de un **cliente** (`client_id` NOT NULL). Un particular ya es cliente desde ADR-010 (Person con
+ * `INDIVIDUAL_CLIENT`), así que no hace falta un segundo camino por contacto.
+ *
+ * Es CT-nativo: no viaja a Twenty ni a Notion. El documento firmado vive en Drive; aquí sólo su enlace.
+ */
+export const contracts = pgTable(
+  'contracts',
+  {
+    id: pk(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    clientId: uuid('client_id')
+      .notNull()
+      .references(() => clients.id),
+    title: varchar('title').notNull(),
+    /** Etiqueta libre: contrato marco, orden de servicio, incarico… */
+    kind: varchar('kind'),
+    status: varchar('status').notNull(),
+    signedAt: date('signed_at'),
+    startDate: date('start_date'),
+    endDate: date('end_date'),
+    amount: numeric('amount', { precision: 14, scale: 2 }),
+    currencyCode: char('currency_code', { length: 3 }).notNull().default('EUR'),
+    hours: numeric('hours', { precision: 8, scale: 2 }),
+    /** Enlace al documento firmado (Drive). Una referencia, nunca el fichero. */
+    documentUrl: text('document_url'),
+    notes: text('notes'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    archivedAt: archivedAt(),
+  },
+  (t) => [
+    index('contracts_org_idx').on(t.organizationId),
+    index('contracts_client_idx').on(t.clientId),
+    inValues('contracts_status_check', t.status, CONTRACT_STATUS),
   ],
 );

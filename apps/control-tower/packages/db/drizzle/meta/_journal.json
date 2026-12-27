@@ -225,6 +225,13 @@
       "when": 1791000000000,
       "tag": "0031_m47_engagement_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1791100000000,
+      "tag": "0032_m48_contracts",
+      "breakpoints": true
     }
   ]
 }

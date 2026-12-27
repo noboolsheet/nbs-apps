@@ -53,7 +53,7 @@ cleanup() {
     for t in quick_notes notes learning_items resources inbox_channels audit_logs change_events \
              outbox_events portfolio_items review_items payments tasks deliverables decisions documents \
              knowledge_items knowledge_inbox external_identities integrations jobs automation_runs \
-             automations sync_runs calendar_events log_archives projects contacts opportunities clients \
+             automations sync_runs calendar_events log_archives projects contracts contacts opportunities clients \
              assets services capabilities goals strategic_areas; do
       psql_t "delete from $t where organization_id='$ORGID';" >/dev/null
     done
@@ -177,7 +177,7 @@ check "$(curl -s -b $JAR "$B/business/strategic-areas/$AR2ID" | grep -c 'Objetiv
 # Cross-org: área de otra org → 404 (aislamiento).
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X PATCH "$B/api/v1/goals/$GOALID" -H 'Content-Type: application/json' -d '{"strategicAreaId":"00000000-0000-0000-0000-000000000000"}')" "404" "área inexistente → 404"
 # Client → Projects inverso: el proyecto de J2 (cliente CLIID) aparece en la pestaña del cliente.
-check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Proyectos \([0-9]+\)' | head -1)" "Proyectos (1)" "detalle de cliente cuenta sus proyectos"
+check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Colaboraciones \([0-9]+\)' | head -1)" "Colaboraciones (1)" "detalle de cliente cuenta sus colaboraciones (ADR-011)"
 
 echo "J11: Documents (lista solo-lectura + detalle → origen)"
 DOC=$(curl -s -b $JAR -X POST "$B/api/v1/documents" -H 'Content-Type: application/json' -d '{"name":"Contrato J","externalProvider":"GDRIVE","externalUrl":"https://drive.google.com/file/xyz","status":"ACTIVE"}'); DOCID=$(echo "$DOC" | uuid)
@@ -291,6 +291,19 @@ check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/quick
 check "$(psql_t "select count(*) from quick_notes where id='$QN2ID';")" "1" "y la nota no se pierde"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X DELETE "$B/api/v1/quick-notes/$QN2ID")" "200" "nota descartada"
 check "$(psql_t "select count(*) from quick_notes where id='$QN2ID';")" "0" "descartar la borra"
+
+echo "J19: Contratos desde la ficha del cliente (M48, ADR-011)"
+CTR=$(curl -s -b $JAR -X POST "$B/api/v1/contracts" -H 'Content-Type: application/json' -d "{\"clientId\":\"$CLIID\",\"title\":\"Marco J\",\"amount\":1200,\"hours\":20}"); CTRID=$(echo "$CTR" | uuid)
+check "$(echo "$CTR" | grep -c '"status":"DRAFT"')" "1" "contrato creado en borrador"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X PATCH "$B/api/v1/contracts/$CTRID/status" -H 'Content-Type: application/json' -d '{"status":"ACTIVE"}')" "200" "contrato en vigor"
+CP=$(curl -s -b $JAR -X POST "$B/api/v1/projects" -H 'Content-Type: application/json' -d "{\"name\":\"Curso J\",\"contractId\":\"$CTRID\",\"objectives\":\"Aprender IA\"}"); CPID=$(echo "$CP" | uuid)
+check "$(psql_t "select client_id from projects where id='$CPID';")" "$CLIID" "la colaboración hereda el cliente del contrato"
+OTHER=$(curl -s -b $JAR -X POST "$B/api/v1/clients" -H 'Content-Type: application/json' -d '{"name":"Otro J"}'); OTHERID=$(echo "$OTHER" | uuid)
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X PATCH "$B/api/v1/projects/$CPID" -H 'Content-Type: application/json' -d "{\"clientId\":\"$OTHERID\"}")" "400" "contrato de otro cliente rechazado"
+check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Contratos \([0-9]+\)' | head -1)" "Contratos (1)" "la ficha del cliente cuenta sus contratos"
+# Al menos dos: resumen («en vigor») y pestaña. El HTML lleva además la carga RSC, así que el número exacto no sirve.
+check "$([ "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -o 'Marco J' | wc -l)" -ge 2 ] && echo si)" "si" "el contrato sale en el resumen y en su pestaña"
+check "$(curl -s -b $JAR "$B/projects/$CPID" | grep -c 'Aprender IA')" "1" "la ficha de la colaboración enseña sus objetivos"
 
 echo "Hardening:"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/clients" -H 'Origin: http://evil.example' -H 'Content-Type: application/json' -d '{"name":"x"}')" "403" "CSRF: Origin ajeno rechazado (403)"

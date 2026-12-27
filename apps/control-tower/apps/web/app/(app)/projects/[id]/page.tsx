@@ -51,7 +51,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     if (isAppError(e) && e.kind === 'NOT_FOUND') notFound();
     throw e;
   }
-  const { project, phases, tasks, deliverables } = detail;
+  const { project, phases, tasks, deliverables, contract } = detail;
   // Fase(s) EN CURSO = las que están en ACTIVE. Sustituye a `project.currentPhaseId`, retirado el 2026-09-27: el
   // estado de la fase es la única fuente, y pueden solaparse dos (diseño y desarrollo a la vez) sin mentir.
   const activePhases = phases.filter((p) => p.status === 'ACTIVE');
@@ -208,6 +208,15 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                     ),
                   },
                   { label: t('field.projectService'), value: project.serviceName },
+                  {
+                    label: t('projects.contract'),
+                    value: contract ? (
+                      <span className="inline-flex items-center gap-2">
+                        <RecordLink entity="contract" id={contract.id} className="underline-offset-2 hover:underline">{contract.title}</RecordLink>
+                        <StatusBadge status={contract.status} />
+                      </span>
+                    ) : null,
+                  },
                   { label: t('field.projectScope'), value: enumLabel(project.type) },
                   { label: t('projects.colRelated'), value: project.clientName ?? project.contactName ?? null },
                   // La salud es derivada, así que el MOTIVO también: «En riesgo» a secas no dice qué mirar.

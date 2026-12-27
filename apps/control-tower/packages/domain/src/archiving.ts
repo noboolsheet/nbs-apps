@@ -35,6 +35,8 @@ export function selectableStatus<T extends string>(values: readonly T[]): T[] {
  *  - **`task`** se BORRA, no se archiva, por su propia política de retención (`completedTaskRetentionDays`).
  *    Archivarlas además duplicaría el circuito para la misma fila.
  *  - **`payment`** en PAID es historia contable: se conserva siempre.
+ *  - **`contract`** vencido o rescindido es historia documental del cliente: se sigue viendo en su ficha y sólo
+ *    se archiva a mano (owner 2026-12-27, ADR-011).
  *  - **`review_item`** ya tiene su barrido (lo resuelto se borra según `reviewRetentionDays`).
  *  - **`deliverable`** entregado se queda a la vista dentro de su proyecto: es lo que demuestra qué se entregó. Se
  *    archiva **con su proyecto** (cascada), no por su cuenta; sólo el `ARCHIVED` explícito lo retira antes.

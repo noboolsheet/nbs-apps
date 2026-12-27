@@ -32,9 +32,15 @@ global. La owner lo revisó y **lo descartó** para el día a día.
    renombrada a «Colaboraciones») y en CT; **qué cliente y qué servicio tiene cada encargo lo decide CT**, que los
    empuja a Notion como texto (`Client`, `Service`). La entidad «Colaboraciones» que existía en Twenty **se elimina**
    allí (chocaba con la base de Notion).
-5. **Los contratos se gestionan desde la ficha del cliente** (o del contacto, si es un particular). No hay una entrada
-   de menú por cliente. Un contrato puede cubrir varias colaboraciones: dos cursos bajo un mismo contrato marco siguen
-   siendo dos encargos independientes. *(Fase 2 del plan.)*
+5. **Los contratos se gestionan desde la ficha del cliente.** No hay una entrada de menú por cliente. Un contrato
+   puede cubrir varias colaboraciones: dos cursos bajo un mismo contrato marco siguen siendo dos encargos
+   independientes. *(Fase 2, M48, hecha el 2026-12-27.)* Tres detalles decididos al implementarlo:
+   - **Siempre de un cliente** (`client_id` NOT NULL), sin camino por contacto: desde ADR-010 un particular ya es
+     cliente.
+   - **Una colaboración solo cuelga de un contrato de su cliente** (`CONTRACT_CLIENT_MISMATCH`). Si no tiene
+     cliente, lo hereda del contrato.
+   - **No se autoarchiva** al vencer ni al rescindirse: es historia del cliente, como un pago cobrado. Al purgarlo,
+     sus colaboraciones siguen vivas y solo pierden el enlace (`ON DELETE SET NULL`).
 6. **MariFer es una sección propia** —la actividad de la owner como autónoma— y **sustituye a Pagos**: facturas
    (referencias manuales al software de facturación externo), movimientos, reserva para impuestos y calendario
    fiscal italiano. *(Fase 3 del plan.)*

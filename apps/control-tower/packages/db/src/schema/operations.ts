@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { pk, createdAt, updatedAt, archivedAt, inValues, searchVector } from './_shared';
 import { organizations, users } from './organizations';
-import { clients, contacts, opportunities } from './crm';
+import { clients, contacts, opportunities, contracts } from './crm';
 import { services } from './governance';
 import { PROJECT_STATUS, PROJECT_TYPE, TASK_STATUS, DELIVERABLE_STATUS, RESOURCE_STATUS, RESOURCE_HOSTING } from './enums';
 
@@ -59,6 +59,8 @@ export const projects = pgTable(
     /** Importe acordado (lo «previsto»). Lo facturado y cobrado salen de las facturas, no de aquí. */
     agreedAmount: numeric('agreed_amount', { precision: 14, scale: 2 }),
     currencyCode: char('currency_code', { length: 3 }).notNull().default('EUR'),
+    /** M48 — contrato que cubre esta colaboración (de su mismo cliente). Borrar el contrato no borra el encargo. */
+    contractId: uuid('contract_id').references(() => contracts.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     archivedAt: archivedAt(),
@@ -71,6 +73,7 @@ export const projects = pgTable(
     index('projects_contact_id').on(t.contactId),
     index('projects_service_id').on(t.serviceId),
     index('projects_org_next_action_idx').on(t.organizationId, t.nextActionDate),
+    index('projects_contract_id').on(t.contractId),
     index('projects_search_idx').using('gin', t.searchVector),
     inValues('projects_status_check', t.status, PROJECT_STATUS),
     inValues('projects_type_check', t.type, PROJECT_TYPE),

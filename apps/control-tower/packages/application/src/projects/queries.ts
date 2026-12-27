@@ -9,6 +9,7 @@ import {
   contacts,
   opportunities,
   services,
+  contracts,
   assets,
   projectAssets,
 } from '@ct/db/schema';
@@ -204,7 +205,15 @@ export async function getProjectDetail(db: Database, ctx: OrgContext, id: string
     : null;
   const enriched = enrich(project, { total: projectTasks.length, done }, new Date(), clientName, contactName, serviceName);
 
-  return { project: enriched, phases, tasks: projectTasks, deliverables: projectDeliverables };
+  // M48: el contrato que cubre la colaboración, para enlazarlo desde la ficha.
+  const contract = project.contractId
+    ? ((await db
+        .select({ id: contracts.id, title: contracts.title, status: contracts.status })
+        .from(contracts)
+        .where(and(eq(contracts.id, project.contractId), orgEq(contracts.organizationId, ctx))))[0] ?? null)
+    : null;
+
+  return { project: enriched, phases, tasks: projectTasks, deliverables: projectDeliverables, contract };
 }
 
 export async function getTask(db: Database, ctx: OrgContext, id: string) {

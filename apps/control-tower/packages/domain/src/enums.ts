@@ -92,6 +92,15 @@ export const SYNC_RUN_STATUS = ['COMPLETED', 'COMPLETED_WITH_WARNINGS', 'FAILED'
 export const PAYMENT_DIRECTION = ['IN', 'OUT'] as const;
 export const PAYMENT_STATUS = ['PENDING', 'PAID'] as const;
 
+/**
+ * Contratos (M48, ADR-011). Se gestionan desde la ficha del cliente. BORRADOR = en negociación · FIRMADO = firmado,
+ * todavía sin empezar · EN VIGOR = corriendo · VENCIDO = terminó su plazo · RESCINDIDO = terminó antes de tiempo.
+ * Ninguno archiva solo: un contrato terminado es historia que se sigue consultando (como un pago cobrado).
+ */
+export const CONTRACT_STATUS = ['DRAFT', 'SIGNED', 'ACTIVE', 'EXPIRED', 'TERMINATED'] as const;
+/** Tipos SUGERIDOS (etiqueta libre, sin CHECK): el usuario puede escribir otro. */
+export const CONTRACT_KIND_SUGGESTIONS = ['Contrato marco', 'Orden de servicio', 'Incarico professionale', 'Acuerdo de colaboración'] as const;
+
 /** F-24 — qué log rotado contiene un lote archivado: procesos (`jobs`) o bandeja de salida (`outbox_events`). */
 export const LOG_ARCHIVE_KIND = ['JOBS', 'OUTBOX'] as const;
 export const AUTOMATION_STATUS = ['DRAFT', 'ACTIVE', 'PAUSED', 'ERROR', 'ARCHIVED'] as const; // §27
@@ -138,6 +147,7 @@ export type SyncRunStatus = (typeof SYNC_RUN_STATUS)[number];
 export type LogArchiveKind = (typeof LOG_ARCHIVE_KIND)[number];
 export type PaymentDirection = (typeof PAYMENT_DIRECTION)[number];
 export type PaymentStatus = (typeof PAYMENT_STATUS)[number];
+export type ContractStatus = (typeof CONTRACT_STATUS)[number];
 export type ResourceStatus = (typeof RESOURCE_STATUS)[number];
 export type ResourceHosting = (typeof RESOURCE_HOSTING)[number];
 

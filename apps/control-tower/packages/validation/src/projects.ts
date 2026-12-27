@@ -24,6 +24,7 @@ const engagementCreate = {
   contractedHours: hours.optional(),
   agreedAmount: money.optional(),
   currencyCode: currency.optional(),
+  contractId: z.string().uuid().optional(),
 };
 const engagementUpdate = {
   objectives: optionalText.nullish(),
@@ -33,6 +34,7 @@ const engagementUpdate = {
   contractedHours: hours.nullish(),
   agreedAmount: money.nullish(),
   currencyCode: currency.optional(),
+  contractId: z.string().uuid().nullish(),
 };
 
 export const createProjectSchema = z.object({

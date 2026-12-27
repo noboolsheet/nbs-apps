@@ -11,6 +11,7 @@ import {
   services,
   assets,
   projectAssets,
+  contracts,
 } from '@ct/db/schema';
 import {
   slugify,
@@ -48,6 +49,7 @@ import {
   opportunityArchived,
   opportunityClosed,
   projectClientRequired,
+  contractClientMismatch,
 } from '../errors';
 
 /** Casos de uso del módulo Projects. A-1 (ADR-005): `projects.type` existe desde la migración 0014 y el
@@ -66,6 +68,19 @@ async function assertRefInOrg(
     .from(table)
     .where(and(eq(table.id, id), orgEq(table.organizationId, ctx)));
   if (!row) throw notFound(entity);
+}
+
+/**
+ * M48 (ADR-011): devuelve el cliente del contrato, comprobando que el contrato es de la organización. Una
+ * colaboración sólo puede colgar de un contrato de SU cliente; sin cliente, lo hereda del contrato.
+ */
+async function contractClientId(db: Database, ctx: OrgContext, contractId: string): Promise<string> {
+  const [row] = await db
+    .select({ clientId: contracts.clientId })
+    .from(contracts)
+    .where(and(eq(contracts.id, contractId), orgEq(contracts.organizationId, ctx)));
+  if (!row) throw notFound('contract');
+  return row.clientId;
 }
 
 async function loadProject(db: Database, ctx: OrgContext, id: string) {
@@ -109,7 +124,13 @@ export async function createProject(db: Database, ctx: OrgContext, input: unknow
     data.contactId = undefined;
     data.opportunityId = undefined;
     data.serviceId = undefined;
+    data.contractId = undefined;
     data.type = 'INTERNAL'; // un proyecto personal nunca es de cliente
+  }
+  if (data.contractId) {
+    const owner = await contractClientId(db, ctx, data.contractId);
+    if (!data.clientId) data.clientId = owner;
+    else if (data.clientId !== owner) throw contractClientMismatch();
   }
   // A-1 (ADR-005): invariante duro — CLIENT exige cliente.
   if (data.type === 'CLIENT' && !data.clientId) throw projectClientRequired();
@@ -146,6 +167,7 @@ export async function createProject(db: Database, ctx: OrgContext, input: unknow
           contractedHours: data.contractedHours?.toFixed(2),
           agreedAmount: data.agreedAmount?.toFixed(2),
           currencyCode: data.currencyCode,
+          contractId: data.contractId,
         })
         .returning();
       await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'project', entityId: row!.id });
@@ -166,9 +188,18 @@ export async function updateProject(db: Database, ctx: OrgContext, id: string, i
     data.contactId = null;
     data.opportunityId = null;
     data.serviceId = null;
+    data.contractId = null;
     data.type = 'INTERNAL'; // un proyecto personal nunca es de cliente
   }
   const current = await loadProject(db, ctx, id); // existe + org
+  // M48: el contrato que quedará tiene que ser del cliente que quedará (cualquiera de los dos puede cambiar aquí).
+  const nextContractId = data.contractId !== undefined ? data.contractId : current.contractId;
+  if (nextContractId) {
+    const owner = await contractClientId(db, ctx, nextContractId);
+    const resultingClient = data.clientId !== undefined ? data.clientId : current.clientId;
+    if (!resultingClient && data.contractId) data.clientId = owner;
+    else if (resultingClient !== owner) throw contractClientMismatch();
+  }
   // A-1 (ADR-005): invariante duro sobre el estado RESULTANTE (tipo y cliente pueden cambiar en el mismo PATCH,
   // o cambiar sólo uno de los dos: hay que mirar el valor que quedará, no el que viene).
   const nextType = data.type ?? (current.type as ProjectType);
@@ -203,6 +234,7 @@ export async function updateProject(db: Database, ctx: OrgContext, id: string, i
   if (data.contractedHours !== undefined) set.contractedHours = data.contractedHours === null ? null : data.contractedHours.toFixed(2);
   if (data.agreedAmount !== undefined) set.agreedAmount = data.agreedAmount === null ? null : data.agreedAmount.toFixed(2);
   if (data.currencyCode !== undefined) set.currencyCode = data.currencyCode;
+  if (data.contractId !== undefined) set.contractId = data.contractId;
 
   try {
     return await db.transaction(async (tx) => {

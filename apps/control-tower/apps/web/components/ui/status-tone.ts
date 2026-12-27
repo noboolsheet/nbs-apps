@@ -31,6 +31,10 @@ const TONE: Record<string, Tone> = {
   // azul (cerrado sin más que hacer: un pago ya pagado, un recurso ya revisado)
   PAID: 'blue',
   REVIEWED: 'blue',
+  SIGNED: 'blue', // contrato firmado, todavía sin empezar
+  // contrato terminado: historia, sin nada que hacer
+  EXPIRED: 'neutral',
+  TERMINATED: 'neutral',
   // rojo (bloqueado / error / perdido)
   BLOCKED: 'red',
   ERROR: 'red',

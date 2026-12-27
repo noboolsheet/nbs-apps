@@ -21,6 +21,7 @@ import {
   deliverables,
   resources,
   payments,
+  contracts,
   reviewItems,
   projectPhases,
   projectAssets,
@@ -73,6 +74,7 @@ export const ARCHIVABLE: Record<string, ArchivableMeta> = {
   portfolio_item: { table: portfolioItems, nameCol: portfolioItems.name },
   learning_item: { table: learningItems, nameCol: learningItems.title },
   payment: { table: payments, nameCol: payments.concept },
+  contract: { table: contracts, nameCol: contracts.title },
   review_item: { table: reviewItems, nameCol: reviewItems.title },
 };
 
@@ -254,6 +256,8 @@ const PURGE_ORDER: readonly string[] = [
   'review_item', // → knowledge_item
   'payment', // → client, contact
   // 2) intermedias
+  // `contract` → client. Las colaboraciones lo referencian con ON DELETE SET NULL (M48): su purga no espera a nadie.
+  'contract',
   'project', // → client, contact, opportunity, service
   'opportunity', // → client, contact
   'contact', // → client

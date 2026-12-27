@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
-import { getClientDetail, listDocuments, getIdentityForInternal, listProjects, listResourcesByClient } from '@ct/application';
+import { getClientDetail, listDocuments, getIdentityForInternal, listProjects, listResourcesByClient, listContracts } from '@ct/application';
+import { ContractList } from '@/components/crm/contract-list';
+import { formatDate } from '@/lib/i18n/format';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -38,12 +40,16 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   // Independientes → en paralelo (antes eran 4 await en serie). La "fuente de verdad" (identity) es nativo
   // salvo que exista identidad externa (Twenty); sin pull, solo lo ya sincronizado.
   const db = getDb();
-  const [documents, clientProjects, clientResources, identity] = await Promise.all([
+  const [documents, clientProjects, clientResources, identity, clientContracts] = await Promise.all([
     listDocuments(db, ctx.org, { clientId: client.id }),
     listProjects(db, ctx.org, { clientId: client.id }),
     listResourcesByClient(db, ctx.org, client.id),
     getIdentityForInternal(db, ctx.org, 'client', client.id),
+    listContracts(db, ctx.org, { clientId: client.id }),
   ]);
+  // ADR-011: el resumen del cliente enseña lo que está en marcha con él — contratos en vigor y colaboraciones activas.
+  const liveContracts = clientContracts.filter((c) => c.status === 'ACTIVE' || c.status === 'SIGNED');
+  const activeProjects = clientProjects.filter((p) => p.status === 'ACTIVE' || p.status === 'BLOCKED' || p.status === 'WAITING' || p.status === 'REVIEW');
   const crmUrl = (identity?.metadata as { url?: string } | null)?.url ?? null;
   const crmDisplay = clientCrmDisplay({
     externalType: identity?.externalType,
@@ -123,6 +129,39 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 </div>
                 <div>Web: {client.websiteUrl ?? '—'}</div>
                 <div>Contactos: {contacts.length} · Oportunidades: {opportunities.length}</div>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  <section className="rounded-lg border border-line p-3">
+                    <h2 className="text-sm font-semibold text-fg">{t('crm.liveContracts')}</h2>
+                    {liveContracts.length === 0 ? (
+                      <p className="mt-1">{t('crm.liveContractsEmpty')}</p>
+                    ) : (
+                      <ul className="mt-1 flex flex-col gap-1">
+                        {liveContracts.map((c) => (
+                          <li key={c.id} className="flex flex-wrap items-center gap-2">
+                            <RecordLink entity="contract" id={c.id} className="text-fg underline-offset-2 hover:underline">{c.title}</RecordLink>
+                            {c.endDate ? <span className="text-xs">{formatDate(c.endDate)}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                  <section className="rounded-lg border border-line p-3">
+                    <h2 className="text-sm font-semibold text-fg">{t('crm.activeCollaborations')}</h2>
+                    {activeProjects.length === 0 ? (
+                      <p className="mt-1">{t('crm.activeCollaborationsEmpty')}</p>
+                    ) : (
+                      <ul className="mt-1 flex flex-col gap-1">
+                        {activeProjects.map((p) => (
+                          <li key={p.id} className="flex flex-wrap items-center gap-2">
+                            <RecordLink entity="project" id={p.id} className="text-fg underline-offset-2 hover:underline">{p.name}</RecordLink>
+                            {p.nextAction ? <span className="text-xs">{p.nextAction}</span> : null}
+                            {p.nextActionDate ? <span className="text-xs">{formatDate(p.nextActionDate)}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                </div>
                 {identity ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <span>Fuente: {identity.provider}</span>
@@ -138,6 +177,17 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 ) : (
                   <div className="text-fg-subtle">{t('crm.nativeClient')}</div>
                 )}
+              </div>
+            ),
+          },
+          {
+            label: `${t('crm.contractsTab')} (${clientContracts.length})`,
+            content: (
+              <div className="flex flex-col gap-3">
+                <div className="flex justify-end">
+                  <ContextNewButton entity="contract" ctxKey="client" parentId={client.id} label={t('crm.newContract')} />
+                </div>
+                <ContractList rows={clientContracts} />
               </div>
             ),
           },
@@ -176,7 +226,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             ),
           },
           {
-            label: `Proyectos (${clientProjects.length})`,
+            label: `${t('nav.projects')} (${clientProjects.length})`,
             content: (
               <div className="flex flex-col gap-3">
                 <div className="flex justify-end">

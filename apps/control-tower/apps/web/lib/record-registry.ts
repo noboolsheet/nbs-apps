@@ -4,6 +4,7 @@ import {
   OPPORTUNITY_STAGE,
   PAYMENT_DIRECTION,
   PAYMENT_STATUS,
+  CONTRACT_STATUS,
   REVIEW_ITEM_STATUS,
   REVIEW_ITEM_KIND_SUGGESTIONS,
   PROJECT_STATUS,
@@ -124,6 +125,12 @@ const ASSET_REL = { source: '/api/v1/assets', labelFields: ['name'] };
 /** Contactos ACOTADOS al cliente ya elegido en el mismo formulario (si no hay cliente, se ofrecen todos). */
 const CONTACT_OF_CLIENT_REL = { ...CONTACT_REL, dependsOn: { field: 'clientId', rowKey: 'clientId' } };
 const DECISION_REL = { source: '/api/v1/decisions', labelFields: ['title'] };
+/** M48 — contratos ACOTADOS al cliente elegido en la colaboración (un encargo sólo cuelga de un contrato suyo). */
+const CONTRACT_OF_CLIENT_REL = {
+  source: '/api/v1/contracts',
+  labelFields: ['title'],
+  dependsOn: { field: 'clientId', rowKey: 'clientId' },
+};
 
 /**
  * `entityType` de **auditoría** → clave del registro del panel, cuando no coinciden. Hoy sólo `learning_item`
@@ -261,6 +268,8 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'contractedHours', label: t('field.contractedHours'), type: 'number' },
       { name: 'agreedAmount', label: t('field.agreedAmount'), type: 'number' },
       { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
+      // M48: el contrato que la cubre. Sólo los del cliente elegido; el back rechaza uno de otro cliente.
+      { name: 'contractId', label: t('entity.contract'), type: 'relation', relation: CONTRACT_OF_CLIENT_REL, hidden: (v) => v.personal === 'true' },
     ],
   },
   task: {
@@ -536,6 +545,32 @@ export const RECORDS: Record<string, RecordSpec> = {
       // Sólo en SALIDA: a quién le pagas (texto libre; un proveedor no tiene por qué estar en el CRM).
       { name: 'payeeLabel', label: t('field.payeeLabel'), type: 'text', hidden: (v) => v.direction !== 'OUT' },
       { name: 'dueDate', label: t('field.paymentDueDate'), type: 'date' },
+      { name: 'notes', label: t('field.notes'), type: 'textarea' },
+    ],
+  },
+
+  // ── Contratos (M48, ADR-011) ──────────────────────────────────────────────
+  // Se crean y se ven desde la ficha del cliente: no hay lista propia ni ficha completa.
+  contract: {
+    entity: 'contract',
+    label: t('entity.contract'),
+    listPath: '/crm/clients',
+    createPath: '/api/v1/contracts',
+    itemPath: (id) => `/api/v1/contracts/${id}`,
+    contextCreate: { client: { presetField: 'clientId' } },
+    fields: [
+      { name: 'title', label: t('field.title'), type: 'text', required: true },
+      { name: 'kind', label: t('field.kind'), type: 'text' },
+      { name: 'status', label: t('field.status'), type: 'select', options: CONTRACT_STATUS, defaultValue: 'DRAFT', commitPath: (id) => `/api/v1/contracts/${id}/status` },
+      // El cliente lo da la ficha desde la que se crea y no se cambia: un contrato con otro cliente es otro contrato.
+      { name: 'clientId', label: t('entity.client'), type: 'relation', relation: CLIENT_REL, context: true },
+      { name: 'signedAt', label: t('field.signedAt'), type: 'date' },
+      { name: 'startDate', label: t('field.startDate'), type: 'date' },
+      { name: 'endDate', label: t('field.endDate'), type: 'date' },
+      { name: 'amount', label: t('field.amount'), type: 'number' },
+      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
+      { name: 'hours', label: t('field.hours'), type: 'number' },
+      { name: 'documentUrl', label: t('field.documentUrl'), type: 'text' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },

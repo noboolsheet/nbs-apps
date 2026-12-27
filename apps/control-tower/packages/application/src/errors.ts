@@ -113,6 +113,15 @@ export function projectClientRequired(): AppError {
   });
 }
 
+/** M48 (ADR-011): una colaboración sólo puede colgar de un contrato de SU cliente. */
+export function contractClientMismatch(): AppError {
+  return new AppError({
+    code: 'CONTRACT_CLIENT_MISMATCH',
+    kind: 'VALIDATION',
+    message: 'El contrato es de otro cliente: elige un contrato del cliente de esta colaboración.',
+  });
+}
+
 /** A-2 (ADR-006): la decisión antigua ya fue reemplazada por otra distinta. */
 export function decisionAlreadySuperseded(): AppError {
   return new AppError({

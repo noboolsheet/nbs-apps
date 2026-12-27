@@ -5,6 +5,51 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — Plan de transformación 2027 · Fase 2: contratos desde la ficha del cliente ✅
+
+La owner quiere gestionar los contratos de Management Academy, Tempsa y los demás **desde la ficha de cada
+cliente**, sin una entrada de menú por cliente (ADR-011).
+
+- **M48** (`0032_m48_contracts`): tabla **`contracts`** (`client_id` NOT NULL, título, tipo libre, estado, firma,
+  inicio, fin, importe + moneda, horas, enlace al documento, notas, `archived_at`) y **`projects.contract_id`** con
+  **`ON DELETE SET NULL`**.
+- **Estados**: `CONTRACT_STATUS` (`DRAFT · SIGNED · ACTIVE · EXPIRED · TERMINATED`). El cambio va por su endpoint
+  `/status` con `recordChangeEvent`, como los pagos. Etiquetas y tonos nuevos: Firmado (azul), Vencido y Rescindido
+  (neutros).
+- **Módulo `contracts/`**: `createContract` · `updateContract` · `updateContractStatus` · `getContract` ·
+  `listContracts`. La lista va **en vigor → firmado → borrador → terminados** y, dentro de cada grupo, por fecha de
+  fin. Cada contrato trae sus colaboraciones. API en `/api/v1/contracts` (con `?clientId=`), `/[id]` y
+  `/[id]/status`.
+- **La regla que importa**: una colaboración **solo cuelga de un contrato de su propio cliente**. Lo comprueban
+  `createProject`/`updateProject` sobre los valores **resultantes**, porque cliente y contrato pueden cambiar en el
+  mismo PATCH. Si la colaboración no tiene cliente, **hereda el del contrato**. Si no, falla con
+  `CONTRACT_CLIENT_MISMATCH`. Cambiar el cliente con un contrato puesto falla, salvo que se quite el contrato a la vez.
+  En el panel, el desplegable «Contrato» solo ofrece los del cliente elegido (`dependsOn`).
+- **Ficha del cliente**: pestaña **Contratos** con «Nuevo contrato» (creación contextual) y tarjetas con plazo,
+  importe, horas, enlace al documento y las colaboraciones que cubre. En el **Resumen**, dos bloques: contratos
+  **en vigor** (los firmados y los vigentes) y **colaboraciones activas** con su próxima acción. La pestaña
+  «Proyectos» pasa a «Colaboraciones», con la clave del diccionario en vez de un literal.
+- **Ficha de la colaboración**: fila «Contrato» en el resumen, enlazada a su panel.
+- **Archivado**: entra en `ARCHIVABLE`, en `PURGE_ORDER` (antes que `client`) y en `NOTE_TARGETS`.
+
+**Tres desviaciones del plan, a propósito:**
+1. **Sin `contact_id`**: un particular ya es cliente desde ADR-010, y dos caminos para lo mismo solo darían
+   contratos que no salen en la ficha que se mira.
+2. **No se autoarchiva** (fuera de `TERMINAL_STATUS`): un contrato vencido es historia que se sigue consultando,
+   como un pago cobrado. Anotado en `archiving.ts`.
+3. **La purga no arrastra** a las colaboraciones: un encargo existe por sí mismo, igual que un documento o un
+   recurso. `SET NULL` evita además que la FK bloquee la purga del contrato para siempre.
+
+**Tests**: `tests/integration/contracts.test.ts` (8): por defecto en borrador y en EUR · nada de clientes de otra
+organización · historial del cambio de estado · **un contrato que cubre dos colaboraciones independientes** · una
+colaboración sin cliente que hereda el del contrato · el rechazo de un contrato de otro cliente, al crear y al
+cambiar el cliente · el orden de la lista · purgar el contrato deja viva la colaboración, sin enlace. **e2e J19**
+recorre lo mismo por HTTP. La comprobación del J10 («Proyectos (1)») pasa a «Colaboraciones (1)», y `contracts`
+entra en la limpieza del script.
+
+Verificado: `pnpm -r typecheck` · `pnpm lint` · `pnpm test` (**224**) · `pnpm test:integration` (**235**) ·
+`pnpm build` · `bash scripts/e2e-journeys.sh` (todos OK). M48 aplicada a la base local.
+
 ## 2026-12-27 — Plan de transformación 2027 · Fase 1: Colaboraciones ✅
 
 **El plan.** La owner pidió conciliar dos documentos suyos (`Control_Tower_Especificacion_Claude.docx` y

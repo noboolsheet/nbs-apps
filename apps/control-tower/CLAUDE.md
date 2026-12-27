@@ -27,9 +27,10 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
 - **⚑ Plan de transformación 2027 (2026-12-27):** `docs/TRANSFORMATION_PLAN_2027.md` (progreso por fase arriba) +
   **ADR-011**. **Proyectos se llama ahora «Colaboraciones» en la interfaz** (tabla, API y `/projects` sin cambios); el
   **tipo** de una colaboración es su **servicio** (`service_id`); el antiguo `type` se muestra como «Ámbito». **No hay
-  espacios ni selector**: todos los encargos van en una sola lista. Siguen: contratos en la ficha del cliente →
-  **MariFer** (sustituye a Pagos; reserva del 30 % **sobre lo facturado**) → Inicio → Calendario. Lo que se deja fuera:
-  **E-20**.
+  espacios ni selector**: todos los encargos van en una sola lista. **Contratos** (M48, tabla `contracts`): se crean
+  desde la **ficha del cliente**, siempre de un cliente; una colaboración solo cuelga de un contrato **de su mismo
+  cliente** (`CONTRACT_CLIENT_MISMATCH`), y `projects.contract_id` es `ON DELETE SET NULL`. Siguen: **MariFer**
+  (sustituye a Pagos; reserva del 30 % **sobre lo facturado**) → Inicio → Calendario. Lo que se deja fuera: **E-20**.
 - **Secciones de la app:** Inicio · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **Pagos** · Automatización ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
