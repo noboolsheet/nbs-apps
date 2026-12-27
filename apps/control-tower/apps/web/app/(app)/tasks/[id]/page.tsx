@@ -17,6 +17,7 @@ import { RecordTable } from '@/components/ui/record-table';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
 import { formatDate, formatDateTime } from '@/lib/i18n/format';
+import { ParentCrumb } from '@/components/ui/breadcrumbs';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,15 +71,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/projects">{t('nav.projects')}</Link> /{' '}
-        {project ? (
-          <>
-            <Link className="hover:underline" href={`/projects/${project.id}`}>{project.name}</Link> /{' '}
-          </>
-        ) : null}
-        {task.title}
-      </nav>
+      {project && <ParentCrumb label={project.name} href={`/projects/${project.id}`} />}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{task.title}</h1>
         <StatusBadge status={task.status} />

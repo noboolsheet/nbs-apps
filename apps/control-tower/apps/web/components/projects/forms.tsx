@@ -8,6 +8,7 @@ import { fieldCls } from '@/components/ui/input';
 import { useFormAction } from '@/lib/use-form-action';
 import { btnLinkDanger, btnSecondary } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 const inputCls = fieldCls;
 
@@ -126,8 +127,9 @@ export function PhaseActions({ phaseId, frozen }: { phaseId: string; frozen?: bo
         type="button"
         className={btnLinkDanger}
         disabled={busy}
-        onClick={() => {
-          if (confirm(t('projects.confirmDeletePhase'))) void run(() => deleteJson(`/api/v1/project-phases/${phaseId}`));
+        onClick={async () => {
+          if (await confirmDialog({ title: t('projects.confirmDeletePhase'), confirmLabel: t('common.delete'), danger: true }))
+            void run(() => deleteJson(`/api/v1/project-phases/${phaseId}`));
         }}
       >
         {t('common.delete')}

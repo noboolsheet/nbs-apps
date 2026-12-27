@@ -58,6 +58,18 @@ claro y oscuro** (el token se voltea solo), así que en clases nuevas **no hace 
 - **`input.tsx`**: `<Input>/<Textarea>/<Select>` y `fieldCls` (estilo de campo, sin ancho; añade `w-full` donde toque).
 - **`card.tsx`**: `<Card>` (contenedor con borde/superficie por token).
 - **`text-link.tsx`**: `<TextLink>` + `linkCls`.
+- **`button.tsx`** además (fase 1): variante **`icon`** (cuadrado, para cerrar, «•••» o la lupa; con `aria-label`
+  siempre) y prop **`loading`** (spinner, deshabilitado y `aria-busy`).
+- **`badge.tsx`**: `<Badge tone icon?>`, la píldora con icono Lucide y texto. La usan `StatusBadge` y `HealthBadge`.
+  El glifo de texto de `status-tone` sólo queda para `StatusSelect`, que es un `<select>` nativo.
+- **`empty-state.tsx`**: `variant="empty|noResults|error"`. Cada una con su icono; la de error lleva borde de
+  peligro y `role="alert"`.
+- **`confirm-dialog.tsx`**: `await confirmDialog({ title, body?, confirmLabel?, danger? })`. **No uses `confirm()`**
+  (hay un test). En lo peligroso, el foco inicial va a Cancelar.
+- **`toast.tsx`**: `toast({ message, tone?, action? })`. **Lo reversible no pregunta: avisa y ofrece Deshacer.**
+- **`tooltip.tsx`**: `<Tooltip label side?>` alrededor de un control. Aparece con el ratón y con el teclado.
+- **`breadcrumbs.tsx`**: la ruta de navegación, montada en el shell. Una página sólo añade `<ParentCrumb>` si su
+  antepasado es un dato.
 
 Para un botón/campo nuevo: usa la primitiva o su cadena. **No** vuelvas a copiar `rounded bg-neutral-900 …`.
 

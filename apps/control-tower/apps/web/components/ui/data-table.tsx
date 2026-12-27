@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { postJson } from '@/lib/client';
 import { btnDanger, btnLink, btnPrimary, buttonCls } from './button';
 import { fieldCls } from './input';
+import { confirmDialog } from './confirm-dialog';
+import { toast } from './toast';
 import { useReorder } from '@/lib/use-reorder';
 import { facetChoices, facetIsUseful, matchesFacets, pruneSelection, type FacetSelection } from '@/lib/facets';
 import { t, tPlural } from '@/lib/i18n';
@@ -202,7 +204,10 @@ export function DataTable({
     endpoint: string;
     verb: string;
     busyVerb: string;
-    confirmMsg: (n: number) => string;
+    /** Irreversible: pide `confirmDialog` antes. */
+    confirmMsg?: (n: number) => string;
+    /** Reversible: se hace sin preguntar y el aviso ofrece Deshacer (la acción contraria con los mismos ids). */
+    undo?: { endpoint: string; done: string };
     danger?: boolean;
   }[] = [
     archive && {
@@ -211,7 +216,7 @@ export function DataTable({
       endpoint: '/api/v1/archive',
       verb: t('common.archive'),
       busyVerb: t('common.archiving'),
-      confirmMsg: (n: number) => tPlural('table.confirmArchive', n),
+      undo: { endpoint: '/api/v1/restore', done: 'table.archived' },
     },
     restore && {
       key: 'restore',
@@ -219,7 +224,7 @@ export function DataTable({
       endpoint: '/api/v1/restore',
       verb: t('common.restore'),
       busyVerb: t('common.restoring'),
-      confirmMsg: (n: number) => tPlural('table.confirmRestore', n),
+      undo: { endpoint: '/api/v1/archive', done: 'table.restoredToast' },
     },
     remove && {
       key: 'remove',
@@ -245,18 +250,24 @@ export function DataTable({
     endpoint: string;
     verb: string;
     busyVerb: string;
-    confirmMsg: (n: number) => string;
+    confirmMsg?: (n: number) => string;
+    undo?: { endpoint: string; done: string };
     danger?: boolean;
   }[];
 
   async function doAction(action: (typeof actions)[number]) {
     if (selectedIds.length === 0) return;
-    if (!confirm(action.confirmMsg(selectedIds.length))) return;
+    const ids = selectedIds;
+    if (
+      action.confirmMsg &&
+      !(await confirmDialog({ title: action.confirmMsg(ids.length), confirmLabel: action.verb, danger: action.danger }))
+    )
+      return;
     setBusy(action.key);
     setError(null);
     const res = await postJson<{ blocked?: number; skipped?: number }>(action.endpoint, {
       entityType: action.entityType,
-      ids: selectedIds,
+      ids,
     });
     setBusy(null);
     if (res.error) {
@@ -269,6 +280,20 @@ export function DataTable({
     setSelected(new Set());
     router.refresh();
     if (kept > 0) setError(tPlural('table.purgeBlocked', kept));
+    const undo = action.undo;
+    if (undo) {
+      toast({
+        message: tPlural(undo.done, ids.length),
+        action: {
+          label: t('common.undo'),
+          onClick: async () => {
+            const back = await postJson(undo.endpoint, { entityType: action.entityType, ids });
+            if (back.error) toast({ message: back.error.message, tone: 'error' });
+            router.refresh();
+          },
+        },
+      });
+    }
   }
 
   const checkboxCls = 'h-4 w-4 cursor-pointer accent-primary';

@@ -11,6 +11,7 @@ import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { DeliverableStatusControl } from '@/components/projects/forms';
 import { t } from '@/lib/i18n';
 import { formatDate, formatDateTime } from '@/lib/i18n/format';
+import { ParentCrumb } from '@/components/ui/breadcrumbs';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,15 +32,7 @@ export default async function DeliverableDetailPage({ params }: { params: Promis
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/projects">{t('nav.projects')}</Link> /{' '}
-        {project ? (
-          <>
-            <Link className="hover:underline" href={`/projects/${project.id}`}>{project.name}</Link> /{' '}
-          </>
-        ) : null}
-        {deliverable.name}
-      </nav>
+      {project && <ParentCrumb label={project.name} href={`/projects/${project.id}`} />}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{deliverable.name}</h1>
         <StatusBadge status={deliverable.status} />

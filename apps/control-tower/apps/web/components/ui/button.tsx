@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
+import { LoaderCircle } from 'lucide-react';
 
 /**
  * Botón primitivo + cadenas de clase compartidas. Fuente única de la forma/estilo de los botones: cambia aquí y se
@@ -6,7 +7,7 @@ import type { ButtonHTMLAttributes } from 'react';
  * claro y oscuro, sin `dark:`. Se exportan tanto el componente `<Button>` como las cadenas `btnPrimary`/`btnSecondary`/
  * `btnGhost`/`btnDanger` para cablearlas en `<button>` existentes con mínimo cambio.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'surface' | 'ghost' | 'danger' | 'link' | 'linkDanger';
+export type ButtonVariant = 'primary' | 'secondary' | 'surface' | 'ghost' | 'danger' | 'link' | 'linkDanger' | 'icon';
 export type ButtonSize = 'sm' | 'md';
 
 const BASE =
@@ -31,11 +32,16 @@ const VARIANTS: Record<ButtonVariant, string> = {
   // Sin `px/py` de caja: se le quita el tamaño con `buttonCls('link', …)`, que sólo aporta la tipografía.
   link: 'underline-offset-2 hover:underline text-fg-muted',
   linkDanger: 'underline-offset-2 hover:underline text-danger',
+  // Botón de sólo icono (cerrar, «•••», lupa): cuadrado y sin caja hasta el hover. Lleva SIEMPRE `aria-label`.
+  icon: 'text-fg-muted hover:bg-surface-muted hover:text-fg',
 };
+
+/** El botón de icono es cuadrado: el relleno es el mismo en los dos ejes. */
+const ICON_SIZES: Record<ButtonSize, string> = { sm: 'p-1', md: 'p-1.5' };
 
 /** Cadena de clase de un botón (tamaño md), para cablearla en un `<button>` existente. */
 export function buttonCls(variant: ButtonVariant = 'primary', size: ButtonSize = 'md'): string {
-  return `${BASE} ${SIZES[size]} ${VARIANTS[variant]}`;
+  return `${BASE} ${variant === 'icon' ? ICON_SIZES[size] : SIZES[size]} ${VARIANTS[variant]}`;
 }
 export const btnPrimary = buttonCls('primary');
 export const btnSecondary = buttonCls('secondary');
@@ -45,12 +51,30 @@ export const btnDanger = buttonCls('danger');
 export const btnLink = `${BASE} text-xs ${VARIANTS.link}`;
 export const btnLinkDanger = `${BASE} text-xs ${VARIANTS.linkDanger}`;
 
+/**
+ * `loading`: deshabilita el botón, pone un spinner delante del texto y lo anuncia con `aria-busy`. Así una acción
+ * lenta no se pulsa dos veces y se ve que está en marcha.
+ */
 export function Button({
   variant = 'primary',
   size = 'md',
   className = '',
   type = 'button',
+  loading = false,
+  disabled,
+  children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
-  return <button type={type} className={`${buttonCls(variant, size)} ${className}`} {...props} />;
+}: ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean }) {
+  return (
+    <button
+      type={type}
+      className={`${buttonCls(variant, size)} ${className}`}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...props}
+    >
+      {loading && <LoaderCircle size={14} aria-hidden className="animate-spin" />}
+      {children}
+    </button>
+  );
 }

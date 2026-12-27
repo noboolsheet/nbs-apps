@@ -87,7 +87,6 @@ export default async function ReviewQueuePage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.knowledge'), href: '/knowledge' }]}
       title={t('review.title')}
       action={<NewRecordButton entity="review_item" />}
     >

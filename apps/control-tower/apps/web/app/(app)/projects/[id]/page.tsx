@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
 import {
@@ -148,9 +147,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="flex flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/projects">{t('nav.projects')}</Link> / {project.name}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{project.name}</h1>
         <StatusBadge status={project.status} />

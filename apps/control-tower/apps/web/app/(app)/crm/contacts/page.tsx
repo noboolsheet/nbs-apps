@@ -42,7 +42,6 @@ export default async function ContactsPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.crm'), href: '/crm' }]}
       title={t('crm.contactsTitle')}
       count={rows.length}
       // Sin botón de «Nuevo»: los contactos nacen en Twenty (ADR-009). Un contacto creado aquí no existiría en

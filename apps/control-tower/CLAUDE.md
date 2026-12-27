@@ -72,7 +72,8 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   canales y promoción a la Biblioteca).
 - **⚑ Plan de rediseño UI/UX (2026-12-27):** `docs/UIUX_PLAN_2027.md`, sacado del análisis heurístico que encargó la
   owner. Sigue la barra lateral sin cabecera, no hay selector de ámbito y se adoptan la paleta índigo y Lucide. La fase 0
-  es **F-44**; lo que deja fuera, **E-21**.
+  es **F-44**; lo que deja fuera, **E-21**. **Fases 0 y 1 cerradas** (2026-12-28): paleta con escala de superficies
+  (`scripts/check-contrast.mjs`), Lucide y primitivas nuevas (ver `docs/DESIGN_TOKENS.md`).
 - **`docs/FINDINGS_AND_DEFERRED.md`** = backlog vivo (hallazgos `F-*` y diferidos `E-*`, con estado 🔴/🟡/🟢).
 - **`docs/adr/`** + **`docs/DECISIONS_FROZEN.md`** = decisiones de arquitectura (por qué es como es). Hay **ADR-001..011**
   (005 tipo de proyecto · 006 cadena de decisiones · 007 activos reutilizables por proyecto · **008 CT es sólo la
@@ -407,6 +408,11 @@ si la owner la quiere automática o propuesta.
 - **Tema y foco:** el color vive en los tokens de `apps/web/app/globals.css` (ver `docs/DESIGN_TOKENS.md`) — nada de
   `neutral-*`/`dark:` a mano. El **foco de teclado** está resuelto globalmente (`:where(...):focus-visible` con
   `--ring`), así que un control nuevo no necesita nada; **nunca pongas `outline-none` sin dar una alternativa visible**.
+- **Confirmar y deshacer (plan UI/UX, fase 1):** **nunca `confirm()`** —hay un test—, sino
+  `await confirmDialog({ title, confirmLabel, danger })`. Y la regla: **lo reversible no pregunta**, se hace y avisa
+  con `toast({ message, action: { label: t('common.undo'), onClick } })`. Sólo lo irreversible (borrar, eliminar
+  definitivamente, desconectar) pide confirmación. La **ruta de navegación** la pinta el shell desde `lib/nav.ts`: no
+  la escribas en una página; si su antepasado es un dato, `<ParentCrumb>`.
 - **Fechas:** siempre con `formatDate`/`formatDateTime`/`formatTime` de `lib/i18n/format.ts` (día/mes/año). **Nunca
   `toLocaleDateString()` a pelo**: sin locale usa el del navegador y salía `12/31/2026`.
 - **Barrido nuevo** (`sweep.*`) ⇒ tres sitios o no sirve: la **spec** en `automations/catalog.ts` (para que se pueda

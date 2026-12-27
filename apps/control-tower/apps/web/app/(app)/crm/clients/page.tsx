@@ -119,7 +119,6 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.crm'), href: '/crm' }]}
       title={t('home.metricClients')}
       // Sin botón de «Nuevo»: los clientes nacen en Twenty (ADR-009/ADR-010) y crear uno aquí sería un registro
       // que no existe en el CRM. El panel tampoco ofrece creación (el registro no tiene `createPath`).

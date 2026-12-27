@@ -51,7 +51,6 @@ export default async function GoalsPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.business'), href: '/business' }]}
       title={t('business.goalsTitle')}
       count={rows.length}
       action={<NewRecordButton entity="goal" />}

@@ -77,7 +77,15 @@ export function toneClasses(tone: Tone): { cls: string; icon: string } {
   return { cls: CLASSES[tone], icon: ICON[tone] };
 }
 
-/** Devuelve las clases de color y el icono para un estado (desconocido → neutro). */
+/** Tono de un estado (desconocido → neutro). */
+export function toneOf(status: string): Tone {
+  return TONE[status] ?? 'neutral';
+}
+
+/**
+ * Clases de color y glifo de un estado. El glifo de texto sólo queda para `StatusSelect`, que es un `<select>` nativo
+ * y no puede llevar un SVG dentro; las píldoras usan el icono Lucide de `Badge`.
+ */
 export function statusTone(status: string): { cls: string; icon: string } {
   return toneClasses(TONE[status] ?? 'neutral');
 }

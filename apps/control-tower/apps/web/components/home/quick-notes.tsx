@@ -7,6 +7,7 @@ import { fieldCls } from '@/components/ui/input';
 import { btnPrimary, btnLink, btnLinkDanger } from '@/components/ui/button';
 import { useFormAction } from '@/lib/use-form-action';
 import { t } from '@/lib/i18n';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 export interface QuickNoteRow {
   id: string;
@@ -136,7 +137,8 @@ function QuickNote({ note }: { note: QuickNoteRow }) {
           className={btnLinkDanger}
           disabled={busy}
           onClick={async () => {
-            if (!confirm(t('home.notesConfirmDiscard'))) return;
+            if (!(await confirmDialog({ title: t('home.notesConfirmDiscard'), confirmLabel: t('home.notesDiscard'), danger: true })))
+              return;
             await run(() => deleteJson(`/api/v1/quick-notes/${note.id}`));
           }}
         >

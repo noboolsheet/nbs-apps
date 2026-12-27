@@ -74,10 +74,6 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
 
   return (
     <div className="flex flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/crm">CRM</Link> /{' '}
-        <Link className="hover:underline" href="/crm/opportunities">{t('crm.opportunitiesTitle')}</Link> / {opp.name}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{opp.name}</h1>
         <StatusBadge status={opp.status} />

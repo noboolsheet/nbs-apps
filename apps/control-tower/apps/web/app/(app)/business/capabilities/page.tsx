@@ -36,7 +36,6 @@ export default async function CapabilitiesPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.business'), href: '/business' }]}
       title={t('business.capabilitiesTitle')}
       count={rows.length}
       action={<NewRecordButton entity="capability" />}

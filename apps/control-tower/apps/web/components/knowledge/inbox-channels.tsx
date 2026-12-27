@@ -7,6 +7,7 @@ import { fieldCls } from '@/components/ui/input';
 import { btnPrimary, buttonCls } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 /**
  * Gestión de canales de captura del Inbox (Fase 7). Cada canal es una conexión con nombre + token: se crea,
@@ -94,7 +95,7 @@ export function InboxChannels({ channels, canManage }: { channels: InboxChannel[
                     {c.status === 'ACTIVE' ? t('knowledge.channelDisable') : t('knowledge.channelEnable')}
                   </button>
                   <button type="button" className={btn} disabled={busy} onClick={() => void regenerate(c.id)}>{t('knowledge.regenerateToken')}</button>
-                  <button type="button" className={`${btn} text-danger`} disabled={busy} onClick={() => { if (confirm(t('knowledge.confirmDeleteChannel', { name: c.name }))) void run(() => deleteJson(`/api/v1/inbox-channels/${c.id}`)); }}>{t('common.remove')}</button>
+                  <button type="button" className={`${btn} text-danger`} disabled={busy} onClick={async () => { if (await confirmDialog({ title: t('knowledge.confirmDeleteChannel', { name: c.name }), confirmLabel: t('common.delete'), danger: true })) void run(() => deleteJson(`/api/v1/inbox-channels/${c.id}`)); }}>{t('common.remove')}</button>
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-fg-muted">

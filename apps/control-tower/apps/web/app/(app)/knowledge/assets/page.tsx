@@ -56,7 +56,6 @@ export default async function AssetsPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.knowledge'), href: '/knowledge' }]}
       title={t('knowledge.assetsTitle')}
       count={rows.length}
       action={<NewRecordButton entity="asset" />}

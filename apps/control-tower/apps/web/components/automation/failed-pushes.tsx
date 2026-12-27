@@ -9,6 +9,7 @@ import { RecordLink } from '@/components/ui/record-link';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 export type FailedPush = {
   id: string;
@@ -43,7 +44,7 @@ export function FailedPushes({ rows }: { rows: FailedPush[] }) {
 
   /** Descartar = darlo por cerrado sin enviarlo (p. ej. ya lo corregiste a mano en el sistema externo). */
   async function discard(id: string) {
-    if (!confirm(t('automation.discardConfirm'))) return;
+    if (!(await confirmDialog({ title: t('automation.discardConfirm'), confirmLabel: t('automation.discard') }))) return;
     setBusy(id);
     setError(null);
     const res = await postJson(`/api/v1/outbox/failed/${id}/discard`, {});

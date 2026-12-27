@@ -8,6 +8,7 @@ import { btnSecondary } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { postJson } from '@/lib/client';
 import { t } from '@/lib/i18n';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 /**
  * Cambia el estado del cliente (ACTIVE/INACTIVE). Es un estado SÓLO de CT: no se empuja a Twenty ni el pull
@@ -36,7 +37,7 @@ export function CreateProjectFromOpportunityButton({ id, name }: { id: string; n
   const [error, setError] = useState<string | null>(null);
 
   async function create() {
-    if (!confirm(t('crm.confirmCreateProject', { name }))) return;
+    if (!(await confirmDialog({ title: t('crm.confirmCreateProject', { name }), confirmLabel: t('crm.createProject') }))) return;
     setBusy(true);
     setError(null);
     const res = await postJson<{ projectId: string }>(`/api/v1/opportunities/${id}/project`, {});

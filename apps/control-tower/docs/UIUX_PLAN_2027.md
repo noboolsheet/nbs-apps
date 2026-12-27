@@ -5,7 +5,7 @@
 > | Fase | Estado |
 > |---|---|
 > | 0 · Correcciones inmediatas | ✅ 2026-12-27 (F-44, los 13 puntos). Migración M50. Datos pendientes de la owner: zona horaria `Europe/Rome` y el reutilizable «alondra» duplicado |
-> | 1 · Sistema de diseño | 🚧 en curso: ✅ 1.1 tokens (escala de superficies, índigo, violeta, `scripts/check-contrast.mjs`) · ✅ 1.2 tipografía y radios · ✅ 1.3 Lucide |
+> | 1 · Sistema de diseño | ✅ 2026-12-28. Paleta y `scripts/check-contrast.mjs` · escala tipográfica y radios · Lucide · primitivas (`Badge`, `confirmDialog`, `toast` con Deshacer, `Tooltip`, ruta de navegación en el shell, `Button` con `icon`/`loading`, `EmptyState` con tres variantes). `sync-status` pasa a la fase 9 |
 > | 2 · Navegación y búsqueda | ⬜ pendiente |
 > | 3 · Tablas, formularios y fichas | ⬜ pendiente |
 > | 4 · Inicio y Tareas | ⬜ pendiente |
@@ -107,6 +107,20 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
      `metric-card` y `empty-state` (vacío, sin resultados, error de integración).
    - Se crean: `dropdown-menu`, `confirm-dialog` (sustituye a todos los `confirm()`), `toast` (con Deshacer),
      `tooltip`, `page-header` (con ruta de navegación), `badge` (icono y texto, nunca sólo color) y `sync-status`.
+   - *Hecho (2026-12-28).* Lo que cambió respecto a lo previsto:
+     - **`page-header` no existe como componente.** La ruta de navegación la pinta **el shell** para todas las
+       páginas (`components/ui/breadcrumbs.tsx`, sacada de `breadcrumbs()` en `lib/nav.ts`, con test). Así ninguna
+       página la declara. Las 12 listas y las 17 fichas que la tenían escrita a mano la han perdido; antes salía dos
+       veces. Una ficha sólo puede añadir un antepasado que sea un dato (`<ParentCrumb>`), como la colaboración de
+       una tarea o de un entregable. El encabezado de las listas sigue siendo `ListPage`.
+     - **`confirmDialog()`** se usa como `confirm()`, pero con `await`. Sustituye a los 8 que había; un test
+       (`confirm-dialog.test.ts`) falla si vuelve a aparecer uno.
+     - **Regla de lo reversible:** archivar y restaurar en lote **ya no preguntan**. Lo hacen y el aviso ofrece
+       Deshacer, que ejecuta la acción contraria con los mismos ids. Borrar y eliminar definitivamente preguntan
+       con `confirmDialog`, con el foco inicial en Cancelar.
+     - **`sync-status` pasa a la fase 9**, donde se rehacen las tarjetas de integración, que son quienes lo van a
+       usar. Crearlo ahora era dejarlo sin uso.
+     - `dropdown-menu` ya existía desde la fase 0.
 5. **i18n:** el texto nuevo va en `es.ts`.
 
 ## Fase 2: navegación y búsqueda

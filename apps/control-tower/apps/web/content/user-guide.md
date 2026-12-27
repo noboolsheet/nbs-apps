@@ -202,7 +202,9 @@ sus notas y su historial, y desde esa pantalla puedes **devolverlo a su lista** 
 
 Hay tres formas de que algo acabe ahí, y la pantalla te dice cuál fue en la columna **Motivo**:
 
-1. **Lo archivas tú**, seleccionando filas en cualquier lista y pulsando «Archivar».
+1. **Lo archivas tú**, seleccionando filas en cualquier lista y pulsando «Archivar». No pregunta: se archiva al
+   momento y abajo a la derecha aparece un aviso con **Deshacer** durante unos segundos. Restaurar funciona igual.
+   Lo que **no** se puede deshacer (borrar, eliminar definitivamente) sí pregunta antes.
 2. **Lleva una semana cerrado.** Una vez al día, CT archiva lo que lleve **7 días** en un estado de cierre: proyecto
    *Cerrado*, servicio, capacidad o recurso *Retirado*, decisión *Sustituida*, reutilizable *Obsoleto*. Las
    oportunidades de la columna «Cerradas» tienen su propio barrido, con la misma ventana. Cualquier edición reinicia

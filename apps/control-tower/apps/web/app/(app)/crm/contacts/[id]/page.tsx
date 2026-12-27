@@ -35,10 +35,6 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/crm">CRM</Link> /{' '}
-        <Link className="hover:underline" href="/crm/contacts">{t('crm.contactsTitle')}</Link> / {fullName}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{fullName}</h1>
         <StatusBadge status={contact.status} />

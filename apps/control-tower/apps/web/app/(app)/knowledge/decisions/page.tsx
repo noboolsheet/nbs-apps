@@ -69,7 +69,6 @@ export default async function DecisionsPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.knowledge'), href: '/knowledge' }]}
       title={t('decisions.title')}
       count={rows.length}
       action={<NewRecordButton entity="decision" />}

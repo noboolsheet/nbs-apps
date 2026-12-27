@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
 import { getLearningItem } from '@ct/application';
@@ -29,9 +28,6 @@ export default async function LearningDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/knowledge/learning">{t('knowledge.learningPathTitle')}</Link> / {item.title}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{item.title}</h1>
         <StatusBadge status={item.status} />

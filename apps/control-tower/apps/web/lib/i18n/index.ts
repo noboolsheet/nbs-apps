@@ -49,7 +49,7 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
 /**
  * Plural simple: elige `<base>.one` o `<base>.other` según `n`, e interpola `{n}`. Dos claves por mensaje en
  * vez de concatenar sufijos en el código, porque el plural no funciona igual en todos los idiomas (y en varios
- * la frase entera cambia). Ejemplo: `tPlural('table.confirmArchive', 3)`.
+ * la frase entera cambia). Ejemplo: `tPlural('table.confirmDelete', 3)`.
  */
 export function tPlural(base: string, n: number, vars?: Record<string, string | number>): string {
   const key = `${base}.${n === 1 ? 'one' : 'other'}` as MessageKey;

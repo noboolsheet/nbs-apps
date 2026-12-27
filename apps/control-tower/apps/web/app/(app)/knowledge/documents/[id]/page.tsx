@@ -33,10 +33,6 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/knowledge">{t('nav.knowledge')}</Link> /{' '}
-        <Link className="hover:underline" href="/knowledge/documents">{t('documents.title')}</Link> / {doc.name}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{doc.name}</h1>
         <StatusBadge status={doc.status} />

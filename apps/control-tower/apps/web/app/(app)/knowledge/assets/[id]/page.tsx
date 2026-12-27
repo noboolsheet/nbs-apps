@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
 import { getAsset, getIdentityForInternal } from '@ct/application';
@@ -35,10 +34,6 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/knowledge">{t('nav.knowledge')}</Link> /{' '}
-        <Link className="hover:underline" href="/knowledge/assets">{t('assets.title')}</Link> / {asset.name}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{asset.name}</h1>
         <StatusBadge status={asset.status} />

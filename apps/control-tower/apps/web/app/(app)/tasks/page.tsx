@@ -101,7 +101,6 @@ function TasksLayout({
 }) {
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.projects'), href: '/projects' }]}
       title={t('tasks.allTitle')}
       subtitle={
         <span className="text-sm text-fg-muted">

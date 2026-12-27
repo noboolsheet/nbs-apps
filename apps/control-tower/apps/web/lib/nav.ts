@@ -90,3 +90,24 @@ export function staticTitle(path: string): string | null {
   const key = PAGE_TITLES[path];
   return key ? t(key) : null;
 }
+
+export type Crumb = { label: string; href: string };
+
+/**
+ * Ruta de navegación de una página: sus **antepasados**, nunca ella misma (su nombre ya es el `<h1>`). Sale de la
+ * sección del menú y de las subpáginas fijas que haya por el camino: `/crm/clients/<id>` → CRM › Clientes. Una
+ * sección del menú no tiene antepasados. La pinta `Breadcrumbs` en el shell, así que ninguna página la declara.
+ */
+export function breadcrumbs(path: string): Crumb[] {
+  const section = sectionOf(path);
+  if (!section || path === section.href) return [];
+  const crumbs: Crumb[] = [{ label: t(section.key), href: section.href }];
+  const parts = path.split('/').filter(Boolean);
+  for (let i = 1; i < parts.length; i++) {
+    const prefix = `/${parts.slice(0, i).join('/')}`;
+    if (prefix === section.href) continue;
+    const label = staticTitle(prefix);
+    if (label) crumbs.push({ label, href: prefix });
+  }
+  return crumbs;
+}

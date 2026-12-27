@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
 import { getClientDetail, listDocuments, getIdentityForInternal, listProjects, listResourcesByClient, listContracts, listInvoices, getOrganization } from '@ct/application';
@@ -89,10 +88,6 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="flex flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/crm">CRM</Link> /{' '}
-        <Link className="hover:underline" href="/crm/clients">{t('home.metricClients')}</Link> / {client.name}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{client.name}</h1>
         <StatusBadge status={client.status} />

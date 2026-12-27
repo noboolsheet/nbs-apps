@@ -34,7 +34,6 @@ export default async function DocumentsPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.knowledge'), href: '/knowledge' }]}
       title={t('documents.title')}
       count={rows.length}
     >

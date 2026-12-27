@@ -36,7 +36,6 @@ export default async function ServicesPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.business'), href: '/business' }]}
       title={t('business.servicesTitle')}
       count={rows.length}
       action={<NewRecordButton entity="service" />}

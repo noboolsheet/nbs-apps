@@ -6,6 +6,7 @@ import { btnGhost, btnLink, btnLinkDanger, btnPrimary } from '@/components/ui/bu
 import { fieldCls } from '@/components/ui/input';
 import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
+import { confirmDialog } from './confirm-dialog';
 
 type NoteRow = {
   id: string;
@@ -77,7 +78,7 @@ export function RecordNotes({ entity, id }: { entity: string; id: string }) {
   }
 
   async function remove(noteId: string) {
-    if (!confirm(t('notes.confirmDelete'))) return;
+    if (!(await confirmDialog({ title: t('notes.confirmDelete'), confirmLabel: t('common.delete'), danger: true }))) return;
     setBusy(true);
     const res = await deleteJson(`/api/v1/notes/${noteId}`);
     setBusy(false);

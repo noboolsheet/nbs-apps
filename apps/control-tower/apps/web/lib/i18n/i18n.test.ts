@@ -92,7 +92,7 @@ describe('i18n', () => {
     // `tPlural('base', n)` construye la clave en RUNTIME, así que un grep literal no las ve: sin este test, una
     // limpieza de "claves sin usar" se las llevaría y la UI mostraría la clave cruda.
     const bases = [
-      'table.confirmArchive', 'table.confirmRestore', 'table.confirmDelete', 'table.selected',
+      'table.archived', 'table.restoredToast', 'table.confirmDelete', 'table.confirmPurge', 'table.selected',
       'table.filterMatches', 'tasks.countActive', 'tasks.countCompleted',
     ];
     for (const base of bases) {

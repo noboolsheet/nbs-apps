@@ -70,10 +70,6 @@ export default async function OpportunityTasksPage({ searchParams }: { searchPar
 
   return (
     <ListPage
-      breadcrumb={[
-        { label: t('nav.crm'), href: '/crm' },
-        { label: t('crm.opportunitiesTitle'), href: '/crm/opportunities' },
-      ]}
       title={t('crm.presalesTasksTitle')}
       filters={
         <FilterTabs

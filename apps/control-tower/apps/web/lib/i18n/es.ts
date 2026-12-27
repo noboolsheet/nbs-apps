@@ -270,6 +270,7 @@ export const es = {
   'enum.task': 'tarea',
 
   // ─── Navegación y chrome ────────────────────────────────────────────────────────────────────────────
+  'nav.breadcrumb': 'Ruta de navegación',
   'nav.home': 'Inicio',
   'nav.business': 'Negocio',
   'nav.crm': 'CRM',
@@ -652,6 +653,8 @@ export const es = {
   'common.overdue': '⚠ Vencidas',
   'common.save': 'Guardar',
   'common.cancel': 'Cancelar',
+  'common.confirm': 'Confirmar',
+  'common.undo': 'Deshacer',
   'common.yes': 'Sí',
 
   // ─── tasks ──────────────────────────────────────────────────────────────────────────────────────────
@@ -1057,10 +1060,10 @@ export const es = {
   'automation.cardHealthCta': 'Ver estado del sistema',
 
   // ─── Plurales (se resuelven en runtime con `tPlural`: NO parecen usadas en un grep literal) ───
-  'table.confirmArchive.one': '¿Archivar 1 elemento? Se ocultará de la lista (se puede recuperar).',
-  'table.confirmArchive.other': '¿Archivar {n} elementos? Se ocultarán de la lista (se pueden recuperar).',
-  'table.confirmRestore.one': '¿Restaurar 1 elemento? Volverá a aparecer en su lista.',
-  'table.confirmRestore.other': '¿Restaurar {n} elementos? Volverán a aparecer en su lista.',
+  'table.archived.one': '1 elemento archivado.',
+  'table.archived.other': '{n} elementos archivados.',
+  'table.restoredToast.one': '1 elemento restaurado.',
+  'table.restoredToast.other': '{n} elementos restaurados.',
   'table.confirmDelete.one': '¿Borrar 1 elemento? Es DEFINITIVO (no se puede recuperar). Se borrarán también sus subtareas.',
   'table.confirmDelete.other': '¿Borrar {n} elementos? Es DEFINITIVO (no se puede recuperar). Se borrarán también sus subtareas.',
   'table.confirmPurge.one': '¿Eliminar 1 elemento PARA SIEMPRE? No se puede recuperar. Si vino de Twenty, Notion o GitHub y allí sigue existiendo, la próxima sincronización lo traerá de nuevo.',

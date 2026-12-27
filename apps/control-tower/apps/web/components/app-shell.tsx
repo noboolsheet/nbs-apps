@@ -2,6 +2,9 @@ import { Suspense, type ReactNode } from 'react';
 import { Sidebar } from './sidebar';
 import { RecordPanel } from './ui/record-panel';
 import { AutomationPanel } from './automation/automation-panel';
+import { Breadcrumbs } from './ui/breadcrumbs';
+import { ConfirmHost } from './ui/confirm-dialog';
+import { ToastHost } from './ui/toast';
 import type { QuickNoteRow } from './home/quick-notes';
 
 /**
@@ -20,7 +23,11 @@ export function AppShell({
   return (
     <div className="flex min-h-screen">
       <Sidebar user={user} quickNotes={quickNotes} />
-      <main className="min-w-0 flex-1 p-6">{children}</main>
+      <main className="min-w-0 flex-1 p-6">
+        {/* Ruta de navegación (fase 1 del plan UI/UX): sale del mapa de `lib/nav.ts`, ninguna página la declara. */}
+        <Breadcrumbs />
+        {children}
+      </main>
       {/* Panel lateral global (crear/editar metadatos), controlado por ?rec=<entidad>:<id|new>. */}
       <Suspense fallback={null}>
         <RecordPanel />
@@ -29,6 +36,9 @@ export function AppShell({
       <Suspense fallback={null}>
         <AutomationPanel />
       </Suspense>
+      {/* Confirmaciones y avisos: una sola instancia para toda la app (`confirmDialog()` y `toast()`). */}
+      <ConfirmHost />
+      <ToastHost />
     </div>
   );
 }

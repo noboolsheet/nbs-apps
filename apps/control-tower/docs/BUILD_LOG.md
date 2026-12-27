@@ -36,13 +36,36 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 >   nueva. Y el **sync diario vuelve a estar encendido en local** (`SYNC_DAILY_HOUR=7`, ver entrada de hoy).
 >
 > **Plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`): **fase 0 cerrada** (F-44, migración M50, 2026-12-27). Siguiente:
-> **fase 1**, el sistema de diseño. Datos para la owner: zona horaria `Europe/Rome` en Ajustes y archivar el
+> **fase 2**, navegación y búsqueda. **Fase 1 cerrada** el 2026-12-28 (paleta, tipografía, Lucide y primitivas). Datos para la owner: zona horaria `Europe/Rome` en Ajustes y archivar el
 > reutilizable «alondra» duplicado (entró por Notion y por GitHub).
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-28 — UI/UX fase 1.4: primitivas · **fase 1 cerrada**
+
+- **Confirmaciones:** `confirmDialog()` sustituye a los 8 `confirm()` del navegador. Es un `alertdialog` con
+  Escape, trampa de foco y devolución del foco al cerrar; en lo peligroso el foco inicial va a Cancelar. Un test
+  impide que vuelva un `confirm()`.
+- **Lo reversible no pregunta:** archivar y restaurar en lote se hacen al momento y un aviso (`toast`) ofrece
+  Deshacer, que llama a la acción contraria con los mismos ids. Probado en el navegador: archivar → Deshacer →
+  la fila vuelve. Borrar y eliminar definitivamente siguen preguntando.
+- **Ruta de navegación en el shell** (`Breadcrumbs`, sacada de `breadcrumbs()` en `lib/nav.ts`, con test):
+  - Fuera las rutas escritas a mano: 12 listas (prop `breadcrumb` de `ListPage`) y 17 fichas. Una de ellas todavía
+    decía «Activos».
+  - Tareas y entregables añaden su colaboración con `<ParentCrumb>`.
+- **Más primitivas:**
+  - `Badge` con icono Lucide, que usan `StatusBadge` y `HealthBadge`;
+  - `Tooltip`, que aparece también con el teclado;
+  - `Button` con variante `icon` y prop `loading`;
+  - `EmptyState` con las variantes vacío, sin resultados y error.
+- **Fuera de esta fase, a propósito:**
+  - `page-header`: el shell pinta la ruta y `ListPage` ya es el encabezado;
+  - `sync-status`: pasa a la fase 9, donde están quienes lo van a usar.
+- **Verificación:** typecheck · lint · unit 250 · build · e2e J1–J21 ✅. Capturas e interacción con Playwright
+  contra un servidor temporal con usuario y organización de prueba, borrados al terminar.
 
 ## 2026-12-27 — UI/UX fase 1.2–1.3: escala tipográfica, radios e iconos Lucide
 

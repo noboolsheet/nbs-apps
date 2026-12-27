@@ -30,10 +30,6 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/business">{t('nav.business')}</Link> /{' '}
-        <Link className="hover:underline" href="/business/goals">{t('business.goalsTitle')}</Link> / {goal.name}
-      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{goal.name}</h1>
         <StatusBadge status={goal.status} />

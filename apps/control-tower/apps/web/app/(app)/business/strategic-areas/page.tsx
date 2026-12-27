@@ -32,7 +32,6 @@ export default async function StrategicAreasPage() {
 
   return (
     <ListPage
-      breadcrumb={[{ label: t('nav.business'), href: '/business' }]}
       title={t('business.areasTitle')}
       count={rows.length}
       action={<NewRecordButton entity="strategic_area" />}

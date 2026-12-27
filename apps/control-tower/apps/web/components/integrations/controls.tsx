@@ -9,6 +9,7 @@ import { DropdownMenu } from '@/components/ui/dropdown-menu';
 import { fieldCls } from '@/components/ui/input';
 import { useFormAction } from '@/lib/use-form-action';
 import { t } from '@/lib/i18n';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 const btn = btnSecondary;
 
@@ -160,7 +161,7 @@ export function IntegrationConfigForm({ id, provider, configuration }: { id: str
 /**
  * «Desconectar», dentro del menú «•••» de la fila (F-44, 2026-12-27). Antes era un botón al lado de «Sincronizar
  * ahora» y con su mismo peso: la acción de todos los días y la que borra la conexión, a un centímetro. La
- * confirmación sigue siendo el `confirm()` nativo hasta que exista `ConfirmDialog` (fase 1 del plan UI/UX).
+ * confirmación es `confirmDialog` (fase 1 del plan UI/UX), con el foco inicial en Cancelar.
  */
 export function IntegrationMenu({ id, displayName }: { id: string; displayName: string }) {
   const { msg, busy, run } = useFormAction();
@@ -174,8 +175,13 @@ export function IntegrationMenu({ id, displayName }: { id: string; displayName: 
             label: t('automation.disconnect'),
             danger: true,
             disabled: busy,
-            onSelect: () => {
-              if (!confirm(t('automation.confirmDisconnect', { name: displayName }))) return;
+            onSelect: async () => {
+              const ok = await confirmDialog({
+                title: t('automation.confirmDisconnect', { name: displayName }),
+                confirmLabel: t('automation.disconnect'),
+                danger: true,
+              });
+              if (!ok) return;
               void run(() => deleteJson(`/api/v1/integrations/${id}`), t('automation.disconnected'));
             },
           },
