@@ -29,12 +29,15 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
   **tipo** de una colaboración es su **servicio** (`service_id`); el antiguo `type` se muestra como «Ámbito». **No hay
   espacios ni selector**: todos los encargos van en una sola lista. **Contratos** (M48, tabla `contracts`): se crean
   desde la **ficha del cliente**, siempre de un cliente; una colaboración solo cuelga de un contrato **de su mismo
-  cliente** (`CONTRACT_CLIENT_MISMATCH`), y `projects.contract_id` es `ON DELETE SET NULL`. Siguen: **MariFer**
-  (sustituye a Pagos; reserva del 30 % **sobre lo facturado**) → Inicio → Calendario. Lo que se deja fuera: **E-20**.
-- **Secciones de la app:** Inicio · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **Pagos** · Automatización ·
+  cliente** (`CONTRACT_CLIENT_MISMATCH`), y `projects.contract_id` es `ON DELETE SET NULL`. **MariFer** (M49,
+  `/marifer`, sustituye a Pagos): `invoices` (referencia manual; **lo cobrado se deriva** de `payments.invoice_id`,
+  nunca se guarda), `fiscal_obligations` (plantilla del forfettario en `domain/fiscal/forfettario.ts`) y `payments`
+  con **categoría que decide la dirección**. Reserva = **30 % de lo facturado** − F24/INPS pagados
+  (`taxReserveSummary`, la misma en Inicio). Siguen: Inicio → Calendario. Lo que se deja fuera: **E-20**.
+- **Secciones de la app:** Inicio · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · Automatización ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
-  `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Pagos (migración 0019/m35) es CT-nativo: cobros (IN, con cliente/contacto) y gastos (OUT, con etiqueta
+  `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Los movimientos de MariFer (tabla `payments`, migración 0019/m35 + M49) son CT-nativos: cobros (IN, con cliente/contacto y factura) y salidas (OUT, con etiqueta
   libre), con estado pendiente/pagado y totales por moneda.
 - **Inicio (F-39, 2026-09-27):** es una **proyección** y sigue una regla — un dato está ahí si pide una acción o es
   señal de salud, y **si tiene lista en la página no tiene además contador ni alerta** (antes la misma cosa salía tres

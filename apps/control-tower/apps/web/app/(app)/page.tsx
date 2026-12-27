@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getDb } from '@ct/db';
-import { getHomeDashboard } from '@ct/application';
+import { getHomeDashboard, type FinanceSummary } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { MetricCard } from '@/components/ui/metric-card';
 import { QuickNotes } from '@/components/home/quick-notes';
@@ -9,7 +9,6 @@ import { HealthBadge } from '@/components/ui/health-badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RecordLink } from '@/components/ui/record-link';
-import { TAX_RESERVE_PCT, taxReserve } from '@ct/domain';
 import { auditEntityTarget } from '@/lib/record-registry';
 import { TaskCompleteButton, TaskDueDateControl } from '@/components/projects/forms';
 import { enumLabel } from '@/lib/labels';
@@ -37,7 +36,7 @@ export default async function HomePage() {
       </div>
 
       {/* DINERO — lo primero, porque es lo que no estaba en ninguna parte: cuánto te deben y cuánto debes. */}
-      <MoneyStrip pending={d.money.pending} overdue={d.money.overdue} />
+      <MoneyStrip finance={d.finance} pending={d.money.pending} />
 
       {/* Las tres cifras que NO tienen su lista en esta página (carga, embudo y bandeja). Se fueron «Clientes» y
           «Decisiones» —no pedían ninguna acción— y «Proyectos activos», que repetía la lista de abajo. */}
@@ -353,63 +352,61 @@ interface MoneyTotal {
 }
 
 /**
- * **Dinero** (owner 2026-09-27: «cuánto dinero debo o me deben»). Una línea por moneda: lo que te deben (cobros
- * pendientes, IN), lo que debes (gastos pendientes, OUT) y el **neto**. Si hay algo fuera de plazo, se dice aparte y
- * en rojo con su importe — antes esto sólo existía como aviso con el número de pagos, y «2 pagos retrasados» no dice
- * si son 40 € o 4.000 €.
+ * **Dinero** (MariFer, M49 — ADR-011). Una línea por moneda con lo que importa de un vistazo:
+ * - **facturado** en el año,
+ * - lo que queda **por apartar** para impuestos (el 30 % de lo facturado menos lo ya pagado en F24/INPS) — la owner
+ *   lo pidió así: «necesito ver lo facturado y el 30 % de ese facturado, que es lo que tengo que guardar»,
+ * - lo que **te deben** de las facturas (con lo vencido en rojo y su importe),
+ * - y lo que **debes** (gastos pendientes).
+ * La regla es la misma función que usa MariFer (`financeSummary`), así que las dos pantallas no pueden discrepar.
  *
- * NO se suman monedas distintas: cada una va en su fila. Sumar euros con dólares no significaría nada.
+ * NO se suman monedas distintas: cada una va en su fila.
  */
-function MoneyStrip({ pending, overdue }: { pending: MoneyTotal[]; overdue: MoneyTotal[] }) {
-  const currencies = [...new Set([...pending, ...overdue].map((r) => r.currencyCode))].sort();
-  const pick = (rows: MoneyTotal[], currency: string, direction: string) =>
-    rows.find((r) => r.currencyCode === currency && r.direction === direction);
+function MoneyStrip({ finance, pending }: { finance: FinanceSummary; pending: MoneyTotal[] }) {
+  const currencies = [
+    ...new Set([...finance.byCurrency.map((c) => c.currencyCode), ...pending.filter((p) => p.direction === 'OUT').map((p) => p.currencyCode)]),
+  ].sort((a, b) => (a === 'EUR' ? -1 : b === 'EUR' ? 1 : a.localeCompare(b)));
 
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.moneyTitle')}</h2>
       {currencies.length === 0 ? (
-        <Link href="/payments" className="rounded-lg border border-line px-3 py-2 text-sm text-fg-muted hover:bg-surface-muted">
+        <Link href="/marifer" className="rounded-lg border border-line px-3 py-2 text-sm text-fg-muted hover:bg-surface-muted">
           {t('home.moneyEmpty')}
         </Link>
       ) : (
         <div className="flex flex-col gap-2">
           {currencies.map((currency) => {
-            const inn = pick(pending, currency, 'IN');
-            const out = pick(pending, currency, 'OUT');
-            const lateIn = pick(overdue, currency, 'IN');
-            const lateOut = pick(overdue, currency, 'OUT');
-            /**
-             * Lo que hay que **apartar** de lo que te deben, no el neto (owner 2026-09-28): «esa cifra no tiene
-             * sentido sin considerar el 30% que tengo que conservar de mis ingresos». Un neto de «te deben menos
-             * debes» se lee como dinero disponible, y de lo que te deben hay una parte que ya no es tuya.
-             */
-            const reserve = taxReserve(inn?.total ?? 0);
+            const c = finance.byCurrency.find((r) => r.currencyCode === currency);
+            const out = pending.find((r) => r.currencyCode === currency && r.direction === 'OUT');
             return (
               <div key={currency} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-lg border border-line px-3 py-2 text-sm">
-                <Link className="hover:underline" href="/payments">
-                  <span className="text-fg-muted">{t('home.moneyOwedToYou')}: </span>
-                  <span className="font-medium tabular-nums">{formatMoney(inn?.total ?? 0, currency)}</span>
-                  {!!inn?.count && <span className="text-xs text-fg-subtle"> ({inn.count})</span>}
+                <Link className="hover:underline" href="/marifer">
+                  <span className="text-fg-muted">{t('home.moneyInvoiced', { year: String(finance.year) })}: </span>
+                  <span className="font-medium tabular-nums">{formatMoney(c?.invoiced ?? 0, currency)}</span>
                 </Link>
-                <Link className="hover:underline" href="/payments">
-                  <span className="text-fg-muted">{t('home.moneyYouOwe')}: </span>
-                  <span className="font-medium tabular-nums">{formatMoney(out?.total ?? 0, currency)}</span>
-                  {!!out?.count && <span className="text-xs text-fg-subtle"> ({out.count})</span>}
-                </Link>
-                {reserve > 0 && (
-                  <Link className="hover:underline" href="/payments" title={t('payments.taxReserveHint', { pct: TAX_RESERVE_PCT })}>
-                    <span className="text-fg-muted">{t('payments.taxReserve', { pct: TAX_RESERVE_PCT })}: </span>
-                    <span className="font-medium tabular-nums text-warning">{formatMoney(reserve, currency)}</span>
+                {!!c && c.toSetAside > 0 && (
+                  <Link className="hover:underline" href="/marifer" title={t('marifer.reserveHint', { pct: finance.pct })}>
+                    <span className="text-fg-muted">{t('home.moneyToSetAside')} ({finance.pct}%): </span>
+                    <span className="font-medium tabular-nums text-warning">{formatMoney(c.toSetAside, currency)}</span>
                   </Link>
                 )}
-                {(lateIn || lateOut) && (
-                  <Link className="text-danger hover:underline" href="/payments?ver=retrasados">
-                    ⚠ {t('home.moneyOverdue')}:{' '}
-                    <span className="font-medium tabular-nums">
-                      {formatMoney((lateIn?.total ?? 0) + (lateOut?.total ?? 0), currency)}
-                    </span>
-                    <span className="text-xs"> ({(lateIn?.count ?? 0) + (lateOut?.count ?? 0)})</span>
+                <Link className="hover:underline" href="/marifer?tab=facturas">
+                  <span className="text-fg-muted">{t('home.moneyOutstanding')}: </span>
+                  <span className="font-medium tabular-nums">{formatMoney(c?.outstanding ?? 0, currency)}</span>
+                  {!!c?.outstandingCount && <span className="text-xs text-fg-subtle"> ({c.outstandingCount})</span>}
+                </Link>
+                {!!c?.overdueCount && (
+                  <Link className="text-danger hover:underline" href="/marifer?tab=facturas">
+                    ⚠ {t('home.moneyOverdue')}: <span className="font-medium tabular-nums">{formatMoney(c.overdue, currency)}</span>
+                    <span className="text-xs"> ({c.overdueCount})</span>
+                  </Link>
+                )}
+                {!!out?.count && (
+                  <Link className="hover:underline" href="/marifer?tab=movimientos">
+                    <span className="text-fg-muted">{t('home.moneyYouOwe')}: </span>
+                    <span className="font-medium tabular-nums">{formatMoney(out.total, currency)}</span>
+                    <span className="text-xs text-fg-subtle"> ({out.count})</span>
                   </Link>
                 )}
               </div>

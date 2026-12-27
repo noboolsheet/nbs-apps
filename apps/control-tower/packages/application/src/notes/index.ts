@@ -28,7 +28,7 @@ export const NOTE_TARGETS: readonly string[] = [
   'project', 'project_phase', 'task', 'deliverable',
   'strategic_area', 'goal', 'capability', 'service',
   'knowledge_item', 'knowledge_inbox', 'decision', 'document', 'asset', 'learning_item', 'review_item',
-  'portfolio_item', 'resource', 'payment', 'contract',
+  'portfolio_item', 'resource', 'payment', 'contract', 'invoice', 'fiscal_obligation',
 ];
 
 function assertTarget(entityType: string): void {

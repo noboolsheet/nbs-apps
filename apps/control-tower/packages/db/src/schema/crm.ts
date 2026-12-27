@@ -9,10 +9,13 @@ import {
   timestamp,
   unique,
   index,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { pk, createdAt, updatedAt, archivedAt, inValues, searchVector } from './_shared';
 import { organizations } from './organizations';
-import { OPPORTUNITY_STAGE, OPPORTUNITY_STATUS, PAYMENT_DIRECTION, PAYMENT_STATUS, CONTRACT_STATUS } from './enums';
+import { OPPORTUNITY_STAGE, OPPORTUNITY_STATUS, PAYMENT_DIRECTION, PAYMENT_STATUS, PAYMENT_CATEGORY, CONTRACT_STATUS } from './enums';
+import { projects } from './operations';
+import { invoices } from './finance';
 
 // doc 5 §13 — clients (entidad propia; Twenty = SoT del CRM, CT = proyección/contexto)
 export const clients = pgTable(
@@ -144,6 +147,12 @@ export const payments = pgTable(
     /** Se rellena solo al marcarlo como pagado. */
     paidAt: timestamp('paid_at', { withTimezone: true }),
     notes: text('notes'),
+    // M49 (MariFer) — qué es el movimiento y a qué factura/colaboración corresponde.
+    /** Decide la dirección (ver `categoryDirection`): ingreso, gasto, F24 del impuesto, INPS, bollo u otro. */
+    category: varchar('category').notNull().default('OTHER'),
+    /** Sólo en un cobro: la factura que paga, total o parcialmente. */
+    invoiceId: uuid('invoice_id').references((): AnyPgColumn => invoices.id),
+    projectId: uuid('project_id').references((): AnyPgColumn => projects.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     archivedAt: archivedAt(),
@@ -152,9 +161,12 @@ export const payments = pgTable(
   (t) => [
     index('payments_org_status_idx').on(t.organizationId, t.status),
     index('payments_client_idx').on(t.clientId),
+    index('payments_invoice_idx').on(t.invoiceId),
+    index('payments_project_idx').on(t.projectId),
     index('payments_search_idx').using('gin', t.searchVector),
     inValues('payments_direction_check', t.direction, PAYMENT_DIRECTION),
     inValues('payments_status_check', t.status, PAYMENT_STATUS),
+    inValues('payments_category_check', t.category, PAYMENT_CATEGORY),
   ],
 );
 

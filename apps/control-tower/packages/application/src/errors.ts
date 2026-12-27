@@ -1,8 +1,16 @@
 import { AppError } from '@ct/shared';
 
-/** Traduce errores de PostgreSQL (postgres.js expone `.code` SQLSTATE) a AppError. */
+/**
+ * Traduce errores de PostgreSQL (postgres.js expone `.code` SQLSTATE) a AppError.
+ *
+ * Desde drizzle-orm 0.44 el error de postgres.js llega **envuelto** en un `DrizzleQueryError` («Failed query: …»)
+ * con el original en `.cause`: hay que mirar los dos. Sin esto, un duplicado o una FK rota salían como «Error de
+ * base de datos» genérico (500) en vez de su 409/400 con mensaje (lo destapó el test de numeración de facturas, M49).
+ */
 export function mapDbError(error: unknown, context?: { entity?: string }): AppError {
-  const code = (error as { code?: string })?.code;
+  const e = error as { code?: unknown; cause?: { code?: unknown } } | null;
+  const raw = typeof e?.code === 'string' ? e.code : typeof e?.cause?.code === 'string' ? e.cause.code : undefined;
+  const code = raw;
   if (code === '23505') {
     return new AppError({
       code: 'DUPLICATE',
@@ -119,6 +127,51 @@ export function contractClientMismatch(): AppError {
     code: 'CONTRACT_CLIENT_MISMATCH',
     kind: 'VALIDATION',
     message: 'El contrato es de otro cliente: elige un contrato del cliente de esta colaboración.',
+  });
+}
+
+/** M49 (MariFer): los cobros enlazados a una factura no pueden sumar más que su total. */
+export function invoiceOverpaid(): AppError {
+  return new AppError({
+    code: 'INVOICE_OVERPAID',
+    kind: 'VALIDATION',
+    message: 'Con este importe, lo cobrado superaría el total de la factura.',
+  });
+}
+
+/** M49: un cobro sólo se enlaza a una factura válida (no anulada) y de su mismo cliente. */
+export function invoiceNotCollectable(): AppError {
+  return new AppError({
+    code: 'INVOICE_NOT_COLLECTABLE',
+    kind: 'VALIDATION',
+    message: 'Esa factura está anulada o es de otro cliente: no se le puede enlazar este cobro.',
+  });
+}
+
+/** M49: una factura con cobros no cambia de cliente ni se anula: habría que soltar antes los cobros. */
+export function invoiceHasPayments(): AppError {
+  return new AppError({
+    code: 'INVOICE_HAS_PAYMENTS',
+    kind: 'VALIDATION',
+    message: 'La factura ya tiene cobros: desenlázalos antes de cambiarle el cliente o anularla.',
+  });
+}
+
+/** M49: una factura siempre es de un cliente (directo, o heredado de su colaboración o contrato). */
+export function invoiceClientRequired(): AppError {
+  return new AppError({
+    code: 'INVOICE_CLIENT_REQUIRED',
+    kind: 'VALIDATION',
+    message: 'Elige el cliente de la factura (o una colaboración que ya tenga cliente).',
+  });
+}
+
+/** M49: para marcar pagado un vencimiento hace falta saber cuánto se pagó. */
+export function fiscalAmountRequired(): AppError {
+  return new AppError({
+    code: 'FISCAL_AMOUNT_REQUIRED',
+    kind: 'VALIDATION',
+    message: 'Escribe el importe pagado (o el estimado) antes de marcar el vencimiento como pagado.',
   });
 }
 

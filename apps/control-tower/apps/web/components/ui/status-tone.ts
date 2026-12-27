@@ -32,6 +32,10 @@ const TONE: Record<string, Tone> = {
   PAID: 'blue',
   REVIEWED: 'blue',
   SIGNED: 'blue', // contrato firmado, todavía sin empezar
+  // facturas (M49): sin cobrar o a medias, en ámbar; emitida, en azul; anulada, neutra
+  UNPAID: 'amber',
+  PARTIALLY_PAID: 'amber',
+  ISSUED: 'blue',
   // contrato terminado: historia, sin nada que hacer
   EXPIRED: 'neutral',
   TERMINATED: 'neutral',

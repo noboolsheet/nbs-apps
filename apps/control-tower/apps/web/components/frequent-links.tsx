@@ -62,7 +62,7 @@ const NAV_PATHS = new Set([
   '/projects',
   '/knowledge',
   '/portfolio',
-  '/payments',
+  '/marifer',
   '/automation',
   '/settings',
 ]);

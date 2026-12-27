@@ -36,6 +36,8 @@ export async function updateOrganization(db: Database, ctx: OrgContext, input: u
     nextSettings.reviewRetentionDays = data.reviewRetentionDays ? data.reviewRetentionDays : null;
   }
 
+  if ('taxReservePct' in data) nextSettings.taxReservePct = data.taxReservePct ?? null;
+
   try {
     const [row] = await db
       .update(organizations)

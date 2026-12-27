@@ -22,6 +22,8 @@ import {
   resources,
   payments,
   contracts,
+  invoices,
+  fiscalObligations,
   reviewItems,
   projectPhases,
   projectAssets,
@@ -75,6 +77,8 @@ export const ARCHIVABLE: Record<string, ArchivableMeta> = {
   learning_item: { table: learningItems, nameCol: learningItems.title },
   payment: { table: payments, nameCol: payments.concept },
   contract: { table: contracts, nameCol: contracts.title },
+  invoice: { table: invoices, nameCol: invoices.number },
+  fiscal_obligation: { table: fiscalObligations, nameCol: sql`coalesce(${fiscalObligations.label}, ${fiscalObligations.kind})` },
   review_item: { table: reviewItems, nameCol: reviewItems.title },
 };
 
@@ -254,8 +258,13 @@ const PURGE_ORDER: readonly string[] = [
   'portfolio_item', // → project, asset
   'document', // → project, client
   'review_item', // → knowledge_item
-  'payment', // → client, contact
+  // `fiscal_obligation` → payment (ON DELETE SET NULL): va primero por claridad, no le hace falta.
+  'fiscal_obligation',
+  'payment', // → client, contact, invoice, project
   // 2) intermedias
+  // `invoice` → client, project, contract (SET NULL). Los cobros la referencian SIN cascada: por eso va DESPUÉS de
+  // `payment`, y si queda algún cobro vivo enlazado, `deleteDependents` lo desengancha antes de borrarla.
+  'invoice',
   // `contract` → client. Las colaboraciones lo referencian con ON DELETE SET NULL (M48): su purga no espera a nadie.
   'contract',
   'project', // → client, contact, opportunity, service
@@ -301,6 +310,14 @@ async function deleteDependents(db: Database, ctx: OrgContext, entityType: strin
       break;
     case 'capability':
       await db.delete(serviceCapabilities).where(eq(serviceCapabilities.capabilityId, id));
+      break;
+    case 'invoice':
+      // Un cobro vivo que pagaba esta factura sigue siendo un cobro: sólo pierde el enlace (la FK no tiene cascada,
+      // a propósito, para que borrar una factura nunca se lleve dinero por delante).
+      await db
+        .update(payments)
+        .set({ invoiceId: null })
+        .where(and(eq(payments.invoiceId, id), orgEq(payments.organizationId, ctx)));
       break;
     default:
       break;

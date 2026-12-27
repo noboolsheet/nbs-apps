@@ -101,6 +101,33 @@ export const CONTRACT_STATUS = ['DRAFT', 'SIGNED', 'ACTIVE', 'EXPIRED', 'TERMINA
 /** Tipos SUGERIDOS (etiqueta libre, sin CHECK): el usuario puede escribir otro. */
 export const CONTRACT_KIND_SUGGESTIONS = ['Contrato marco', 'Orden de servicio', 'Incarico professionale', 'Acuerdo de colaboración'] as const;
 
+/**
+ * MariFer (M49, ADR-011). Una **factura** es una referencia manual a la emitida en el software de facturación
+ * externo. Su estado guardado sólo dice si sigue valiendo (`ISSUED`) o se anuló (`CANCELLED`); **cuánto está cobrada
+ * se deriva** de los cobros enlazados (`INVOICE_PAYMENT_STATE`), así nunca se queda vieja.
+ */
+export const INVOICE_STATUS = ['ISSUED', 'CANCELLED'] as const;
+export const INVOICE_PAYMENT_STATE = ['UNPAID', 'PARTIALLY_PAID', 'PAID'] as const;
+/**
+ * Categoría de un movimiento. Decide la dirección: `INCOME` entra (IN); `EXPENSE`, `TAX` (F24 del impuesto
+ * sustitutivo), `INPS` y `STAMP_DUTY` (bollo) salen (OUT); `OTHER` respeta la dirección elegida.
+ */
+export const PAYMENT_CATEGORY = ['INCOME', 'EXPENSE', 'TAX', 'INPS', 'STAMP_DUTY', 'OTHER'] as const;
+/** Vencimientos del calendario fiscal. `CUSTOM` = añadido a mano; el resto sale de la plantilla del forfettario. */
+export const FISCAL_OBLIGATION_KIND = [
+  'TAX_BALANCE_FIRST_ADVANCE',
+  'INPS_BALANCE_FIRST_ADVANCE',
+  'TAX_SECOND_ADVANCE',
+  'INPS_SECOND_ADVANCE',
+  'STAMP_DUTY_Q1',
+  'STAMP_DUTY_Q2',
+  'STAMP_DUTY_Q3',
+  'STAMP_DUTY_Q4',
+  'TAX_RETURN',
+  'CUSTOM',
+] as const;
+export const FISCAL_OBLIGATION_STATUS = ['PENDING', 'PAID'] as const;
+
 /** F-24 — qué log rotado contiene un lote archivado: procesos (`jobs`) o bandeja de salida (`outbox_events`). */
 export const LOG_ARCHIVE_KIND = ['JOBS', 'OUTBOX'] as const;
 export const AUTOMATION_STATUS = ['DRAFT', 'ACTIVE', 'PAUSED', 'ERROR', 'ARCHIVED'] as const; // §27
@@ -148,6 +175,11 @@ export type LogArchiveKind = (typeof LOG_ARCHIVE_KIND)[number];
 export type PaymentDirection = (typeof PAYMENT_DIRECTION)[number];
 export type PaymentStatus = (typeof PAYMENT_STATUS)[number];
 export type ContractStatus = (typeof CONTRACT_STATUS)[number];
+export type InvoiceStatus = (typeof INVOICE_STATUS)[number];
+export type InvoicePaymentState = (typeof INVOICE_PAYMENT_STATE)[number];
+export type PaymentCategory = (typeof PAYMENT_CATEGORY)[number];
+export type FiscalObligationKind = (typeof FISCAL_OBLIGATION_KIND)[number];
+export type FiscalObligationStatus = (typeof FISCAL_OBLIGATION_STATUS)[number];
 export type ResourceStatus = (typeof RESOURCE_STATUS)[number];
 export type ResourceHosting = (typeof RESOURCE_HOSTING)[number];
 

@@ -5,6 +5,11 @@ import {
   PAYMENT_DIRECTION,
   PAYMENT_STATUS,
   CONTRACT_STATUS,
+  PAYMENT_CATEGORY,
+  INVOICE_STATUS,
+  FISCAL_OBLIGATION_KIND,
+  categoryDirection,
+  type PaymentCategory,
   REVIEW_ITEM_STATUS,
   REVIEW_ITEM_KIND_SUGGESTIONS,
   PROJECT_STATUS,
@@ -131,6 +136,19 @@ const CONTRACT_OF_CLIENT_REL = {
   labelFields: ['title'],
   dependsOn: { field: 'clientId', rowKey: 'clientId' },
 };
+/** M49 — facturas ACOTADAS al cliente del cobro (un cobro sólo paga facturas de su cliente). */
+const INVOICE_OF_CLIENT_REL = {
+  source: '/api/v1/invoices',
+  labelFields: ['number', 'clientName'],
+  dependsOn: { field: 'clientId', rowKey: 'clientId' },
+};
+/** Colaboraciones ACOTADAS al cliente elegido (la de una factura tiene que ser de su cliente). */
+const PROJECT_OF_CLIENT_REL = { ...PROJECT_REL, dependsOn: { field: 'clientId', rowKey: 'clientId' } };
+
+/** Dirección efectiva de un movimiento en el formulario: la impone la categoría, salvo «Otro». */
+const movementIsOut = (v: Record<string, string>) =>
+  (v.category ? categoryDirection(v.category as PaymentCategory) : null) === 'OUT' ||
+  ((!v.category || v.category === 'OTHER') && v.direction === 'OUT');
 
 /**
  * `entityType` de **auditoría** → clave del registro del panel, cuando no coinciden. Hoy sólo `learning_item`
@@ -525,26 +543,69 @@ export const RECORDS: Record<string, RecordSpec> = {
     ],
   },
 
-  // ── Pagos ─────────────────────────────────────────────────────────────────
+  // ── MariFer: movimientos (antes Pagos), facturas y calendario fiscal (M49) ──
   payment: {
     entity: 'payment',
     label: t('entity.payment'),
-    listPath: '/payments',
+    listPath: '/marifer',
     createPath: '/api/v1/payments',
     itemPath: (id) => `/api/v1/payments/${id}`,
     fields: [
       { name: 'concept', label: t('field.concept'), type: 'text', required: true },
-      // Entrada (te lo deben) o salida (lo debes tú): decide qué campos tienen sentido debajo.
-      { name: 'direction', label: t('field.direction'), type: 'select', options: PAYMENT_DIRECTION, defaultValue: 'IN' },
+      // La categoría decide la dirección (un F24 siempre sale, un ingreso siempre entra); sólo «Otro» deja elegirla.
+      { name: 'category', label: t('field.category'), type: 'select', options: PAYMENT_CATEGORY, defaultValue: 'INCOME' },
+      { name: 'direction', label: t('field.direction'), type: 'select', options: PAYMENT_DIRECTION, defaultValue: 'IN', hidden: (v) => !!v.category && v.category !== 'OTHER' },
       { name: 'status', label: t('field.status'), type: 'select', options: PAYMENT_STATUS, defaultValue: 'PENDING', commitPath: (id) => `/api/v1/payments/${id}/status` },
       { name: 'amount', label: t('field.amount'), type: 'number', required: true },
       { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
-      // Sólo en ENTRADA: a quién se lo cobras.
-      { name: 'clientId', label: t('field.clientId'), type: 'relation', relation: CLIENT_REL, hidden: (v) => v.direction === 'OUT' },
-      { name: 'contactId', label: t('entity.contact'), type: 'relation', relation: CONTACT_OF_CLIENT_REL, hidden: (v) => v.direction === 'OUT' },
+      // Sólo en ENTRADA: a quién se lo cobras y qué factura paga.
+      { name: 'clientId', label: t('field.clientId'), type: 'relation', relation: CLIENT_REL, hidden: movementIsOut },
+      { name: 'contactId', label: t('entity.contact'), type: 'relation', relation: CONTACT_OF_CLIENT_REL, hidden: movementIsOut },
+      { name: 'invoiceId', label: t('field.invoice'), type: 'relation', relation: INVOICE_OF_CLIENT_REL, hidden: movementIsOut },
       // Sólo en SALIDA: a quién le pagas (texto libre; un proveedor no tiene por qué estar en el CRM).
-      { name: 'payeeLabel', label: t('field.payeeLabel'), type: 'text', hidden: (v) => v.direction !== 'OUT' },
+      { name: 'payeeLabel', label: t('field.payeeLabel'), type: 'text', hidden: (v) => !movementIsOut(v) },
+      { name: 'projectId', label: t('entity.project'), type: 'relation', relation: PROJECT_REL },
       { name: 'dueDate', label: t('field.paymentDueDate'), type: 'date' },
+      { name: 'notes', label: t('field.notes'), type: 'textarea' },
+    ],
+  },
+  invoice: {
+    entity: 'invoice',
+    label: t('entity.invoice'),
+    listPath: '/marifer',
+    createPath: '/api/v1/invoices',
+    itemPath: (id) => `/api/v1/invoices/${id}`,
+    contextCreate: { client: { presetField: 'clientId' }, project: { presetField: 'projectId' } },
+    fields: [
+      { name: 'number', label: t('field.invoiceNumber'), type: 'text', required: true },
+      { name: 'issueDate', label: t('field.issueDate'), type: 'date', required: true },
+      { name: 'status', label: t('field.status'), type: 'select', options: INVOICE_STATUS, defaultValue: 'ISSUED', commitPath: (id) => `/api/v1/invoices/${id}/status` },
+      // Desde la ficha de una colaboración el cliente se hereda de ella: no hace falta pedirlo.
+      { name: 'clientId', label: t('entity.client'), type: 'relation', relation: CLIENT_REL, hidden: (v) => !!v.projectId && !v.clientId },
+      { name: 'projectId', label: t('entity.project'), type: 'relation', relation: PROJECT_OF_CLIENT_REL },
+      { name: 'contractId', label: t('entity.contract'), type: 'relation', relation: CONTRACT_OF_CLIENT_REL },
+      { name: 'taxableAmount', label: t('field.taxableAmount'), type: 'number', required: true },
+      { name: 'stampDuty', label: t('field.stampDuty'), type: 'number' },
+      { name: 'total', label: t('field.invoiceTotal'), type: 'number', readOnly: true },
+      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
+      { name: 'dueDate', label: t('field.invoiceDueDate'), type: 'date' },
+      { name: 'externalUrl', label: t('field.invoiceUrl'), type: 'text' },
+      { name: 'notes', label: t('field.notes'), type: 'textarea' },
+    ],
+  },
+  fiscal_obligation: {
+    entity: 'fiscal_obligation',
+    label: t('entity.fiscal_obligation'),
+    listPath: '/marifer',
+    // Crear desde aquí es siempre un vencimiento a mano; los de la plantilla salen de «Generar calendario».
+    createPath: '/api/v1/fiscal-obligations',
+    itemPath: (id) => `/api/v1/fiscal-obligations/${id}`,
+    fields: [
+      { name: 'kind', label: t('field.fiscalKind'), type: 'select', options: FISCAL_OBLIGATION_KIND, readOnly: true, hidden: (v) => !v.kind },
+      { name: 'label', label: t('field.fiscalLabel'), type: 'text', required: true, hidden: (v) => !!v.kind && v.kind !== 'CUSTOM' },
+      { name: 'dueDate', label: t('field.dueDate'), type: 'date', required: true },
+      { name: 'estimatedAmount', label: t('field.estimatedAmount'), type: 'number' },
+      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },

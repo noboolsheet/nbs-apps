@@ -8,7 +8,10 @@ import {
   listResourcesByProject,
   listProjectAssets,
   listAssets,
+  listInvoices,
+  getOrganization,
 } from '@ct/application';
+import { InvoiceTable } from '@/components/finance/tables';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -56,13 +59,26 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   // estado de la fase es la única fuente, y pueden solaparse dos (diseño y desarrollo a la vez) sin mentir.
   const activePhases = phases.filter((p) => p.status === 'ACTIVE');
   const db = getDb();
-  const [documents, decisions, projectResources, linkedAssets, assetCatalog] = await Promise.all([
+  const [documents, decisions, projectResources, linkedAssets, assetCatalog, projectInvoices, org] = await Promise.all([
     listDocuments(db, ctx.org, { projectId: project.id }),
     listDecisions(db, ctx.org, { projectId: project.id }),
     listResourcesByProject(db, ctx.org, project.id),
     listProjectAssets(db, ctx.org, project.id), // A-3 (ADR-007): reutilizables enlazados
     listAssets(db, ctx.org), // catálogo de la org, para el selector de enlace
+    listInvoices(db, ctx.org, { projectId: project.id }), // M49: lo facturado y cobrado de esta colaboración
+    getOrganization(db, ctx.org),
   ]);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  // Facturado / cobrado / pendiente por moneda (sin las anuladas). Junto a lo acordado, dice cuánto queda por facturar.
+  const money = new Map<string, { invoiced: number; paid: number; outstanding: number }>();
+  for (const inv of projectInvoices) {
+    if (inv.status === 'CANCELLED') continue;
+    const m = money.get(inv.currencyCode) ?? { invoiced: 0, paid: 0, outstanding: 0 };
+    m.invoiced += Number(inv.total);
+    m.paid += inv.paid;
+    m.outstanding += inv.outstanding;
+    money.set(inv.currencyCode, m);
+  }
   // Proyecto cerrado = congelado: estado no editable, y sus tareas de solo lectura (estado + fecha).
   const closed = project.status === 'CLOSED';
   const fmtDate = (d: string | null | undefined) => (d ? formatDate(d) : '—');
@@ -184,6 +200,23 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             <dd className="tabular-nums">{project.contractedHours != null ? Number(project.contractedHours) : '—'}</dd>
             <dt className="text-fg-muted">{t('projects.agreedAmount')}</dt>
             <dd className="tabular-nums">{project.agreedAmount != null ? formatMoney(project.agreedAmount, project.currencyCode) : '—'}</dd>
+            {money.size === 0 ? (
+              <>
+                <dt className="text-fg-muted">{t('projects.moneyInvoiced')}</dt>
+                <dd className="text-fg-subtle">{t('projects.moneyNone')}</dd>
+              </>
+            ) : (
+              [...money.entries()].map(([cur, m]) => (
+                <span key={cur} className="contents">
+                  <dt className="text-fg-muted">{t('projects.moneyInvoiced')}</dt>
+                  <dd className="tabular-nums">{formatMoney(m.invoiced, cur)}</dd>
+                  <dt className="text-fg-muted">{t('projects.moneyPaid')}</dt>
+                  <dd className="tabular-nums">{formatMoney(m.paid, cur)}</dd>
+                  <dt className="text-fg-muted">{t('projects.moneyOutstanding')}</dt>
+                  <dd className="tabular-nums">{formatMoney(m.outstanding, cur)}</dd>
+                </span>
+              ))
+            )}
           </dl>
         </Card>
       </section>
@@ -292,6 +325,17 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                     remove={{ entityType: 'task' }}
                   />
                 )}
+              </div>
+            ),
+          },
+          {
+            label: `${t('marifer.tabInvoices')} (${projectInvoices.length})`,
+            content: (
+              <div className="flex flex-col gap-3">
+                <div className="flex justify-end">
+                  <ContextNewButton entity="invoice" ctxKey="project" parentId={project.id} label={t('crm.newInvoice')} />
+                </div>
+                <InvoiceTable rows={projectInvoices} today={today} showClient={false} empty={{ title: t('projects.moneyNone') }} />
               </div>
             ),
           },

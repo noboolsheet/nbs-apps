@@ -98,7 +98,7 @@ const TARGETS: SearchTarget[] = [
   { type: 'review_item', label: 'Por revisar', table: reviewItems, orgCol: reviewItems.organizationId, idCol: reviewItems.id, vectorCol: reviewItems.searchVector, archivedCol: reviewItems.archivedAt, title: sql`${reviewItems.title}`, href: (id) => `/knowledge/review?rec=review_item:${id}` },
   { type: 'learning_item', label: 'Aprendizaje', table: learningItems, orgCol: learningItems.organizationId, idCol: learningItems.id, vectorCol: learningItems.searchVector, archivedCol: learningItems.archivedAt, title: sql`${learningItems.title}`, href: (id) => `/knowledge/learning/${id}` },
   { type: 'resource', label: 'Recursos', table: resources, orgCol: resources.organizationId, idCol: resources.id, vectorCol: resources.searchVector, archivedCol: resources.archivedAt, title: sql`${resources.name}`, href: (id) => `/resources/${id}` },
-  { type: 'payment', label: 'Pagos', table: payments, orgCol: payments.organizationId, idCol: payments.id, vectorCol: payments.searchVector, archivedCol: payments.archivedAt, title: sql`${payments.concept}`, href: (id) => `/payments?rec=payment:${id}` },
+  { type: 'payment', label: 'MariFer', table: payments, orgCol: payments.organizationId, idCol: payments.id, vectorCol: payments.searchVector, archivedCol: payments.archivedAt, title: sql`${payments.concept}`, href: (id) => `/marifer?tab=movimientos&rec=payment:${id}` },
 ];
 
 /** Tipos que cubre la búsqueda. Expuesto para que un test pueda atarlo al esquema (ver `search.test.ts`). */

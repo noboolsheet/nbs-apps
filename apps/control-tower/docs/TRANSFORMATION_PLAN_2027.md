@@ -7,9 +7,17 @@
 > | 0 · Base | ✅ 2026-12-27: 224 unit, 223 integration, build y e2e en verde antes de tocar nada; `pg_dump` en `backups/control-tower-20261227-antes-colaboraciones.sql.gz` |
 > | 1 · Colaboraciones | ✅ 2026-12-27: migración M47, lista única con cliente, servicio y próxima acción, ficha con el bloque de la colaboración, renombrado en la interfaz y `Service` hacia Notion. **Pendiente de la owner:** lanzar el sync de Notion (para archivar lo borrado allí), crear la propiedad `Service` (texto) en la base Colaboraciones y asignar cliente y servicio a cada colaboración activa desde el panel |
 > | 2 · Contratos y ficha de cliente | ✅ 2026-12-27: migración M48 (`contracts` + `projects.contract_id`), panel, pestaña «Contratos» y resumen «en vigor / colaboraciones activas» en la ficha del cliente, contrato enlazado en la ficha de la colaboración y journey J19 |
-> | 3 · MariFer | ⬜ |
+> | 3 · MariFer | ✅ 2026-12-27: migración M49 (`invoices`, `fiscal_obligations`, `payments` con categoría, factura y colaboración), sección `/marifer` con Resumen · Facturas · Movimientos · Calendario fiscal, reserva del 30 % sobre lo facturado (también en Inicio), facturación en las fichas de cliente y colaboración, `/payments` → `/marifer` y journey J20 |
 > | 4 · Inicio | ⬜ |
 > | 5 · Calendario | ⬜ |
+>
+> **Desviaciones respecto al plan (Fase 3):** cuatro pestañas, no cinco: el porcentaje de reserva se edita en el
+> propio Resumen y la plantilla del calendario no es editable como tal (se edita cada vencimiento generado, y se
+> añaden otros a mano). La factura **no** guarda `PARTIALLY_PAID`/`PAID`: su estado es `ISSUED`/`CANCELLED` y lo
+> cobrado se **deriva** de los cobros, para que no pueda quedarse viejo. Factura **sin `contact_id`**, igual que el
+> contrato. Inicio ya usa la regla nueva (facturado · por apartar · te deben · vencido · debes); su rediseño completo
+> sigue siendo la Fase 4. De paso se arregló **`mapDbError`**, que desde drizzle 0.44 no reconocía duplicados ni FKs
+> rotas (el error de Postgres llega envuelto en `.cause`) y los devolvía como 500.
 >
 > **Desviaciones respecto al plan (Fase 2):** el contrato es **solo de cliente**, sin `contact_id`, porque un
 > particular ya es cliente desde ADR-010. **No se autoarchiva** (no está en `TERMINAL_STATUS`): un contrato vencido

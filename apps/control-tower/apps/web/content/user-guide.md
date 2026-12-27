@@ -27,8 +27,9 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 
 ## Las secciones de la app
 
-- **Inicio** — lo que hay que mirar hoy, en este orden: **Dinero** (cuánto te deben, cuánto debes, **cuánto apartar**
-  —el 30% de lo que te deben, la misma reserva que ves en Pagos— y lo retrasado, por moneda) · tres cifras sin lista
+- **Inicio** — lo que hay que mirar hoy, en este orden: **Dinero** (lo **facturado** este año, lo que te queda **por
+  apartar** para impuestos —la misma cifra que en MariFer—, lo que **te deben** de tus facturas con lo vencido en rojo,
+  y lo que **debes**, por moneda) · tres cifras sin lista
   propia (tareas abiertas, oportunidades abiertas, capturas por procesar) · el **bloc de notas rápidas** ·
   **Requiere atención** (sólo lo que no aparece en ningún otro bloque) y, en dos columnas: a la izquierda «qué ha
   pasado» —proyectos activos con su progreso, **decisiones en revisión**, estado del sistema en una línea y la
@@ -50,8 +51,11 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   **Learning Path** (cursos/habilidades/temas/roadmaps que estás estudiando, con el link directo), Decisions, Assets
   (repos/plantillas), Documents (ficheros de Drive) e **Inbox** (captura rápida + canales de entrada por webhook).
 - **Portafolio** — elementos de portfolio (trabajo mostrable). Es una sección propia de la barra lateral.
-- **Pagos** — dinero pendiente de **cobrar** (te lo deben) o de **pagar** (lo debes tú), con vistas de pendientes y
-  completados.
+- **MariFer** — tu actividad como autónoma (sustituye a la antigua sección Pagos; `/payments` lleva aquí). Un año a
+  la vista, con cuatro pestañas: **Resumen** (facturado, la **reserva del 30 %** sobre lo facturado, lo ya pagado en
+  F24/INPS, lo que queda **por apartar**, lo cobrado y lo pendiente de cobro, más los próximos vencimientos y las
+  facturas por cobrar) · **Facturas** · **Movimientos** (cobros, gastos, F24, INPS, bollo) · **Calendario fiscal**.
+  El 30 % es una estimación prudente, no un cálculo fiscal; el porcentaje se cambia en el Resumen.
 - **Automation** — **Automatizaciones** (inventario de todo lo que la app hace sola, con activar/desactivar y "Ejecutar ahora"), Integraciones (conectar y sincronizar Twenty/Notion/GitHub/Drive/Google Calendar) y Health (estado de jobs y syncs).
 - **Ajustes** — tu perfil, organización, retención (tareas completadas, archivados y «Por revisar»), integraciones y esta guía.
 
@@ -110,7 +114,9 @@ Qué información maneja CT, quién es su dueño, de dónde viene y qué hacer p
 | **Documents** | Knowledge › Documents | **Google Drive** | file de Drive → pull (recursivo) | Sube el fichero a la carpeta de Drive configurada **o a cualquier subcarpeta**; se importa (las carpetas no, solo los ficheros). CT guarda referencia + enlace; "Abrir" siempre redirige a Drive. |
 | **Eventos de hoy** | Home › Today's Events | **Google Calendar** | eventos del día → pull (referencia read-only) | Créalos/edítalos **en Google Calendar**; el Home muestra los de **hoy** (hora o "Todo el día") con enlace al evento, **agregando todos los calendarios configurados**. La lista avanza sola cada día. |
 | **Recursos (resources)** | pestaña Recursos de Cliente/Proyecto | **Control Tower** | nativo → espejo a Notion (solo push) | Créalo **en CT** desde la pestaña Recursos: al crearlo ahí **hereda el proyecto (o el cliente)** y no hay que elegirlo a mano. Si es de un proyecto, el **cliente no se pide** en ningún momento: se copia del cliente del proyecto (y si el proyecto es personal, no hay cliente). El proyecto se ve en «Contexto», de solo lectura. SÓLO referencias; «credential location» es un puntero, nunca el secreto. |
-| **Pagos** | Pagos | **Control Tower** | nativo (no se sincroniza) | Créalos en CT con «＋ Nuevo». Marca si es **Entrada** (te lo deben: eliges cliente o contacto) o **Salida** (lo debes tú: escribes a quién en texto libre). Importe y moneda (**euros por defecto**), fecha prevista y estado **pendiente/pagado** —que puedes cambiar desde la propia lista—. Arriba se ven los totales pendientes por moneda —con la **reserva del 30 % para impuestos** junto a lo que te deben—, y hay vistas de **Pendientes**, **Completados**, **Retrasados** (los que ya pasaron de fecha, que además avisan en el Home) y **Todos**. |
+| **Facturas** | MariFer › Facturas · ficha del cliente › **Facturación** · ficha de la colaboración › **Facturas** | **Control Tower** (referencia manual; la factura de verdad está en tu programa de facturación) | nativo → no se sincroniza | Regístrala con «Nuevo»: **número** (no se puede repetir en el mismo año), fecha de emisión, cliente, colaboración y contrato si los tiene, **base imponible**, **bollo** (los 2 € que repercutes) y el enlace a la factura. El **total** (base + bollo) lo calcula CT. Creada desde la ficha de una colaboración, coge su cliente. **Lo cobrado no se escribe**: sale de los cobros que le enlaces, así que la factura pasa sola a *Cobrada en parte* o *Pagado*. Una factura con cobros no se anula ni cambia de cliente (desenlaza antes los cobros). Su **base imponible** es lo que cuenta para la reserva del 30 %, y una anulada no cuenta. |
+| **Movimientos** (antes «Pagos») | MariFer › Movimientos | **Control Tower** | nativo (no se sincroniza) | Cada movimiento tiene **categoría**, y la categoría decide si entra o sale: *Ingreso* entra; *Gasto*, *Impuesto (F24)*, *INPS* y *Bollo* salen; con *Otro* eliges tú. Un **cobro** se enlaza a su **factura** (solo ofrece las de su cliente, y si no pusiste cliente, coge el de la factura). Lo cobrado nunca puede pasar del total de la factura. Importe y moneda (**euros por defecto**), fecha prevista y estado **pendiente/pagado**, que cambias desde la propia lista. Los F24 e INPS **pagados** en el año se restan de la reserva. |
+| **Calendario fiscal** | MariFer › Calendario fiscal | **Control Tower** | nativo (no se sincroniza) | «Generar calendario» crea los vencimientos habituales del forfettario para el año que estás viendo: impuesto e INPS (saldo y 1.er anticipo, 2.º anticipo), bollo de cada trimestre y la declaración. Las fechas pasan al siguiente día hábil si caen en fin de semana o en un festivo nacional. Generarlo dos veces no duplica nada ni pisa lo que hayas cambiado. Pon el **importe** cuando te lo pase tu commercialista. Al marcar un vencimiento **pagado**, CT crea su movimiento (F24, INPS o bollo), que es el que descuenta de la reserva. Si vuelves a dejarlo pendiente, el movimiento vuelve a pendiente: no se borra. Puedes añadir vencimientos propios con «Nuevo». Son **recordatorios**: las prórrogas y los importes los confirma tu commercialista. |
 | **Portfolio items** | **Portafolio** (barra lateral) | **Control Tower** | nativo | Créalos en CT. Desde 2026-09-01 el Portafolio es una sección propia de la barra lateral (antes colgaba de Conocimiento). |
 | **Inbox (capturas)** | Knowledge › Inbox | **Control Tower** | captura manual o **canal webhook** con token → entrada a CT | Captura manual, o envía a un canal (p. ej. desde n8n). Luego se promueve a conocimiento. |
 | **Canales de Inbox** | Knowledge › Inbox | **Control Tower** | nativo (token hasheado) | Crea un canal para recibir capturas externas; el token se muestra una sola vez. |

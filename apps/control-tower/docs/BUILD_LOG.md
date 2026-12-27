@@ -5,6 +5,98 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — Plan de transformación 2027 · Fase 3: MariFer sustituye a Pagos ✅
+
+La owner es autónoma en Italia, en régimen forfettario, y quiere controlar su situación desde CT: **lo facturado,
+el 30 % de eso que tiene que guardar para impuestos**, lo cobrado y el calendario fiscal. Las facturas se emiten en un
+programa externo y aquí se registran a mano, hasta que exista la app de facturación propia (ADR-011).
+
+- **M49** (`0033_m49_finance`):
+  - **`invoices`**: número único por (organización, año), cliente obligatorio, colaboración y contrato opcionales
+    (`SET NULL`), base imponible, bollo, total, vencimiento del cobro, enlace y `ISSUED`/`CANCELLED`.
+  - **`fiscal_obligations`**: año, tipo, nombre, fecha, importe, estado y `payment_id`. Índice único parcial
+    (org, año, tipo) salvo `CUSTOM`.
+  - **`payments`** gana `category` (las filas previas se clasificaron por su dirección), `invoice_id` y `project_id`.
+- **Dominio** (puro, con test):
+  - `tax-reserve.ts`: `taxReserveSummary`. La reserva es el % de lo facturado; lo que queda por apartar es la
+    reserva menos los F24 e INPS pagados, nunca negativo.
+  - `fiscal/forfettario.ts`:
+    - `forfettarioCalendar(año)` devuelve 9 vencimientos.
+    - `nextBusinessDay` pasa al siguiente día hábil si la fecha cae en fin de semana o en un festivo nacional fijo.
+      El 31/10/2027 cae en domingo y el 1/11 es Ognissanti, así que la fecha pasa al 2/11.
+    - `invoicePaymentState` aplica un céntimo de tolerancia.
+    - `categoryDirection`.
+- **Aplicación** (`finance/`):
+  - facturas: crear, editar y anular (con las reglas de abajo);
+  - `listInvoices`, con lo cobrado **derivado** de los cobros pagados;
+  - `generateFiscalCalendar`, idempotente y sin pisar lo editado;
+  - vencimientos a mano;
+  - `updateFiscalObligationStatus`: al pagar crea su movimiento TAX/INPS/STAMP_DUTY, al deshacer lo devuelve a
+    pendiente y en la declaración no crea movimiento;
+  - `financeSummary(año, hoy)`, por moneda;
+  - `settings.taxReservePct`.
+
+  Los **movimientos** pasan a decidir la dirección por la categoría, heredan el cliente de la factura y no pueden
+  superar su total. Van con los valores resultantes, también al editar el importe.
+- **Reglas**:
+  - un cobro no paga facturas anuladas ni de otro cliente;
+  - una factura con cobros no se anula ni cambia de cliente;
+  - una factura solo se enlaza a una colaboración o contrato de su cliente;
+  - creada desde una colaboración, la factura hereda su cliente.
+- **UI**:
+  - **`/marifer`**:
+    - Resumen: seis cifras por moneda, el porcentaje editable, los próximos vencimientos y las facturas por cobrar.
+    - Facturas.
+    - Movimientos, con faceta por categoría.
+    - Calendario fiscal, con «Generar calendario» y el estado editable; el concepto del movimiento lo traduce la
+      vista (F-40).
+  - `?tab=` y `?year=`.
+  - El menú dice «MariFer», y `/payments` redirige a `/marifer?tab=movimientos`, conservando `?rec=`.
+  - Pestaña **Facturación** en la ficha del cliente y **Facturas** en la de la colaboración, con creación contextual.
+    En «Horas e importe», lo facturado, cobrado y pendiente.
+  - Panel lateral para `invoice` y `fiscal_obligation`. El panel del movimiento gana categoría, factura (acotada al
+    cliente) y colaboración.
+  - **Inicio**: el bloque de dinero usa `financeSummary`. Muestra lo facturado del año, lo que queda por apartar,
+    lo que te deben con lo vencido aparte y lo que debes. Se retira el «30 % de lo pendiente».
+  - El buscador lleva los movimientos a MariFer.
+- **Archivado**: `invoice` y `fiscal_obligation` entran en `ARCHIVABLE`, `PURGE_ORDER` (facturas **después** de
+  los pagos) y `NOTE_TARGETS`. Purgar una factura **desengancha** sus cobros en `deleteDependents`, no los borra.
+  No se autoarchivan: son registro fiscal.
+- **Bug que ya existía, arreglado**: `mapDbError` miraba `error.code`. Desde drizzle 0.44 el error de Postgres llega
+  envuelto en un `DrizzleQueryError` con el original en `.cause`. Ningún `DUPLICATE` ni `FK_VIOLATION` se reconocía:
+  salían como «Error de base de datos» (500). Ahora se miran los dos. Lo cubre el test de numeración de facturas, y en
+  el e2e un número repetido da 409.
+
+**Desviaciones del plan:**
+- Cuatro pestañas, no cinco: el porcentaje se edita en el Resumen.
+- La factura no guarda «cobrada»: se deriva.
+- Sin `contact_id`.
+- El rediseño completo de Inicio sigue siendo la Fase 4.
+
+**Tests**:
+- Unitarios: +11, entre calendario, festivos, estado de cobro, dirección y resumen de la reserva.
+- Integración: `tests/integration/finance.test.ts` (11).
+  - Facturas y cobros:
+    - 1.000 € con un cobro de 400 € queda parcial, y con otro de 600 € pasa a cobrada;
+    - lo cobrado no puede pasar del total;
+    - un cobro no paga facturas de otro cliente ni anuladas;
+    - la numeración es única por año y el total se recalcula;
+    - la factura hereda el cliente de su colaboración.
+  - Categorías: un F24 siempre sale.
+  - Reserva:
+    - con 3.000 € facturados es 900 €, y con un F24 de 200 € pagado quedan 700 € por apartar;
+    - una factura anulada o de otro año no cuenta;
+    - el porcentaje sale de Ajustes.
+  - Calendario:
+    - generarlo dos veces no duplica ni pisa lo editado;
+    - pagar un vencimiento crea su movimiento, y volver a pendiente no lo borra.
+  - Purga: borrar una factura deja vivos sus cobros.
+- **e2e J20**: el mismo recorrido por HTTP, más la redirección de `/payments` y la pestaña Facturación. En el script,
+  los cuerpos JSON con comas van en una variable: dentro de `check "$(…)"` bash los troceaba.
+
+Verificado: `pnpm -r typecheck` · `pnpm lint` · `pnpm test` (**235**) · `pnpm test:integration` (**246**) ·
+`pnpm build` · `bash scripts/e2e-journeys.sh` (todos OK). M49 aplicada a la base local.
+
 ## 2026-12-27 — Plan de transformación 2027 · Fase 2: contratos desde la ficha del cliente ✅
 
 La owner quiere gestionar los contratos de Management Academy, Tempsa y los demás **desde la ficha de cada

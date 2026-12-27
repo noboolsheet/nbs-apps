@@ -16,6 +16,7 @@ import {
 } from '@ct/db/schema';
 import { ACTIVE_TASK_STATUSES, CLOSED_PROJECT_STATUSES } from '@ct/domain';
 import { orgEq, type OrgContext } from '../auth/index';
+import { financeSummary } from '../finance/index';
 import { listProjects } from '../projects/index';
 import { listRecentAudit } from '../audit/index';
 import { listQuickNotes } from '../quick-notes/index';
@@ -328,6 +329,10 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       count: Number(r.n),
     }));
 
+  // MariFer (M49): facturado del año, lo que queda por apartar y lo pendiente de cobro. Es la MISMA función que la
+  // sección, para que Inicio y MariFer no puedan enseñar dos «30 %» distintos.
+  const finance = await financeSummary(db, ctx, Number(today.slice(0, 4)), today);
+
   return {
     /**
      * Las tres cifras de arriba. Son las únicas que **no** tienen su lista en esta página: la carga de trabajo, el
@@ -342,6 +347,7 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     today,
     quickNotes,
     money: { pending: money(paymentsPending), overdue: money(paymentsOverdue) },
+    finance,
     attention,
     activeProjects,
     todaysWork: withProject(todaysWork),

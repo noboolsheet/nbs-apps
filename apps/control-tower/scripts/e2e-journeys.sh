@@ -51,7 +51,7 @@ cleanup() {
     psql_t "delete from service_capabilities where service_id in (select id from services where organization_id='$ORGID');" >/dev/null
     psql_t "update projects set current_phase_id = null where organization_id='$ORGID';" >/dev/null
     for t in quick_notes notes learning_items resources inbox_channels audit_logs change_events \
-             outbox_events portfolio_items review_items payments tasks deliverables decisions documents \
+             outbox_events portfolio_items review_items fiscal_obligations payments invoices tasks deliverables decisions documents \
              knowledge_items knowledge_inbox external_identities integrations jobs automation_runs \
              automations sync_runs calendar_events log_archives projects contracts contacts opportunities clients \
              assets services capabilities goals strategic_areas; do
@@ -304,6 +304,25 @@ check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Contratos \([0-9]+\
 # Al menos dos: resumen («en vigor») y pestaña. El HTML lleva además la carga RSC, así que el número exacto no sirve.
 check "$([ "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -o 'Marco J' | wc -l)" -ge 2 ] && echo si)" "si" "el contrato sale en el resumen y en su pestaña"
 check "$(curl -s -b $JAR "$B/projects/$CPID" | grep -c 'Aprender IA')" "1" "la ficha de la colaboración enseña sus objetivos"
+
+echo "J20: MariFer — facturas, cobros, reserva y calendario fiscal (M49, ADR-011)"
+INV=$(curl -s -b $JAR -X POST "$B/api/v1/invoices" -H 'Content-Type: application/json' -d "{\"number\":\"J-1\",\"issueDate\":\"2027-03-01\",\"clientId\":\"$CLIID\",\"taxableAmount\":1000,\"stampDuty\":2,\"dueDate\":\"2027-03-31\"}"); INVID=$(echo "$INV" | uuid)
+check "$(echo "$INV" | grep -c '"total":"1002.00"')" "1" "factura con bollo: total = base + bollo"
+# El cuerpo va en una variable: un JSON con comas DENTRO de `check "$(…)"` lo trocea la expansión de llaves de bash.
+BODY="{\"concept\":\"Cobro J\",\"direction\":\"IN\",\"amount\":400,\"invoiceId\":\"$INVID\",\"status\":\"PAID\"}"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/payments" -H 'Content-Type: application/json' -d "$BODY")" "201" "cobro parcial enlazado a la factura"
+check "$(curl -s -b $JAR "$B/api/v1/invoices?clientId=$CLIID" | grep -c '"paymentState":"PARTIALLY_PAID"')" "1" "la factura queda cobrada en parte"
+BODY="{\"concept\":\"Cobro J2\",\"direction\":\"IN\",\"amount\":700,\"invoiceId\":\"$INVID\"}"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/payments" -H 'Content-Type: application/json' -d "$BODY")" "400" "lo cobrado no puede superar el total"
+BODY="{\"number\":\"J-1\",\"issueDate\":\"2027-05-01\",\"clientId\":\"$CLIID\",\"taxableAmount\":1}"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/invoices" -H 'Content-Type: application/json' -d "$BODY")" "409" "número de factura repetido en el año → 409"
+check "$(curl -s -b $JAR -X POST "$B/api/v1/fiscal-obligations/generate" -H 'Content-Type: application/json' -d '{"year":2027}' | grep -c '"created":9')" "1" "calendario fiscal 2027 generado"
+check "$(curl -s -b $JAR -X POST "$B/api/v1/fiscal-obligations/generate" -H 'Content-Type: application/json' -d '{"year":2027}' | grep -c '"created":0')" "1" "generarlo otra vez no duplica"
+MF=$(curl -s -b $JAR "$B/marifer?year=2027")
+check "$(echo "$MF" | grep -c 'Reserva para impuestos (30%)')" "1" "MariFer enseña la reserva del 30 %"
+check "$([ "$(echo "$MF" | grep -o 'J-1' | wc -l)" -ge 1 ] && echo si)" "si" "MariFer lista la factura pendiente de cobro"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code} %{redirect_url}' "$B/payments" | grep -c 'marifer?tab=movimientos')" "1" "/payments redirige a MariFer"
+check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Facturación \([0-9]+\)' | head -1)" "Facturación (1)" "la ficha del cliente cuenta sus facturas"
 
 echo "Hardening:"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/clients" -H 'Origin: http://evil.example' -H 'Content-Type: application/json' -d '{"name":"x"}')" "403" "CSRF: Origin ajeno rechazado (403)"

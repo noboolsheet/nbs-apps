@@ -20,11 +20,14 @@ export function StatusSelect({
   field = 'status',
   current,
   options,
+  extra,
 }: {
   endpoint: string;
   field?: string;
   current: string;
   options: readonly string[];
+  /** Datos que viajan junto al estado (p. ej. el concepto ya traducido del movimiento que crea un vencimiento). */
+  extra?: Record<string, unknown>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -39,7 +42,7 @@ export function StatusSelect({
     if (value === current) return;
     setBusy(true);
     setError(null);
-    const res = await patchJson(endpoint, { [field]: value });
+    const res = await patchJson(endpoint, { ...extra, [field]: value });
     setBusy(false);
     if (res.error) setError(res.error.message);
     else router.refresh();

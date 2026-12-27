@@ -14,3 +14,4 @@ export * from './infrastructure';
 export * from './calendar';
 export * from './notes';
 export * from './quick-notes';
+export * from './finance';

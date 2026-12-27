@@ -43,9 +43,23 @@ global. La owner lo revisó y **lo descartó** para el día a día.
      sus colaboraciones siguen vivas y solo pierden el enlace (`ON DELETE SET NULL`).
 6. **MariFer es una sección propia** —la actividad de la owner como autónoma— y **sustituye a Pagos**: facturas
    (referencias manuales al software de facturación externo), movimientos, reserva para impuestos y calendario
-   fiscal italiano. *(Fase 3 del plan.)*
+   fiscal italiano. *(Fase 3, M49, hecha el 2026-12-27.)* Decidido al implementarlo:
+   - **Una factura es una referencia**, no el documento fiscal: número (único por año), fecha, cliente, colaboración y
+     contrato opcionales, base imponible, bollo, total (= base + bollo, lo calcula el comando) y enlace al programa
+     externo. Su estado sólo dice si vale o se anuló; **lo cobrado se deriva** de los cobros enlazados
+     (`payments.invoice_id`), así nunca se queda viejo. Un cobro no supera el total ni paga facturas de otro cliente.
+   - **La categoría del movimiento decide su dirección** (`INCOME` entra; `EXPENSE`, `TAX`, `INPS`, `STAMP_DUTY` salen;
+     `OTHER` deja elegir). Lo que había antes se clasificó por su dirección.
+   - **El calendario fiscal es una plantilla de recordatorios** (`domain/fiscal/forfettario.ts`): saldo y anticipos
+     del impuesto y de la INPS, bollo por trimestre y declaración, movidos al siguiente día hábil (fines de semana y
+     festivos nacionales fijos). Generarlo es idempotente y no pisa lo editado. **No calcula importes**: los pone la
+     owner con el aviso de la commercialista. Marcar un vencimiento pagado crea su movimiento, que es lo que descuenta
+     de la reserva.
+   - `/payments` redirige a `/marifer`. Facturas y vencimientos **no se autoarchivan**: son registro fiscal.
 7. **Impuestos: un 30 % redondo sobre lo facturado**, no la fórmula exacta del forfettario (coeficiente, impuesto
-   sustitutivo, INPS). La regla vive en `domain/tax-reserve.ts` y es la misma en Inicio y en MariFer.
+   sustitutivo, INPS). La regla vive en `domain/tax-reserve.ts` (`taxReserveSummary`) y es la misma en Inicio y en
+   MariFer: **reserva = facturado del año × %**, y **por apartar = reserva − F24 e INPS ya pagados en el año**. El
+   porcentaje se cambia en MariFer › Resumen (`settings.taxReservePct`, 30 por defecto).
 
 ## Consecuencias
 

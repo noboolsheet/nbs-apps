@@ -18,7 +18,7 @@ const NAV: { label: string; href: string; enabled: boolean }[] = [
   { label: t('nav.projects'), href: '/projects', enabled: true },
   { label: t('nav.knowledge'), href: '/knowledge', enabled: true },
   { label: t('nav.portfolio'), href: '/portfolio', enabled: true },
-  { label: t('nav.payments'), href: '/payments', enabled: true },
+  { label: t('nav.payments'), href: '/marifer', enabled: true },
   { label: t('nav.automation'), href: '/automation', enabled: true },
   { label: t('nav.settings'), href: '/settings', enabled: true },
 ];

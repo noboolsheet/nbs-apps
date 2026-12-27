@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PAYMENT_DIRECTION, PAYMENT_STATUS } from '@ct/domain';
+import { PAYMENT_DIRECTION, PAYMENT_STATUS, PAYMENT_CATEGORY } from '@ct/domain';
 
 /**
  * Esquemas de la sección **Pagos**. Un pago es dinero pendiente de entrar (IN, te lo deben) o de salir (OUT, lo debes).
@@ -21,6 +21,10 @@ export const createPaymentSchema = z.object({
   payeeLabel: z.string().trim().max(200).optional(),
   dueDate: z.coerce.date().optional(),
   notes: z.string().trim().max(5000).optional(),
+  // M49 (MariFer). Sin categoría, el comando la deduce de la dirección (IN → ingreso, OUT → gasto).
+  category: z.enum(PAYMENT_CATEGORY).optional(),
+  invoiceId: z.string().uuid().optional(),
+  projectId: z.string().uuid().optional(),
 });
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 
@@ -35,6 +39,9 @@ export const updatePaymentSchema = z.object({
   payeeLabel: z.string().trim().max(200).nullish(),
   dueDate: z.coerce.date().nullish(),
   notes: z.string().trim().max(5000).nullish(),
+  category: z.enum(PAYMENT_CATEGORY).optional(),
+  invoiceId: z.string().uuid().nullish(),
+  projectId: z.string().uuid().nullish(),
 });
 export type UpdatePaymentInput = z.infer<typeof updatePaymentSchema>;
 

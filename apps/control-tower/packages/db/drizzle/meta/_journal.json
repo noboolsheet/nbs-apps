@@ -232,6 +232,13 @@
       "when": 1791100000000,
       "tag": "0032_m48_contracts",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1791200000000,
+      "tag": "0033_m49_finance",
+      "breakpoints": true
     }
   ]
 }
