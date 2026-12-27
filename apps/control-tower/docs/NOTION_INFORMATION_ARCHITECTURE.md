@@ -206,7 +206,7 @@ CT entity: `projects`. **CT dueño de la ficha**; la página de proyecto en Noti
 > **`Service` como RELACIÓN a la base Services** (el servicio = el tipo de la colaboración). En la base ya existía
 > como relación, y mandarla como texto daba 400 «Service is expected to be relation» (corregido el 2026-12-27). Hoy
 > `pushRow` resuelve la página del servicio por `external_identities` (los servicios ya se espejan): sin servicio en
-> CT la deja vacía, y con un servicio que aún no tiene página no la toca. Además, **una propiedad cuyo tipo en Notion
+> CT, o con uno que aún no tiene página, **no la toca** (no borra lo puesto a mano en Notion). Además, **una propiedad cuyo tipo en Notion
 > no es el que CT escribe se omite** y queda como aviso del sync (`mismatchedProps`), en vez de tumbar cada fila.
 > Los campos nuevos de M47 (objetivos, punto actual, próxima acción, horas, importe) son **solo de CT** y no viajan.
 > La tabla de abajo es el diseño original (relaciones) y no coincide con lo implementado en `Client`/`Service`.

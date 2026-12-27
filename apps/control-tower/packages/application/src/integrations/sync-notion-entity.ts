@@ -202,13 +202,11 @@ async function pushRow<Row>(
   for (const f of spec.fields) {
     if (knownProps[f.prop] !== NOTION_TYPE[f.kind]) continue;
     if (f.kind === 'relation') {
+      // Sin valor en CT, o con un relacionado que aún no tiene página en Notion: NO se toca la relación. Vaciarla
+      // borraría la que la owner hubiera puesto a mano en Notion mientras CT no la tiene (era el caso de las
+      // colaboraciones sin servicio, 2026-12-27). En cuanto CT tenga el servicio, se escribe.
       const internalId = f.value(row);
-      if (internalId == null) {
-        props[f.prop] = writeRelation([]);
-        continue;
-      }
-      // El relacionado aún sin página en Notion (no se ha sincronizado): no se toca la relación, para no borrar la
-      // que hubiera; el siguiente sync la pondrá.
+      if (internalId == null) continue;
       const rel = f.relationTo ? await getExternalIdentityFor(db, ctx, P, f.relationTo, String(internalId)) : null;
       if (rel && rel.missingSince === null) props[f.prop] = writeRelation([rel.externalId]);
       continue;

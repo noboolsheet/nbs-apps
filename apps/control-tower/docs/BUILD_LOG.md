@@ -13,8 +13,9 @@ Fase 1 la mandaba como texto. El guardia de `pushRow` solo comprobaba que la pro
 
 - **Nuevo `kind: 'relation'`** en `sync-notion-entity.ts`, con `relationTo` y `writeRelation` en
   `@ct/integrations`. El valor es el **id interno** del relacionado, y `pushRow` lo traduce a su página de Notion
-  por `external_identities`. Sin servicio deja la relación vacía. Con un servicio que aún no tiene página no la
-  toca, para no borrarla, y el siguiente sync la pone.
+  por `external_identities`. Si la colaboración no tiene servicio en CT, o su servicio aún no tiene página, la
+  relación **no se toca**: vaciarla borraría lo que la owner hubiera puesto a mano en Notion. Las 4 activas no tenían
+  servicio en CT. En cuanto lo tengan, se escribe.
 - `projectSpec`: `Service` pasa a `relation` → `service`.
 - **Guardia de tipo**: una propiedad solo se escribe si su tipo en Notion es el que CT escribe (`NOTION_TYPE`). Si
   no, se omite, y `mismatchedProps` deja **un** aviso por sync en `skipped` (el run sale «con advertencias»). Así no
