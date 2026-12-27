@@ -1,9 +1,9 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { getHomeDashboard, type FinanceSummary, type AgendaItem, type ProjectWithDerived } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { MetricCard } from '@/components/ui/metric-card';
-import { QuickNotes } from '@/components/home/quick-notes';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { HealthBadge } from '@/components/ui/health-badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -16,6 +16,25 @@ import { t, tPlural, type MessageKey } from '@/lib/i18n';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
+
+/** Título de BLOQUE (3.er nivel): negrita a tamaño de texto, sin mayúsculas. Debajo de una `Section`. */
+const BLOCK_TITLE = 'text-sm font-semibold text-fg';
+
+/**
+ * SECCIÓN de Inicio (2.º nivel): título grande con una línea debajo que la separa de lo anterior, y una acción
+ * opcional a la derecha («Ver todas»). Agrupa bloques; los bloques llevan `BLOCK_TITLE`.
+ */
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-5">
+      <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
+        <h2 className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export default async function HomePage() {
   const ctx = await getCurrentContext();
@@ -30,41 +49,44 @@ export default async function HomePage() {
   const d = await getHomeDashboard(getDb(), ctx.org);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t('nav.home')}</h1>
       </div>
 
-      {/* DINERO — lo primero, porque es lo que no estaba en ninguna parte: cuánto te deben y cuánto debes. */}
-      <MoneyStrip finance={d.finance} pending={d.money.pending} />
+      {/* JERARQUÍA (owner 2026-12-27: «no queda claro cuáles son las diferentes secciones»). Tres niveles y sólo tres:
+          título de página (h1) → SECCIÓN (h2 grande, con línea debajo: `Section`) → bloque (h3 en negrita, sin
+          mayúsculas: `BLOCK_TITLE`) → contenido en texto normal. Antes todos los títulos eran el mismo rótulo gris
+          en mayúsculas y la página se leía como una lista plana de trece cosas. */}
 
-      {/* Las tres cifras que NO tienen su lista en esta página (carga, embudo y bandeja). Se fueron «Clientes» y
-          «Decisiones» —no pedían ninguna acción— y «Proyectos activos», que repetía la lista de abajo. */}
-      <section className="grid grid-cols-3 gap-3">
-        <MetricCard label={t('home.metricOpenTasks')} value={d.snapshot.tasksOpen} href="/tasks" />
-        <MetricCard label={t('home.metricOpenOpportunities')} value={d.snapshot.opportunitiesOpen} href="/crm/opportunities" />
-        <MetricCard label={t('home.metricInboxPending')} value={d.snapshot.inboxPending} href="/knowledge/inbox" />
-      </section>
+      {/* RESUMEN — el dinero primero, porque es lo que no estaba en ninguna parte: cuánto te deben y cuánto debes; y
+          las tres cifras que NO tienen su lista en esta página (carga, embudo y bandeja). */}
+      <Section title={t('home.sectionSummary')}>
+        <MoneyStrip finance={d.finance} pending={d.money.pending} />
+        <div className="grid grid-cols-3 gap-3">
+          <MetricCard label={t('home.metricOpenTasks')} value={d.snapshot.tasksOpen} href="/tasks" />
+          <MetricCard label={t('home.metricOpenOpportunities')} value={d.snapshot.opportunitiesOpen} href="/crm/opportunities" />
+          <MetricCard label={t('home.metricInboxPending')} value={d.snapshot.inboxPending} href="/knowledge/inbox" />
+        </div>
+      </Section>
 
       {/* COLABORACIONES ACTIVAS (Fase 4, ADR-011): una fila por encargo con lo que hace falta para saber cómo va sin
           entrar en su ficha — cliente, servicio, en qué punto está y cuál es la próxima acción. A todo el ancho porque
           es la «vista general» que pidió la owner, y ya no se repite en la columna de abajo. */}
       <Collaborations rows={d.activeProjects} today={d.today} />
 
-      {/* Bloc de notas rápidas: el único bloque de Inicio que ESCRIBE. Va arriba porque se usa en el momento en que
-          se te ocurre algo, no cuando bajas a leer la actividad reciente. */}
-      <QuickNotes notes={d.quickNotes} />
+      {/* El bloc de notas rápidas se fue a la barra lateral (owner 2026-12-27): así está a mano en cualquier página. */}
 
       {/* DOS columnas continuas (no una rejilla por fila): así cada columna fluye con el alto de su contenido y no
           quedan huecos cuando una lista es más larga que la de al lado.
           Izquierda: atención → decisiones → estado del sistema → actividad reciente.
           Derecha (lo que hay que hacer): vencidas → hoy → próximos 30 días → eventos del día. */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
         {/* Columna izquierda */}
-        <div className="flex flex-col gap-6">
+        <Section title={t('home.sectionFollowUp')}>
           {/* Attention Required */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.attention')}</h2>
+            <h3 className={BLOCK_TITLE}>{t('home.attention')}</h3>
             {d.attention.length === 0 ? (
               <p className="text-sm text-fg-muted">{t('home.attentionEmpty')}</p>
             ) : (
@@ -93,7 +115,7 @@ export default async function HomePage() {
 
           {/* Decisiones EN REVISIÓN (antes eran «las últimas», que era lectura y no pedía nada). */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.decisionsInReview')}</h2>
+            <h3 className={BLOCK_TITLE}>{t('home.decisionsInReview')}</h3>
             {d.decisionsInReview.length === 0 ? (
               <EmptyState title={t('home.decisionsInReviewEmpty')} hint={t('home.decisionsInReviewHint')} />
             ) : (
@@ -115,7 +137,7 @@ export default async function HomePage() {
           {/* Estado del sistema en UNA línea: es una señal de salud, no un panel. Deja de ocupar cuatro cajas y sigue
               llevando a donde se mira/arregla cada cosa. Si algo va mal, el punto se pone en rojo y el texto lo dice. */}
           <section className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.systemHealth')}</h2>
+            <h3 className={BLOCK_TITLE}>{t('home.systemHealth')}</h3>
             <Link
               href="/automation/health"
               className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm hover:bg-surface-muted ${
@@ -139,7 +161,7 @@ export default async function HomePage() {
           {/* Actividad reciente, debajo del estado del sistema (owner 2026-09-27): las dos son «qué ha pasado», no «qué
               tengo que hacer», así que van juntas al final de esta columna y la derecha se queda sólo con el trabajo. */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.recentActivity')}</h2>
+            <h3 className={BLOCK_TITLE}>{t('home.recentActivity')}</h3>
             {d.recentActivity.length === 0 ? (
               <EmptyState title={t('home.recentActivityEmpty')} />
             ) : (
@@ -161,13 +183,13 @@ export default async function HomePage() {
               </ul>
             )}
           </section>
-        </div>
+        </Section>
 
         {/* Columna derecha */}
-        <div className="flex flex-col gap-6">
+        <Section title={t('home.sectionToDo')}>
           {/* Overdue */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-danger">{t('home.overdue')}</h2>
+            <h3 className={`${BLOCK_TITLE} text-danger`}>{t('home.overdue')}</h3>
             {d.overdue.length === 0 ? (
               <EmptyState title={t('home.overdueEmpty')} />
             ) : (
@@ -191,7 +213,7 @@ export default async function HomePage() {
 
           {/* Today's Work */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.todaysWork')}</h2>
+            <h3 className={BLOCK_TITLE}>{t('home.todaysWork')}</h3>
             {d.todaysWork.length === 0 ? (
               <EmptyState title={t('home.todaysWorkEmpty')} />
             ) : (
@@ -213,7 +235,7 @@ export default async function HomePage() {
               fines de contrato y cobros de facturas —, ordenada por día. Antes eran 7 días y sólo tareas, así que un
               F24 o un contrato que vence no aparecían hasta que ya era tarde. Al final, cuántas tareas no tienen fecha. */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.upcoming', { n: d.horizonDays })}</h2>
+            <h3 className={BLOCK_TITLE}>{t('home.upcoming', { n: d.horizonDays })}</h3>
             {d.agenda.length === 0 ? (
               <EmptyState title={t('home.upcomingEmpty', { n: d.horizonDays })} />
             ) : (
@@ -232,7 +254,7 @@ export default async function HomePage() {
 
           {/* Today's Events (Google Calendar) */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.todaysEvents')}</h2>
+            <h3 className={BLOCK_TITLE}>{t('home.todaysEvents')}</h3>
             {d.todaysEvents.length === 0 ? (
               <EmptyState title={t('home.todaysEventsEmpty')} />
             ) : (
@@ -258,7 +280,7 @@ export default async function HomePage() {
             )}
           </section>
 
-        </div>
+        </Section>
       </div>
     </div>
   );
@@ -349,7 +371,7 @@ function MoneyStrip({ finance, pending }: { finance: FinanceSummary; pending: Mo
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.moneyTitle')}</h2>
+      <h3 className={BLOCK_TITLE}>{t('home.moneyTitle')}</h3>
       {currencies.length === 0 ? (
         <Link href="/marifer" className="rounded-lg border border-line px-3 py-2 text-sm text-fg-muted hover:bg-surface-muted">
           {t('home.moneyEmpty')}
@@ -427,13 +449,14 @@ function attentionLabel(kind: string, params?: Record<string, string | number>):
  */
 function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: string }) {
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.activeProjects')}</h2>
-        <Link className="text-xs text-link underline-offset-2 hover:underline" href="/projects">
+    <Section
+      title={t('home.activeProjects')}
+      action={
+        <Link className="text-sm text-link underline-offset-2 hover:underline" href="/projects">
           {t('home.collabAll')}
         </Link>
-      </div>
+      }
+    >
       {rows.length === 0 ? (
         <EmptyState title={t('home.activeProjectsEmpty')} hint={t('home.activeProjectsEmptyHint')} />
       ) : (
@@ -478,7 +501,7 @@ function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: st
           })}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }
 

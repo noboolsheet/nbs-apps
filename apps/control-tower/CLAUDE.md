@@ -49,14 +49,21 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
 - **Inicio (F-39, 2026-09-27):** es una **proyección** y sigue una regla — un dato está ahí si pide una acción o es
   señal de salud, y **si tiene lista en la página no tiene además contador ni alerta** (antes la misma cosa salía tres
   veces). Orden (**Fase 4, 2026-12-27**): dinero (MariFer) · tres cifras sin lista · **colaboraciones vivas** a todo
-  el ancho (cliente · servicio, punto actual, próxima acción) · bloc de notas · atención (sólo lo que no sale en otro
-  bloque; incluye `fiscal_overdue`) · dos columnas, izquierda «qué ha pasado» (decisiones en revisión, estado del
-  sistema, actividad reciente) y derecha «qué hay que hacer» (vencidas · hoy · **agenda de 30 días**: `AgendaItem` con
-  tareas, vencimientos fiscales, fines de contrato y cobros · eventos). El único bloque que **escribe** es el bloc.
+  el ancho (cliente · servicio, punto actual, próxima acción) · dos columnas, izquierda «Seguimiento» (atención —sólo
+  lo que no sale en otro bloque; incluye `fiscal_overdue`—, decisiones en revisión, estado del sistema, actividad
+  reciente) y derecha «Qué hay que hacer» (vencidas · hoy · **agenda de 30 días**: `AgendaItem` con tareas,
+  vencimientos fiscales, fines de contrato y cobros · eventos). Inicio es ya **sólo lectura**: el bloc de notas se fue a
+  la barra lateral. **Jerarquía (2026-12-27), tres niveles y sólo tres:** `h1` de página → **`Section`** (`h2`
+  `text-lg` con línea debajo) → bloque (`h3` con `BLOCK_TITLE`, negrita sin mayúsculas) → texto. No vuelvas a poner
+  los títulos de bloque como rótulo gris en mayúsculas: así eran todos antes y no se distinguían las secciones.
+- **Barra lateral (2026-12-27):** fija (`sticky`, alto de pantalla; scrollea sólo su parte de arriba). Lleva el
+  nombre de la app con la **lupa** de búsqueda (⌘K sigue), las secciones, un divisor, el **bloc de notas rápidas**,
+  «Más usados» y, abajo del todo y fuera de la zona con scroll (si no, su menú sale recortado), el **avatar** con el
+  menú de usuario. **No hay cabecera**: el layout `(app)` carga las notas (`listQuickNotes`) y se las pasa al shell.
 - **Huella de las automatizaciones (E-8, M45):** tabla `automation_runs` — una fila por ejecución de cada barrido, con
   lo que hizo. Es lo que el panel de Sistema › Automatizaciones enseña como «última ejecución»; los `sync.*` la siguen sacando de
   la tabla `jobs`, porque ésos sí pasan por la cola.
-- **Bloc de notas rápidas (M44, Inicio):** tabla `quick_notes` + `packages/application/src/quick-notes/`. Es un cajón de
+- **Bloc de notas rápidas (M44, barra lateral desde 2026-12-27):** tabla `quick_notes` + `packages/application/src/quick-notes/`. Es un cajón de
   **paso**: una nota sale por `fileQuickNote` (se convierte en tarea/decisión/conocimiento/«por revisar») o se descarta,
   y en los dos casos **se borra** —el rastro queda en `audit_logs` con `targetType`/`targetId`—. Por eso **no** tiene
   `archived_at` ni estado, no entra en `ARCHIVABLE` y no se espeja a Notion. Los destinos se declaran en

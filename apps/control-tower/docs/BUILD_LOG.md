@@ -40,6 +40,28 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — Interfaz: barra lateral fija con búsqueda, notas y perfil · jerarquía en Inicio
+
+Cinco cambios pedidos por la owner.
+
+1. **Búsqueda = lupa** junto al nombre de la app (`global-search.tsx`): abre el mismo diálogo; ⌘K sigue y se anuncia
+   en el tooltip.
+2. **Perfil abajo en la barra**, sólo el círculo (`user-menu.tsx`); el menú se abre hacia arriba. **Fuera la
+   cabecera** (`app-shell.tsx`), que sólo tenía la búsqueda y el perfil.
+3. **Bloc de notas rápidas en la barra**, tras un divisor bajo las secciones y antes de «Más usados»; plegable como
+   éste, y el botón «Anotar» sólo aparece con algo escrito. Lo carga el layout `(app)` (`listQuickNotes`), así que
+   sale de `getHomeDashboard` (y del test que lo comprobaba ahí). Inicio queda de sólo lectura.
+4. **Jerarquía en Inicio:** `Section` (h2 `text-lg` + línea) → bloque (h3 `BLOCK_TITLE`) → texto. Secciones nuevas:
+   Resumen · Colaboraciones activas · Seguimiento · Qué hay que hacer (claves `home.section*`).
+5. **Barra lateral fija** (`sticky` + `h-screen`): sólo su parte de arriba hace scroll si no cabe; el avatar va
+   fuera de esa zona porque un contenedor con scroll recortaba su menú (visto en la captura).
+
+**Verificación:** typecheck · lint · unit 242 · integración 247 · build · e2e J1–J21 · capturas con Playwright
+contra un servidor temporal (usuario y organización de prueba, borrados después). ⚠ En el primer intento el usuario
+de prueba se registró **dentro de la organización real** (el alta auto-provisiona en la org existente) y creó una nota;
+se borraron nota, auditoría, sesión y usuario en el acto. Para capturas, hacer como `e2e-journeys.sh`: quitarle la
+membresía y darle una org propia **antes** de escribir nada.
+
 ## 2026-12-27 — «Automatización» pasa a llamarse «Sistema» · fuera «ganada → proyecto» · texto de Twenty corregido
 
 Tres cambios pedidos por la owner.

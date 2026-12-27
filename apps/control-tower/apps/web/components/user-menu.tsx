@@ -9,8 +9,9 @@ import { Avatar } from '@/components/ui/avatar';
 import { t } from '@/lib/i18n';
 
 /**
- * Menú de usuario del header (estilo cuenta de Google): botón avatar + nombre que despliega un menú con el selector
- * de tema (claro/oscuro/sistema), un enlace a Ajustes y el botón de cerrar sesión. Sustituye al email + botón sueltos.
+ * Menú de usuario (estilo cuenta de Google): un avatar al pie de la barra lateral que despliega, **hacia arriba**, un
+ * menú con la identidad, el selector de tema (claro/oscuro/sistema), Ajustes y cerrar sesión. Desde 2026-12-27 el
+ * botón es sólo el círculo: el nombre ya sale en la cabecera del menú.
  */
 export function UserMenu({ user }: { user: { name: string; email: string; image?: string | null } }) {
   const router = useRouter();
@@ -49,19 +50,17 @@ export function UserMenu({ user }: { user: { name: string; email: string; image?
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-surface-muted"
+        aria-label={user.name}
+        title={user.name}
+        className="rounded-full p-0.5 transition-colors hover:bg-surface-muted"
       >
         <Avatar name={user.name} image={user.image} size="md" />
-        <span className="text-sm font-medium text-fg">{user.name}</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-fg-subtle" aria-hidden>
-          <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+          className="absolute bottom-full left-0 z-50 mb-2 w-64 overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
         >
           {/* Cabecera: identidad */}
           <div className="flex items-center gap-3 border-b border-line-subtle px-3 py-3">

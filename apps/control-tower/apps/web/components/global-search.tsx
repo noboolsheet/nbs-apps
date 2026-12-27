@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { buttonCls } from '@/components/ui/button';
 import { t, type MessageKey } from '@/lib/i18n';
 
 interface Hit {
@@ -111,13 +110,19 @@ export function GlobalSearch() {
 
   return (
     <>
+      {/* Lupa junto al nombre de la app (owner 2026-12-27; antes era una caja «Buscar… ⌘K» en la cabecera). El atajo
+          sigue funcionando y se anuncia en el tooltip. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${buttonCls('secondary', 'sm')} gap-2 text-fg-muted`}
+        aria-label={t('search.trigger')}
+        title={`${t('search.trigger')} (${t('search.shortcut')})`}
+        className="rounded p-1.5 text-fg-muted transition-colors hover:bg-neutral-soft hover:text-fg"
       >
-        <span>{t('search.trigger')}</span>
-        <kbd className="rounded bg-surface-muted px-1 text-xs">{t('search.shortcut')}</kbd>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+          <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
       </button>
 
       {open && (

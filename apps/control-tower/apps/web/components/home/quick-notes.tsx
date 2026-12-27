@@ -14,7 +14,7 @@ export interface QuickNoteRow {
 }
 
 /**
- * **Bloc de notas rápidas** del Inicio (M44, owner 2026-09-27): escribes la idea sin decidir nada, y cuando sepas qué
+ * **Bloc de notas rápidas** de la barra lateral (en Inicio hasta 2026-12-27) (M44, owner 2026-09-27): escribes la idea sin decidir nada, y cuando sepas qué
  * es, le das un **destino** (tarea, decisión, conocimiento o «por revisar») o la **descartas**. Al hacerlo la nota se
  * va del bloc: la idea vive en un solo sitio.
  *
@@ -25,47 +25,60 @@ export function QuickNotes({ notes }: { notes: QuickNoteRow[] }) {
   const [draft, setDraft] = useState('');
   const { error, busy, run } = useFormAction();
 
+  // Compacto y plegable como «Más usados»: vive en una columna de 14 rem. Abierto por defecto, que es para usarlo.
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.notesTitle')}</h2>
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (draft.trim().length === 0) return;
-          const ok = await run(() => postJson('/api/v1/quick-notes', { body: draft }));
-          if (ok) setDraft('');
-        }}
-      >
-        <textarea
-          className={`${fieldCls} min-h-16`}
-          placeholder={t('home.notesPlaceholder')}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          // ⌘/Ctrl+Enter guarda sin soltar el teclado: es un bloc, se usa escribiendo.
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
+    <details open className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-1 px-2 py-1.5 text-xs font-medium uppercase tracking-wide text-fg-subtle hover:text-fg-muted">
+        <span aria-hidden className="transition-transform group-open:rotate-90">
+          ›
+        </span>
+        {t('home.notesTitle')}
+        {notes.length > 0 && (
+          <span className="ml-auto tabular-nums normal-case">{notes.length}</span>
+        )}
+      </summary>
+      <div className="mt-1 flex flex-col gap-2 px-1">
+        <form
+          className="flex flex-col gap-1.5"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (draft.trim().length === 0) return;
+            const ok = await run(() => postJson('/api/v1/quick-notes', { body: draft }));
+            if (ok) setDraft('');
           }}
-        />
-        <div className="flex items-center gap-3">
-          <button type="submit" className={btnPrimary} disabled={busy || draft.trim().length === 0}>
-            {t('home.notesAdd')}
-          </button>
-          <span className="text-xs text-fg-subtle">{t('home.notesHint')}</span>
-        </div>
-        {error && <span className="text-xs text-danger">{error}</span>}
-      </form>
+        >
+          <textarea
+            className={`${fieldCls} min-h-14 text-sm`}
+            placeholder={t('home.notesPlaceholder')}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            // ⌘/Ctrl+Enter guarda sin soltar el teclado: es un bloc, se usa escribiendo.
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey))
+                e.currentTarget.form?.requestSubmit();
+            }}
+          />
+          {/* El botón sólo aparece cuando hay algo escrito: en la barra, un botón permanente es ruido. */}
+          {draft.trim().length > 0 && (
+            <div className="flex flex-col gap-1">
+              <button type="submit" className={`${btnPrimary} self-start`} disabled={busy}>
+                {t('home.notesAdd')}
+              </button>
+              <span className="text-xs text-fg-subtle">{t('home.notesHint')}</span>
+            </div>
+          )}
+          {error && <span className="text-xs text-danger">{error}</span>}
+        </form>
 
-      {notes.length === 0 ? (
-        <p className="text-sm text-fg-muted">{t('home.notesEmpty')}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {notes.map((n) => (
-            <QuickNote key={n.id} note={n} />
-          ))}
-        </ul>
-      )}
-    </section>
+        {notes.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {notes.map((n) => (
+              <QuickNote key={n.id} note={n} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -80,10 +93,10 @@ function QuickNote({ note }: { note: QuickNoteRow }) {
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+    <li className="flex flex-col gap-1.5 rounded-md border border-line px-2 py-1.5 text-sm">
       {editing ? (
         <textarea
-          className={`${fieldCls} min-h-16`}
+          className={`${fieldCls} min-h-14 text-sm`}
           value={body}
           autoFocus
           onChange={(e) => setBody(e.target.value)}
@@ -97,14 +110,24 @@ function QuickNote({ note }: { note: QuickNoteRow }) {
           }}
         />
       ) : (
-        <button type="button" className="whitespace-pre-wrap text-left" onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className="whitespace-pre-wrap break-words text-left"
+          onClick={() => setEditing(true)}
+        >
           {note.body}
         </button>
       )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-xs text-fg-subtle">{t('home.notesFileAs')}</span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+        <span className="w-full text-fg-subtle">{t('home.notesFileAs')}</span>
         {QUICK_NOTE_DESTINATIONS.map((dest) => (
-          <button key={dest} type="button" className={btnLink} disabled={busy} onClick={() => void file(dest)}>
+          <button
+            key={dest}
+            type="button"
+            className={btnLink}
+            disabled={busy}
+            onClick={() => void file(dest)}
+          >
             {t(`entity.${dest}`)}
           </button>
         ))}

@@ -1,28 +1,26 @@
 import { Suspense, type ReactNode } from 'react';
 import { Sidebar } from './sidebar';
-import { UserMenu } from './user-menu';
-import { GlobalSearch } from './global-search';
 import { RecordPanel } from './ui/record-panel';
 import { AutomationPanel } from './automation/automation-panel';
+import type { QuickNoteRow } from './home/quick-notes';
 
-/** AppShell (doc 7 §2): Sidebar persistente + Header + área de contenido. */
+/**
+ * AppShell (doc 7 §2): barra lateral **fija** + área de contenido. Ya no hay cabecera: la búsqueda es la lupa junto
+ * al nombre de la app y el perfil es el avatar del pie de la barra (owner 2026-12-27).
+ */
 export function AppShell({
   user,
+  quickNotes,
   children,
 }: {
   user: { name: string; email: string; image?: string | null };
+  quickNotes: QuickNoteRow[] | null;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-4 border-b border-line px-6 py-3">
-          <GlobalSearch />
-          <UserMenu user={user} />
-        </header>
-        <main className="min-w-0 flex-1 p-6">{children}</main>
-      </div>
+      <Sidebar user={user} quickNotes={quickNotes} />
+      <main className="min-w-0 flex-1 p-6">{children}</main>
       {/* Panel lateral global (crear/editar metadatos), controlado por ?rec=<entidad>:<id|new>. */}
       <Suspense fallback={null}>
         <RecordPanel />

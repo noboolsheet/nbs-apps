@@ -36,10 +36,11 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   - la **próxima acción**, en rojo si ya pasó; si no tiene, lo avisa;
   - ordenadas por la próxima acción más cercana.
 
-  Después vienen el **bloc de notas rápidas** y **Requiere atención** (solo lo que no aparece en ningún otro bloque,
-  por ejemplo un **vencimiento fiscal pasado sin marcar pagado**). Debajo, en dos columnas: a la izquierda «qué ha
-  pasado» —**decisiones en revisión**, estado del sistema en una línea y la **actividad reciente**—. A la derecha, lo
-  que hay que hacer:
+  La página está en **secciones** con título grande y una línea debajo —**Resumen** (dinero y las tres cifras),
+  **Colaboraciones activas**, **Seguimiento** y **Qué hay que hacer**— y dentro de cada una, bloques con su título en
+  negrita. En dos columnas: a la izquierda, **Seguimiento** —**Requiere atención** (solo lo que no aparece en ningún
+  otro bloque, por ejemplo un **vencimiento fiscal pasado sin marcar pagado**), **decisiones en revisión**, estado del
+  sistema en una línea y la **actividad reciente**—. A la derecha, **Qué hay que hacer**:
   - tareas **vencidas** y de **hoy**;
   - **Próximos 30 días**, una sola agenda por fecha con las tareas, los vencimientos fiscales, los **fines de
     contrato** y los **cobros de facturas**, más cuántas tareas hay sin fecha;
@@ -77,7 +78,7 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 Los **Recursos** (resources) no tienen sección propia en el menú: se ven y se crean desde la pestaña **"Recursos"** de
 cada **Cliente** o **Proyecto**.
 
-> **El bloc de notas rápidas (Inicio).** Para una idea que se te ocurre y **no sabes todavía dónde va**: la escribes
+> **El bloc de notas rápidas (barra lateral, debajo de las secciones).** Está en todas las páginas. Para una idea que se te ocurre y **no sabes todavía dónde va**: la escribes
 > ahí y sigues con lo tuyo (⌘/Ctrl + Enter para anotar). Cuando sepas qué es, la nota tiene dos salidas y ninguna más:
 > **convertirla** en **Tarea** (personal), **Decisión**, **Conocimiento** o **Por revisar** —la primera línea pasa a ser
 > el título, el resto el cuerpo, y si pegaste un enlace se aprovecha en «Por revisar»— o **descartarla**. En los dos
@@ -88,7 +89,10 @@ cada **Cliente** o **Proyecto**.
 > Biblioteca) ni las **notas de un registro** (esas cuelgan de un cliente, un proyecto…). El bloc no se espeja a
 > Notion: es un pósit.
 
-> **Buscar en todo (⌘K / Ctrl+K).** La barra de arriba abre una búsqueda que mira **todas** las secciones a la vez:
+> **Tu perfil** es el círculo con tu foto, abajo del todo en la barra lateral: ahí están el tema (claro/oscuro),
+> Ajustes y cerrar sesión. La barra lateral se queda **fija** al hacer scroll.
+
+> **Buscar en todo (⌘K / Ctrl+K).** La **lupa** junto al nombre de la app (o el atajo) abre una búsqueda que mira **todas** las secciones a la vez:
 > clientes, contactos, oportunidades, proyectos, tareas, decisiones, biblioteca, reutilizables, servicios,
 > capacidades, portafolio, **Por revisar**, **aprendizaje**, **recursos** y **pagos**. Los resultados salen agrupados
 > por tipo y te llevan directamente a la ficha. Busca por palabras completas o por trozos de palabra; también mira

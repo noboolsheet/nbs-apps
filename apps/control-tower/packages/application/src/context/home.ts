@@ -22,7 +22,6 @@ import { orgEq, type OrgContext } from '../auth/index';
 import { financeSummary, listInvoices } from '../finance/index';
 import { listProjects } from '../projects/index';
 import { listRecentAudit } from '../audit/index';
-import { listQuickNotes } from '../quick-notes/index';
 import { resolveEntityNames } from '../maintenance/archive';
 import { zonedDayRange } from '../integrations/index';
 import { checkDbHealth } from '@ct/db';
@@ -137,7 +136,6 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     outboxPending,
     dbHealth,
     recentAudit,
-    quickNotes,
     fiscalSoon,
     fiscalLate,
     contractsEnding,
@@ -250,8 +248,6 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     toCount(db.select({ n: count() }).from(outboxEvents).where(eq(outboxEvents.status, 'PENDING'))),
     checkDbHealth(),
     listRecentAudit(db, ctx, 5),
-    // Bloc de notas rápidas (M44): lo único de Inicio que no es una proyección, sino contenido propio de la vista.
-    listQuickNotes(db, ctx),
     // MariFer (Fase 4): vencimientos fiscales pendientes en la ventana…
     db
       .select()
@@ -456,7 +452,6 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       inboxPending,
     },
     today,
-    quickNotes,
     money: { pending: money(paymentsPending), overdue: money(paymentsOverdue) },
     finance,
     attention,

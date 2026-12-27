@@ -8,7 +8,6 @@ import {
   updateQuickNote,
   deleteQuickNote,
   fileQuickNote,
-  getHomeDashboard,
   type OrgContext,
 } from '@ct/application';
 
@@ -154,14 +153,14 @@ describe('bloc de notas rápidas', () => {
     });
   });
 
-  it('el bloc está aislado por organización y llega al dashboard', async () => {
+  it('el bloc está aislado por organización', async () => {
     await inRollback(async (tx) => {
       const a = await makeOrg(tx);
       const b = await makeOrg(tx);
       await createQuickNote(tx, b, { body: 'Nota de B' });
       expect(await listQuickNotes(tx, a)).toEqual([]);
-      const home = await getHomeDashboard(tx, b);
-      expect(home.quickNotes.map((x) => x.body)).toEqual(['Nota de B']);
+      // Desde 2026-12-27 el bloc vive en la barra lateral (lo carga el layout), no en el dashboard de Inicio.
+      expect((await listQuickNotes(tx, b)).map((x) => x.body)).toEqual(['Nota de B']);
     });
   });
 });
