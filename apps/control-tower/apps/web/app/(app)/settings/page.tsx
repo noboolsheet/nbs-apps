@@ -4,7 +4,7 @@ import { getOrganization } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
-import { PurgeCompletedButton, PurgeArchivedButton, PurgeReviewedButton } from '@/components/settings/actions';
+import { PurgeCompletedRow, PurgeArchivedRow, PurgeReviewedRow } from '@/components/settings/actions';
 import { ProfilePhoto } from '@/components/settings/profile-photo';
 import { enumLabel } from '@/lib/labels';
 import { CURRENCIES } from '@/lib/currencies';
@@ -91,8 +91,6 @@ export default async function SettingsPage() {
             display: org.settings.completedTaskRetentionDays
               ? t('settings.retentionDeleteAfter', { n: org.settings.completedTaskRetentionDays })
               : t('settings.keepForever'),
-            // El barrido lo ejecuta el worker; el botón lo lanza ahora, junto a la política que aplica.
-            action: canManage ? <PurgeCompletedButton policyLabel={t('settings.retentionCompletedTasks')} /> : undefined,
           },
           {
             name: 'archivedRetentionDays',
@@ -104,7 +102,6 @@ export default async function SettingsPage() {
             display: org.settings.archivedRetentionDays
               ? t('settings.retentionDeleteAfter', { n: org.settings.archivedRetentionDays })
               : t('settings.keepForever'),
-            action: canManage ? <PurgeArchivedButton policyLabel={t('settings.retentionArchived')} /> : undefined,
           },
           {
             name: 'reviewRetentionDays',
@@ -116,7 +113,6 @@ export default async function SettingsPage() {
             display: org.settings.reviewRetentionDays
               ? t('settings.retentionDeleteAfter', { n: org.settings.reviewRetentionDays })
               : t('settings.keepForever'),
-            action: canManage ? <PurgeReviewedButton policyLabel={t('settings.retentionReviewItems')} /> : undefined,
           },
         ]}
       />
@@ -145,6 +141,20 @@ export default async function SettingsPage() {
           {t('settings.goToIntegrationsLink')}
         </Link>
       </section>
+
+      {/* F-44: los borrados definitivos, al final y aparte. Antes «Purgar ahora» iba pegado a cada política de
+          retención y borraba al primer clic; ahora enseña antes cuánto y pide confirmar. Sólo la propietaria. */}
+      {canManage && (
+        <section className="flex flex-col gap-1 rounded-lg border border-danger-border p-4">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-danger">{t('settings.dangerZone')}</h2>
+          <p className="text-xs text-fg-muted">{t('settings.dangerZoneHint')}</p>
+          <div className="flex flex-col divide-y divide-line">
+            <PurgeCompletedRow />
+            <PurgeArchivedRow />
+            <PurgeReviewedRow />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

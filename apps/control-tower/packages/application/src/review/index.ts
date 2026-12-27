@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { reviewItems } from '@ct/db/schema';
 import { isReviewItemFrozen, type ReviewItemStatus } from '@ct/domain';
@@ -189,6 +189,35 @@ export async function promoteReviewItemToKnowledge(db: Database, ctx: OrgContext
  * la retención está para tirar lo resuelto, no para tomar la decisión por ti. Se ve en «Por revisar», pestaña
  * Hechos, con el botón «Procesar» todavía disponible.
  */
+/** Lo que la purga de «Por revisar» puede borrar. La misma condición para purgar y para contar. */
+function purgeableReviewWhere(ctx: OrgContext, cutoff: Date) {
+  return and(
+    orgEq(reviewItems.organizationId, ctx),
+    // Descartado → siempre. Revisado → sólo si ya está en la biblioteca (si no, esto es la única copia).
+    or(
+      eq(reviewItems.status, 'DISCARDED'),
+      and(eq(reviewItems.status, 'REVIEWED'), isNotNull(reviewItems.knowledgeItemId)),
+    ),
+    // `reviewed_at` sólo lo tienen los revisados; para los descartados vale su última modificación.
+    // La comparación va entera en SQL con el corte casteado: con `lt()` el driver recibía un Date sin tipo.
+    sql`coalesce(${reviewItems.reviewedAt}, ${reviewItems.updatedAt}) < ${cutoff.toISOString()}::timestamptz`,
+  );
+}
+
+/** Cuántos elementos borraría AHORA `purgeReviewedItems` (F-44: lo dice la confirmación de «Purgar ahora»). */
+export async function countPurgeableReviewed(
+  db: Database,
+  ctx: OrgContext,
+  opts: { retentionDays?: number | null; now?: Date } = {},
+): Promise<number> {
+  requireCan(ctx.role, 'delete');
+  const days = opts.retentionDays;
+  if (days == null || days <= 0) return 0;
+  const cutoff = new Date((opts.now ?? new Date()).getTime() - days * 86_400_000);
+  const [row] = await db.select({ n: count() }).from(reviewItems).where(purgeableReviewWhere(ctx, cutoff));
+  return Number(row?.n ?? 0);
+}
+
 export async function purgeReviewedItems(
   db: Database,
   ctx: OrgContext,
@@ -200,19 +229,7 @@ export async function purgeReviewedItems(
   const cutoff = new Date((opts.now ?? new Date()).getTime() - days * 86_400_000);
   const rows = await db
     .delete(reviewItems)
-    .where(
-      and(
-        orgEq(reviewItems.organizationId, ctx),
-        // Descartado → siempre. Revisado → sólo si ya está en la biblioteca (si no, esto es la única copia).
-        or(
-          eq(reviewItems.status, 'DISCARDED'),
-          and(eq(reviewItems.status, 'REVIEWED'), isNotNull(reviewItems.knowledgeItemId)),
-        ),
-        // `reviewed_at` sólo lo tienen los revisados; para los descartados vale su última modificación.
-        // La comparación va entera en SQL con el corte casteado: con `lt()` el driver recibía un Date sin tipo.
-        sql`coalesce(${reviewItems.reviewedAt}, ${reviewItems.updatedAt}) < ${cutoff.toISOString()}::timestamptz`,
-      ),
-    )
+    .where(purgeableReviewWhere(ctx, cutoff))
     .returning({ id: reviewItems.id, title: reviewItems.title, status: reviewItems.status });
   // Rastro en `audit_logs` como en los otros barridos de retención: el elemento desaparece, el registro de que
   // se borró (y por qué) se conserva.

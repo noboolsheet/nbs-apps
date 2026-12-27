@@ -15,6 +15,10 @@ import {
   getAutomation,
   updateOrganization,
   purgeReviewedItems,
+  purgeCompletedTasks,
+  countPurgeableArchived,
+  countPurgeableCompletedTasks,
+  countPurgeableReviewed,
   createClient,
   createContact,
   createOpportunity,
@@ -180,6 +184,8 @@ describe('purga de archivados', () => {
       const ids = await seedEverything(ctx);
       await archiveAndAge(ctx, ids);
 
+      // F-44: la confirmación de «Purgar ahora» enseña este número antes de borrar; tiene que ser el de verdad.
+      expect(await countPurgeableArchived(db, ctx, { retentionDays: 30 })).toBe(Object.keys(ids).length);
       const res = await purgeArchivedRecords(db, ctx, { retentionDays: 30 });
 
       expect(res.blocked).toEqual({});
@@ -228,6 +234,28 @@ async function ageReviewItem(id: string) {
   await db.update(s.reviewItems).set({ reviewedAt: aged, updatedAt: aged }).where(eq(s.reviewItems.id, id));
 }
 
+describe('recuento de la purga de tareas completadas (F-44)', () => {
+  it('cuenta lo mismo que luego borra: las hechas fuera de plazo, sin las que son padre de otra', async () => {
+    const ctx = await makeOrg();
+    try {
+      const vieja = await createTask(db, ctx, { title: 'Hecha hace mucho' });
+      const padre = await createTask(db, ctx, { title: 'Padre hecho hace mucho' });
+      await createTask(db, ctx, { title: 'Subtarea viva', parentTaskId: padre.id });
+      await createTask(db, ctx, { title: 'Abierta' });
+      const aged = new Date(Date.now() - 400 * 86_400_000);
+      for (const id of [vieja.id, padre.id]) {
+        await db.update(s.tasks).set({ status: 'DONE', completedAt: aged }).where(eq(s.tasks.id, id));
+      }
+
+      expect(await countPurgeableCompletedTasks(db, ctx, { retentionDays: 30 })).toBe(1);
+      expect(await purgeCompletedTasks(db, ctx, { retentionDays: 30 })).toMatchObject({ deleted: 1, skippedParents: 1 });
+      expect(await countPurgeableCompletedTasks(db, ctx, { retentionDays: 0 })).toBe(0);
+    } finally {
+      await dropOrg(ctx);
+    }
+  });
+});
+
 describe('purga de «Por revisar»', () => {
   /**
    * La regla que motiva estos tests (petición del owner, 2026-09-01): un recurso REVISADO que **no** se ha
@@ -241,6 +269,7 @@ describe('purga de «Por revisar»', () => {
       await updateReviewItemStatus(db, ctx, revisado.id, 'REVIEWED');
       await ageReviewItem(revisado.id);
 
+      expect(await countPurgeableReviewed(db, ctx, { retentionDays: 30 })).toBe(0);
       expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 });
       const left = await db
         .select({ id: s.reviewItems.id })
@@ -261,6 +290,7 @@ describe('purga de «Por revisar»', () => {
       const ki = await promoteReviewItemToKnowledge(db, ctx, revisado.id);
       await ageReviewItem(revisado.id);
 
+      expect(await countPurgeableReviewed(db, ctx, { retentionDays: 30 })).toBe(1);
       expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 });
       const left = await db
         .select({ id: s.reviewItems.id })

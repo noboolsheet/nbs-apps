@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getJson, postJson, deleteJson, patchJson } from '@/lib/client';
 import { btnSecondary } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { DropdownMenu } from '@/components/ui/dropdown-menu';
 import { fieldCls } from '@/components/ui/input';
 import { useFormAction } from '@/lib/use-form-action';
 import { t } from '@/lib/i18n';
@@ -156,21 +157,30 @@ export function IntegrationConfigForm({ id, provider, configuration }: { id: str
   );
 }
 
-export function DisconnectButton({ id, displayName }: { id: string; displayName: string }) {
+/**
+ * «Desconectar», dentro del menú «•••» de la fila (F-44, 2026-12-27). Antes era un botón al lado de «Sincronizar
+ * ahora» y con su mismo peso: la acción de todos los días y la que borra la conexión, a un centímetro. La
+ * confirmación sigue siendo el `confirm()` nativo hasta que exista `ConfirmDialog` (fase 1 del plan UI/UX).
+ */
+export function IntegrationMenu({ id, displayName }: { id: string; displayName: string }) {
   const { msg, busy, run } = useFormAction();
   return (
     <span className="inline-flex items-center gap-2">
-      <button
-        className={`${btn} text-danger hover:bg-danger-soft`}
-        disabled={busy}
-        onClick={() => {
-          if (!confirm(t('automation.confirmDisconnect', { name: displayName }))) return;
-          void run(() => deleteJson(`/api/v1/integrations/${id}`), t('automation.disconnected'));
-        }}
-      >
-        {t('automation.disconnect')}
-      </button>
       {msg && <span className="text-xs text-fg-muted">{msg}</span>}
+      <DropdownMenu
+        label={t('automation.moreActionsFor', { name: displayName })}
+        items={[
+          {
+            label: t('automation.disconnect'),
+            danger: true,
+            disabled: busy,
+            onSelect: () => {
+              if (!confirm(t('automation.confirmDisconnect', { name: displayName }))) return;
+              void run(() => deleteJson(`/api/v1/integrations/${id}`), t('automation.disconnected'));
+            },
+          },
+        ]}
+      />
     </span>
   );
 }

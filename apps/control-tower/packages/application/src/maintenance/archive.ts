@@ -1,4 +1,4 @@
-import { and, eq, lt, inArray, isNull, isNotNull, desc, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, lt, inArray, isNull, isNotNull, desc, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { z } from '@ct/validation';
 import type { Database, DbOrTx } from '@ct/db';
@@ -489,6 +489,34 @@ export async function purgeArchivedByIds(
  * viva dentro de un proyecto archivado): eso se conserva a propósito y se devuelve en `blocked` para poder
  * decirlo, en vez de tragárselo en silencio como antes.
  */
+/** Lo archivado ANTES de `cutoff`: la misma condición para purgar y para contar (no pueden desalinearse). */
+function archivedBefore(c: ArchivableCols, ctx: OrgContext, cutoff: Date) {
+  return and(orgEq(c.organizationId, ctx), isNotNull(c.archivedAt), lt(c.archivedAt, cutoff));
+}
+
+/**
+ * Cuántos registros borraría AHORA `purgeArchivedRecords` (F-44: la confirmación de «Purgar ahora» dice cuántos).
+ * Es un **máximo**: lo que siga referenciado por otra fila se conserva al purgar y aquí cuenta igual.
+ */
+export async function countPurgeableArchived(
+  db: Database,
+  ctx: OrgContext,
+  opts: { retentionDays: number; now?: Date },
+): Promise<number> {
+  requireCan(ctx.role, 'delete');
+  if (!opts.retentionDays || opts.retentionDays <= 0) return 0;
+  const cutoff = new Date((opts.now ?? new Date()).getTime() - opts.retentionDays * 86_400_000);
+  let total = 0;
+  for (const entityType of PURGE_ORDER) {
+    const meta = ARCHIVABLE[entityType];
+    if (!meta) continue;
+    const c = meta.table as unknown as ArchivableCols;
+    const [row] = await db.select({ n: count() }).from(meta.table).where(archivedBefore(c, ctx, cutoff));
+    total += Number(row?.n ?? 0);
+  }
+  return total;
+}
+
 export async function purgeArchivedRecords(
   db: Database,
   ctx: OrgContext,
@@ -512,7 +540,7 @@ export async function purgeArchivedRecords(
       const rows = (await db
         .select({ id: c.id, name: meta.nameCol })
         .from(meta.table)
-        .where(and(orgEq(c.organizationId, ctx), isNotNull(c.archivedAt), lt(c.archivedAt, cutoff)))) as {
+        .where(archivedBefore(c, ctx, cutoff))) as {
         id: string;
         name: string | null;
       }[];

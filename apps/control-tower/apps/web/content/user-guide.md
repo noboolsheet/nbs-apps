@@ -401,8 +401,10 @@ dato que Control Tower empuja a Twenty es la **etapa** de una oportunidad.
   editan ni se borran): *quién hizo qué* (audit log) y *cómo cambió el estado* (diff antes→después). Por eso, aunque
   una tarea se purgue por retención, **queda constancia** de que existió y de que se eliminó.
 - **Retención (borrado controlado):** hay tres borrados automáticos, **todos opt-in** (por defecto "conservar
-  siempre") y todos dejan anotación en el audit log. Cada política lleva al lado un botón **«Purgar ahora»** que
-  ejecuta ese barrido en el momento sin esperar al worker, y te dice cuántos registros borró:
+  siempre") y todos dejan anotación en el audit log. El plazo se elige en *Ajustes › Organización*; al final de Ajustes,
+  en la **Zona de peligro**, cada política tiene un **«Purgar ahora…»** que ejecuta ese barrido en el momento sin
+  esperar al worker. Antes de borrar te dice **cuántos registros** se van, qué son y que no se puede deshacer, y sólo
+  borra si lo confirmas:
   - **Retención de tareas completadas:** elimina las **tareas completadas (`DONE`)** más antiguas que el umbral de
     *Ajustes › Retención de tareas completadas*. Una tarea que tenga subtareas se conserva (borrarla las dejaría
     huérfanas).

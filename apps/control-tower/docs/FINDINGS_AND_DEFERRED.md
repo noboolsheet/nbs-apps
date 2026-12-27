@@ -1706,8 +1706,17 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
      de un cliente se podían editar en CT (no es así desde ADR-009).
      Se quedan a propósito: Twenty/Notion/Drive (nombres propios), «token» y «webhook» en la configuración técnica
      de canales (pasan a Sistema en la fase 7) y «SOP», que es como la owner llama a sus procesos.
-  6. «Desconectar» está junto a «Sincronizar ahora» y con el mismo peso.
-  7. «Purgar ahora» está junto a los ajustes normales y no dice cuánto va a borrar.
+  6. ~~«Desconectar» está junto a «Sincronizar ahora» y con el mismo peso.~~ ✅ 2026-12-27. Ahora va dentro de un
+     menú «•••» (`components/ui/dropdown-menu.tsx`, primitiva nueva y accesible: Escape, flechas, foco), en rojo.
+     Sigue confirmando con `confirm()` hasta que exista `ConfirmDialog` (fase 1).
+  7. ~~«Purgar ahora» está junto a los ajustes normales y no dice cuánto va a borrar.~~ ✅ 2026-12-27.
+     - **Era peor de lo que decía el análisis:** el botón borraba **al primer clic, sin ninguna confirmación**.
+     - **Ahora:** los tres botones están en una sección **«Zona de peligro»** al final de Ajustes, sólo para la
+       propietaria. El primer clic pide el recuento (`GET` de cada `/api/v1/maintenance/purge-*`, que no borra) y
+       enseña cuántos registros se van, qué son, que no se puede deshacer y qué pasa después. Sólo el segundo botón,
+       «Borrar N definitivamente», borra. Sin política o sin nada que borrar, se dice y no se ofrece seguir.
+     - **Recuentos:** `countPurgeableArchived`, `countPurgeableCompletedTasks` y `countPurgeableReviewed` comparten
+       la condición con su purga, para que no puedan desalinearse. Lo vigila `retention.test.ts`.
   8. El aviso de autoguardado está al final del panel.
   9. Los selectores vacíos muestran un «—».
   10. Los botones dicen «Nuevo» para todo, y aparece «Nuevo · Pago» también para los ingresos.

@@ -4,7 +4,7 @@ import { listIntegrations, latestSyncRunByProvider } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ConnectProviderButton, SyncNowButton, DisconnectButton, IntegrationConfigForm } from '@/components/integrations/controls';
+import { ConnectProviderButton, SyncNowButton, IntegrationMenu, IntegrationConfigForm } from '@/components/integrations/controls';
 import { SyncRunSummary } from '@/components/integrations/sync-run-summary';
 import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
@@ -61,7 +61,7 @@ export default async function IntegrationsPage() {
                     {r.lastHealthCheckAt ? t('automation.healthCheckAt', { fecha: formatDateTime(r.lastHealthCheckAt) }) : t('automation.healthCheckNever')}
                   </span>
                   <SyncNowButton id={r.id} />
-                  <DisconnectButton id={r.id} displayName={r.displayName} />
+                  <IntegrationMenu id={r.id} displayName={r.displayName} />
                 </div>
               </div>
               {/* F-16: resultado de la última sync (creados/actualizados/saltados + motivo de cada fallo). */}

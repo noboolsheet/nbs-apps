@@ -42,6 +42,19 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — UI/UX fase 0.7–0.8: «Desconectar» en un menú y la Zona de peligro (F-44.6–7)
+
+- **Integraciones.** «Desconectar» sale de la fila y va a un menú «•••». Para ello se crea la primitiva
+  `components/ui/dropdown-menu.tsx`, con `aria-haspopup`/`aria-expanded`, Escape que devuelve el foco, flechas y
+  cierre al pulsar fuera. La fase 1 la reutiliza.
+- **Purgas.** «Purgar ahora» **borraba al primer clic, sin confirmar**.
+  - Ahora está en una «Zona de peligro» al final de Ajustes, que sólo ve la propietaria.
+  - Funciona en dos pasos: primero el recuento (`GET` nuevo en las tres rutas `purge-*`, que no borra) y la
+    explicación; después, «Borrar N definitivamente».
+  - Los recuentos (`countPurgeable*`) comparten la condición con su purga.
+- **Verificación:** typecheck · lint · unit 247 · integración 248, con el test nuevo de recuento de tareas y los
+  recuentos comprobados en los de archivados y «Por revisar» · build.
+
 ## 2026-12-27 — UI/UX fase 0.5–0.6: terminología en español (F-44.5)
 
 - **Diccionario (`es.ts`):** Portfolio → «Portafolio»; inbox → «bandeja»; *learning path* → «ruta de aprendizaje»;

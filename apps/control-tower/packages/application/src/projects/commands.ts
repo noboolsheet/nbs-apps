@@ -640,15 +640,11 @@ export async function updateDeliverableStatus(
  * puede tumbar el barrido entero con un error de servidor — se conserva esa fila, se cuenta en `blocked` y se
  * deja el motivo en el log.
  */
-export async function purgeCompletedTasks(
-  db: Database,
-  ctx: OrgContext,
-  opts: { retentionDays: number; now?: Date },
-): Promise<{ deleted: number; skippedParents: number; blocked: number }> {
-  requireCan(ctx.role, 'delete');
-  if (!opts.retentionDays || opts.retentionDays <= 0) return { deleted: 0, skippedParents: 0, blocked: 0 };
-  const cutoff = new Date((opts.now ?? new Date()).getTime() - opts.retentionDays * 86_400_000);
-
+/**
+ * Candidatas de la purga de tareas completadas: hechas antes de `cutoff` y que NO son padre de otra (borrarlas
+ * rompería la self-FK). Compartido por la purga y por su recuento, para que digan lo mismo.
+ */
+async function completedTaskCandidates(db: Database, ctx: OrgContext, cutoff: Date) {
   const candidates = await db
     .select({ id: tasks.id, title: tasks.title })
     .from(tasks)
@@ -660,14 +656,39 @@ export async function purgeCompletedTasks(
         lt(tasks.completedAt, cutoff),
       ),
     );
-  if (candidates.length === 0) return { deleted: 0, skippedParents: 0, blocked: 0 };
-
-  // No borrar tareas que sean padre de otra (romperían la self-FK).
+  if (candidates.length === 0) return { candidates, parentIds: new Set<string | null>() };
   const parentRows = await db
     .select({ parentTaskId: tasks.parentTaskId })
     .from(tasks)
     .where(and(orgEq(tasks.organizationId, ctx), isNotNull(tasks.parentTaskId)));
-  const parentIds = new Set(parentRows.map((r) => r.parentTaskId));
+  return { candidates, parentIds: new Set(parentRows.map((r) => r.parentTaskId)) };
+}
+
+/** Cuántas tareas borraría AHORA `purgeCompletedTasks` (F-44: lo dice la confirmación de «Purgar ahora»). */
+export async function countPurgeableCompletedTasks(
+  db: Database,
+  ctx: OrgContext,
+  opts: { retentionDays: number; now?: Date },
+): Promise<number> {
+  requireCan(ctx.role, 'delete');
+  if (!opts.retentionDays || opts.retentionDays <= 0) return 0;
+  const cutoff = new Date((opts.now ?? new Date()).getTime() - opts.retentionDays * 86_400_000);
+  const { candidates, parentIds } = await completedTaskCandidates(db, ctx, cutoff);
+  return candidates.filter((c) => !parentIds.has(c.id)).length;
+}
+
+export async function purgeCompletedTasks(
+  db: Database,
+  ctx: OrgContext,
+  opts: { retentionDays: number; now?: Date },
+): Promise<{ deleted: number; skippedParents: number; blocked: number }> {
+  requireCan(ctx.role, 'delete');
+  if (!opts.retentionDays || opts.retentionDays <= 0) return { deleted: 0, skippedParents: 0, blocked: 0 };
+  const cutoff = new Date((opts.now ?? new Date()).getTime() - opts.retentionDays * 86_400_000);
+
+  // No borrar tareas que sean padre de otra (romperían la self-FK).
+  const { candidates, parentIds } = await completedTaskCandidates(db, ctx, cutoff);
+  if (candidates.length === 0) return { deleted: 0, skippedParents: 0, blocked: 0 };
 
   let deleted = 0;
   let skippedParents = 0;
