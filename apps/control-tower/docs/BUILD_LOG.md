@@ -5,6 +5,60 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — Plan de transformación 2027 · Fase 1: Colaboraciones ✅
+
+**El plan.** La owner pidió conciliar dos documentos suyos (`Control_Tower_Especificacion_Claude.docx` y
+`…_Plan_de_Transformacion_Claude.docx`) con lo que de verdad hace su trabajo de autónoma, y sacar un plan único. Vive
+en **`docs/TRANSFORMATION_PLAN_2027.md`** (con su tabla de progreso arriba) y las decisiones en **ADR-011**. Lo
+esencial, decidido por la owner al revisar la primera versión:
+- **No hay espacios ni selector**: todos los encargos en una lista, y el detalle en la ficha. Los seis espacios de los
+  documentos quedan descartados.
+- **Proyectos pasa a llamarse Colaboraciones** (también la base de Notion). El **tipo** de cada encargo es su
+  **servicio**.
+- Los **contratos** se gestionan **desde la ficha del cliente**. **MariFer** sustituye a Pagos (lo fiscal italiano).
+  **Reserva del 30 % sobre lo facturado.**
+- **IET no existe**. Lo que el plan deja fuera a propósito está en **E-20**.
+
+**Fase 0 · Base.** Antes de tocar nada: typecheck, lint, **224 unit**, **223 integración**, build y e2e en verde.
+`pg_dump` en `backups/control-tower-20261227-antes-colaboraciones.sql.gz`.
+
+**Fase 1 · Colaboraciones.**
+- **M47** (`0031_m47_engagement_fields`), aditiva y NULLable, en `projects`: `objectives`, `status_summary` +
+  `status_summary_at`, `next_action` + `next_action_date`, `contracted_hours`, `agreed_amount` y `currency_code`
+  (EUR por defecto). Índice `(organization_id, next_action_date)`.
+- **La fecha del punto actual la pone el comando**, y **solo cuando el texto cambia de verdad**: si se reenvía el
+  mismo texto, la fecha no se mueve. Así se sabe si el resumen está viejo. Al vaciarlo, la fecha vuelve a `NULL`.
+- **`listProjects`** devuelve `serviceName` y ordena por **`next_action_date asc nulls last`**, desempatando por
+  creación. **`getProjectDetail`** devuelve también el servicio.
+- **Lista**: columnas Cliente (con faceta), **Servicio** (con faceta: es el tipo) y **Próxima acción** con su fecha.
+  Sale de la lista la columna del enum `type`.
+- **Ficha**: bloque «La colaboración» antes de las pestañas (Objetivos · Punto actual · Próxima acción · Horas e
+  importe) y botón **Editar** que abre el panel. En el Resumen, **Servicio (tipo)** y **Ámbito** (el antiguo `type`).
+- **Panel**: los siete campos nuevos. El `type` se rebautiza en pantalla como **«Ámbito»**, para no confundirlo con el
+  tipo, que es el servicio.
+- **Renombrado**: todo el texto visible de «proyecto» en `es.ts` pasa a «colaboración», con el género corregido
+  («Bloqueadas», «Cerrada — no editable», etc.). **Los códigos, la API y `/projects` no cambian.**
+- **Notion**: `projectSpec` empuja **`Service`** como texto, junto a `Client`. Comprobado que una propiedad que falta
+  en la base **se omite sin error** (`pushRow` escribe solo lo que está en `knownProps`). Para que llegue, la owner
+  tiene que crear la propiedad.
+
+**Desviación del plan:** no se escribe el script `link-engagements.ts`. Quedan 4–5 colaboraciones activas, y el panel
+deja historial y encola el push a Notion; un script directo a la base no haría ninguna de las dos cosas.
+
+**Tests nuevos** (`tests/integration/projects.test.ts`): guardar los campos de M47 · la fecha del punto actual solo se
+mueve si cambia el texto · la lista trae el servicio y ordena por próxima acción · **dos colaboraciones del mismo
+cliente son independientes** (cerrar C-01 no toca las horas ni la próxima acción de C-02). El primer intento de este
+último pasaba `ACTIVE → DELIVERED`, una transición que la máquina de estados no permite: el error era del test.
+
+**Pendiente de la owner (no es código):**
+1. Lanzar el **sync de Notion**: los proyectos que borró allí siguen activos en CT (los 9) hasta que la reconciliación
+   los archive.
+2. Crear la propiedad **`Service`** (texto) en la base Colaboraciones.
+3. Asignar **cliente y servicio** a cada colaboración activa desde el panel.
+
+Verificado: `pnpm -r typecheck` · `pnpm lint` · `pnpm test` (**224**) · `pnpm test:integration` (**227**) ·
+`pnpm build` · `bash scripts/e2e-journeys.sh` (todos OK). M47 aplicada a la base local.
+
 ## 2026-12-27 — Twenty conectado: las etiquetas que faltaban, y una que no avisaba ✅
 
 Primer sync real del Twenty nuevo: **3 empresas, 5 personas, 1 oportunidad**, «con advertencias». El owner pasó los

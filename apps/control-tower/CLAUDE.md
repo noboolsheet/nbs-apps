@@ -24,7 +24,13 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
 - **`docs/AUDIT_2026-08-30.md`** (técnica) y **`docs/AUDIT_UIUX_2026-08-30.md`** (UI/UX) = fotos críticas con el estado
   de cada hallazgo. **`docs/AUTOMATION_BACKLOG.md`** = catálogo de automatizaciones (HAB-1/HAB-2 son los habilitadores
   que bloquean el resto; hoy **no existe canal de notificación al humano**).
-- **Secciones de la app:** Inicio · Negocio · CRM · Proyectos · Conocimiento · Portafolio · **Pagos** · Automatización ·
+- **⚑ Plan de transformación 2027 (2026-12-27):** `docs/TRANSFORMATION_PLAN_2027.md` (progreso por fase arriba) +
+  **ADR-011**. **Proyectos se llama ahora «Colaboraciones» en la interfaz** (tabla, API y `/projects` sin cambios); el
+  **tipo** de una colaboración es su **servicio** (`service_id`); el antiguo `type` se muestra como «Ámbito». **No hay
+  espacios ni selector**: todos los encargos van en una sola lista. Siguen: contratos en la ficha del cliente →
+  **MariFer** (sustituye a Pagos; reserva del 30 % **sobre lo facturado**) → Inicio → Calendario. Lo que se deja fuera:
+  **E-20**.
+- **Secciones de la app:** Inicio · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **Pagos** · Automatización ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
   `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Pagos (migración 0019/m35) es CT-nativo: cobros (IN, con cliente/contacto) y gastos (OUT, con etiqueta
@@ -45,10 +51,10 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
   tiene test. No confundir con `notes` (cuelgan de un registro) ni con `knowledge_inbox` (contenido capturado, con
   canales y promoción a la Biblioteca).
 - **`docs/FINDINGS_AND_DEFERRED.md`** = backlog vivo (hallazgos `F-*` y diferidos `E-*`, con estado 🔴/🟡/🟢).
-- **`docs/adr/`** + **`docs/DECISIONS_FROZEN.md`** = decisiones de arquitectura (por qué es como es). Hay **ADR-001..010**
+- **`docs/adr/`** + **`docs/DECISIONS_FROZEN.md`** = decisiones de arquitectura (por qué es como es). Hay **ADR-001..011**
   (005 tipo de proyecto · 006 cadena de decisiones · 007 activos reutilizables por proyecto · **008 CT es sólo la
   máquina de estados de las oportunidades** · **009 Twenty es el dueño del CRM** · **010 una Person con
-  `INDIVIDUAL_CLIENT` es un cliente**, con addendum).
+  `INDIVIDUAL_CLIENT` es un cliente**, con addendum · **011 colaboraciones, contratos y MariFer**).
 - **`docs/NOTION_INFORMATION_ARCHITECTURE.md`** = contrato del espejo a Notion (propiedad por campo, IDs de las DBs).
 - `docs/IMPLEMENTATION_ROADMAP.md` (plan de 18 milestones), `docs/DEPLOYMENT.md`, `docs/SECURITY.md`.
 - **`apps/web/content/user-guide.md`** = guía de uso para el usuario final + **matriz de información** (dueño/origen/

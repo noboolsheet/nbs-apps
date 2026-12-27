@@ -7,6 +7,8 @@ import {
   date,
   timestamp,
   boolean,
+  numeric,
+  char,
   unique,
   index,
   type AnyPgColumn,
@@ -45,6 +47,18 @@ export const projects = pgTable(
     startDate: date('start_date'),
     targetDate: date('target_date'),
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    // M47 (ADR-011) — el proyecto es la COLABORACIÓN (el encargo). Campos propios de CT; no viajan a Notion.
+    /** Qué se quiere conseguir con el encargo. */
+    objectives: text('objectives'),
+    /** «En qué punto estamos», con la fecha en que se escribió (la fija el comando al cambiar el texto). */
+    statusSummary: text('status_summary'),
+    statusSummaryAt: timestamp('status_summary_at', { withTimezone: true }),
+    nextAction: text('next_action'),
+    nextActionDate: date('next_action_date'),
+    contractedHours: numeric('contracted_hours', { precision: 8, scale: 2 }),
+    /** Importe acordado (lo «previsto»). Lo facturado y cobrado salen de las facturas, no de aquí. */
+    agreedAmount: numeric('agreed_amount', { precision: 14, scale: 2 }),
+    currencyCode: char('currency_code', { length: 3 }).notNull().default('EUR'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     archivedAt: archivedAt(),
@@ -56,6 +70,7 @@ export const projects = pgTable(
     index('projects_client_id').on(t.clientId),
     index('projects_contact_id').on(t.contactId),
     index('projects_service_id').on(t.serviceId),
+    index('projects_org_next_action_idx').on(t.organizationId, t.nextActionDate),
     index('projects_search_idx').using('gin', t.searchVector),
     inValues('projects_status_check', t.status, PROJECT_STATUS),
     inValues('projects_type_check', t.type, PROJECT_TYPE),

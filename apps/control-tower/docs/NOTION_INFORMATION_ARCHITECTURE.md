@@ -195,9 +195,18 @@ CT entity: `strategic_areas`. Campos: `name`(title), `description`(rich_text), `
 CT entity: `goals`. Campos: `name`(title), `description`(rich_text), `status`(ACTIVE/ARCHIVED), `priority`(LOW/MEDIUM/
 HIGH/URGENT), `target_date`(date), Area(relation→Strategic Areas ← `strategic_area_id`).
 
-### 4.7 Projects  ·  `⟨PENDIENTE⟩`  ·  ficha CT→Notion + notas Notion
+### 4.7 Projects → **Colaboraciones**  ·  ficha CT→Notion + notas Notion
 CT entity: `projects`. **CT dueño de la ficha**; la página de proyecto en Notion aloja Overview/Meetings/Notes
 (Notion body → ref).
+
+> **⚑ 2026-12-27 (ADR-011).** La owner renombra esta base en Notion a **«Colaboraciones»** (la clave de
+> configuración sigue siendo `projects` y el sync va por `database_id`, así que el nombre no importa). **Lo que se
+> empuja de verdad hoy** (`projectSpec` en `notion-specs.ts`) es: `Description`, `Status`, `Priority`, `Start`,
+> `Target`, **`Client` como texto** (nombre del cliente: no hay base Clients en Notion, la verdad es Twenty) y
+> **`Service` como texto** (nombre del servicio = el tipo de la colaboración). **Para que `Service` llegue hay que
+> crear en la base una propiedad de texto llamada exactamente `Service`**; si no existe, `pushRow` la omite sin error.
+> Los campos nuevos de M47 (objetivos, punto actual, próxima acción, horas, importe) son **solo de CT** y no viajan.
+> La tabla de abajo es el diseño original (relaciones) y no coincide con lo implementado en `Client`/`Service`.
 
 | Notion | Tipo | Owner | CT |
 |---|---|---|---|

@@ -14,6 +14,7 @@ import { NewRecordButton } from '@/components/ui/new-record-button';
 import { RecordLink } from '@/components/ui/record-link';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,6 +68,8 @@ export default async function ProjectsPage({
     },
     {
       header: t('projects.colRelated'),
+      // ADR-011: una sola lista para todos los encargos; el cliente es el filtro natural para verlos por cliente.
+      facet: true,
       value: (r) => (r.personal ? t('projects.personal') : (r.clientName ?? r.contactName ?? null)),
       cell: (r) =>
         r.personal ? (
@@ -77,8 +80,22 @@ export default async function ProjectsPage({
           (r.clientName ?? r.contactName ?? '—')
         ),
     },
-    { header: t('field.kind'), className: 'w-28', value: (r) => enumLabel(r.type), facet: true, cell: (r) => <span className="text-xs text-fg-muted">{enumLabel(r.type)}</span> },
+    // El «tipo» de la colaboración es su servicio (ADR-011). Dato del usuario: no se traduce.
+    { header: t('projects.colService'), value: (r) => r.serviceName, facet: true, cell: (r) => <span className="text-xs text-fg-muted">{r.serviceName ?? '—'}</span> },
     { header: t('field.status'), value: (r) => enumLabel(r.status), facet: true, cell: (r) => (r.status === 'CLOSED' ? <StatusBadge status={r.status} /> : <ProjectStatusControl id={r.id} current={r.status} />) },
+    {
+      header: t('projects.colNextAction'),
+      value: (r) => r.nextAction,
+      cell: (r) =>
+        r.nextAction || r.nextActionDate ? (
+          <span className="text-sm">
+            {r.nextAction ?? '—'}
+            {r.nextActionDate ? <span className="ml-2 text-xs text-fg-muted">{formatDate(r.nextActionDate)}</span> : null}
+          </span>
+        ) : (
+          <span className="text-fg-muted">—</span>
+        ),
+    },
     { header: t('projects.colHealth'), value: (r) => healthLabel(r.health), facet: true, cell: (r) => <HealthBadge health={r.health} /> },
     { header: t('projects.colProgress'), value: (r) => r.progress, cell: (r) => <ProgressBar value={r.progress} /> },
   ];

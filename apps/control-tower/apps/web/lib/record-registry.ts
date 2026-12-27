@@ -241,17 +241,26 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'personal', label: t('field.personal'), type: 'boolean' },
       { name: 'status', label: t('field.status'), type: 'select', options: selectableStatus(PROJECT_STATUS), commitPath: (id) => `/api/v1/projects/${id}/status` },
       // A-1 (ADR-005): tipo. CLIENT exige cliente (el back rechaza lo contrario con PROJECT_CLIENT_REQUIRED).
-      { name: 'type', label: t('field.kind'), type: 'select', options: PROJECT_TYPE, defaultValue: 'INTERNAL', hidden: (v) => v.personal === 'true' },
+      // ADR-011: el «tipo» de la colaboración es su SERVICIO (abajo). Esto es el ámbito: interno, de cliente o laboratorio.
+      { name: 'type', label: t('field.projectScope'), type: 'select', options: PROJECT_TYPE, defaultValue: 'INTERNAL', hidden: (v) => v.personal === 'true' },
       { name: 'description', label: t('field.description'), type: 'textarea' },
       { name: 'clientId', label: t('entity.client'), type: 'relation', relation: CLIENT_REL, hidden: (v) => v.personal === 'true' },
       { name: 'contactId', label: t('entity.contact'), type: 'relation', relation: CONTACT_OF_CLIENT_REL, hidden: (v) => v.personal === 'true' },
       // La oportunidad NO se edita aquí (owner 2026-09-27): un proyecto existe porque su oportunidad se ganó y se
       // cerró, así que reasignarla desde el panel no tiene sentido. El enlace entre ambos se ve en la ficha de la
       // oportunidad («Proyecto») y lo fija quien crea el proyecto desde ella.
-      { name: 'serviceId', label: t('entity.service'), type: 'relation', relation: SERVICE_REL, hidden: (v) => v.personal === 'true' },
+      { name: 'serviceId', label: t('field.projectService'), type: 'relation', relation: SERVICE_REL, hidden: (v) => v.personal === 'true' },
       { name: 'priority', label: t('field.priority'), type: 'select', options: PRIORITY },
       { name: 'startDate', label: t('field.startDate'), type: 'date' },
       { name: 'targetDate', label: t('projects.targetDate'), type: 'date' },
+      // M47 (ADR-011) — la colaboración: qué se quiere, dónde estamos, qué toca, cuánto se acordó.
+      { name: 'objectives', label: t('field.objectives'), type: 'textarea' },
+      { name: 'statusSummary', label: t('field.statusSummary'), type: 'textarea' },
+      { name: 'nextAction', label: t('field.nextAction'), type: 'text' },
+      { name: 'nextActionDate', label: t('field.nextActionDate'), type: 'date' },
+      { name: 'contractedHours', label: t('field.contractedHours'), type: 'number' },
+      { name: 'agreedAmount', label: t('field.agreedAmount'), type: 'number' },
+      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
     ],
   },
   task: {

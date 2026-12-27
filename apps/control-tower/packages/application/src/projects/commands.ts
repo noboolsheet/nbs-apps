@@ -138,6 +138,14 @@ export async function createProject(db: Database, ctx: OrgContext, input: unknow
           personal: data.personal,
           startDate: data.startDate?.toISOString().slice(0, 10),
           targetDate: data.targetDate?.toISOString().slice(0, 10),
+          objectives: data.objectives,
+          statusSummary: data.statusSummary,
+          statusSummaryAt: data.statusSummary ? new Date() : undefined,
+          nextAction: data.nextAction,
+          nextActionDate: data.nextActionDate?.toISOString().slice(0, 10),
+          contractedHours: data.contractedHours?.toFixed(2),
+          agreedAmount: data.agreedAmount?.toFixed(2),
+          currencyCode: data.currencyCode,
         })
         .returning();
       await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'project', entityId: row!.id });
@@ -183,6 +191,18 @@ export async function updateProject(db: Database, ctx: OrgContext, id: string, i
   if (data.personal !== undefined) set.personal = data.personal;
   if (data.startDate !== undefined) set.startDate = data.startDate === null ? null : data.startDate.toISOString().slice(0, 10);
   if (data.targetDate !== undefined) set.targetDate = data.targetDate === null ? null : data.targetDate.toISOString().slice(0, 10);
+  // M47 (ADR-011) — campos de la colaboración.
+  if (data.objectives !== undefined) set.objectives = data.objectives;
+  if (data.statusSummary !== undefined && data.statusSummary !== current.statusSummary) {
+    // La fecha del «punto actual» es la de su último cambio real: sin esto no se sabe si el resumen está viejo.
+    set.statusSummary = data.statusSummary;
+    set.statusSummaryAt = data.statusSummary ? new Date() : null;
+  }
+  if (data.nextAction !== undefined) set.nextAction = data.nextAction;
+  if (data.nextActionDate !== undefined) set.nextActionDate = data.nextActionDate === null ? null : data.nextActionDate.toISOString().slice(0, 10);
+  if (data.contractedHours !== undefined) set.contractedHours = data.contractedHours === null ? null : data.contractedHours.toFixed(2);
+  if (data.agreedAmount !== undefined) set.agreedAmount = data.agreedAmount === null ? null : data.agreedAmount.toFixed(2);
+  if (data.currencyCode !== undefined) set.currencyCode = data.currencyCode;
 
   try {
     return await db.transaction(async (tx) => {

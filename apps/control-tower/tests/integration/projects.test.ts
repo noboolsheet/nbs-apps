@@ -27,6 +27,7 @@ import {
   listProjectAssets,
   listAssetProjects,
   createClient,
+  createService,
   type OrgContext,
 } from '@ct/application';
 
@@ -429,6 +430,70 @@ describe('projects use cases', () => {
       const p = await createProject(tx, ctxA, { name: 'P' });
       const ajeno = await createAsset(tx, ctxB, { name: 'Ajeno', assetType: 'TEMPLATE' });
       await expect(linkProjectAsset(tx, ctxA, p.id, ajeno.id)).rejects.toMatchObject({ kind: 'NOT_FOUND' });
+    });
+  });
+
+  // ─── M47 (ADR-011): la colaboración ────────────────────────────────────────────────────────────────
+  it('M47: guarda objetivos, punto actual, próxima acción, horas e importe', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const p = await createProject(tx, ctx, {
+        name: 'Curso IA',
+        objectives: 'Que el grupo use IA en su trabajo',
+        statusSummary: 'Temario enviado',
+        nextAction: 'Preparar la sesión 1',
+        nextActionDate: '2027-01-08',
+        contractedHours: 20,
+        agreedAmount: 1500,
+      });
+      expect(p.objectives).toBe('Que el grupo use IA en su trabajo');
+      expect(p.statusSummaryAt).toBeInstanceOf(Date);
+      expect(p.nextActionDate).toBe('2027-01-08');
+      expect(Number(p.contractedHours)).toBe(20);
+      expect(Number(p.agreedAmount)).toBe(1500);
+      expect(p.currencyCode).toBe('EUR');
+    });
+  });
+
+  it('M47: la fecha del punto actual sólo cambia cuando cambia el texto', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const p = await createProject(tx, ctx, { name: 'C', statusSummary: 'A' });
+      const first = p.statusSummaryAt!;
+      const same = await updateProject(tx, ctx, p.id, { statusSummary: 'A', nextAction: 'x' });
+      expect(same.statusSummaryAt!.getTime()).toBe(first.getTime());
+      const changed = await updateProject(tx, ctx, p.id, { statusSummary: 'B' });
+      expect(changed.statusSummary).toBe('B');
+      expect(changed.statusSummaryAt!.getTime()).toBeGreaterThanOrEqual(first.getTime());
+      const cleared = await updateProject(tx, ctx, p.id, { statusSummary: null });
+      expect(cleared.statusSummaryAt).toBeNull();
+    });
+  });
+
+  it('ADR-011: la lista devuelve el servicio (el tipo) y ordena por próxima acción', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const svc = await createService(tx, ctx, { name: 'Formación en IA' });
+      await createProject(tx, ctx, { name: 'Sin fecha' });
+      await createProject(tx, ctx, { name: 'Tarde', nextActionDate: '2027-03-01', serviceId: svc.id });
+      await createProject(tx, ctx, { name: 'Pronto', nextActionDate: '2027-01-10' });
+      const rows = await listProjects(tx, ctx);
+      expect(rows.map((r) => r.name)).toEqual(['Pronto', 'Tarde', 'Sin fecha']);
+      expect(rows.find((r) => r.name === 'Tarde')!.serviceName).toBe('Formación en IA');
+    });
+  });
+
+  it('ADR-011: dos colaboraciones del mismo cliente son independientes', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const c = await createClient(tx, ctx, { name: 'Entidad A' });
+      const c1 = await createProject(tx, ctx, { name: 'C-01', type: 'CLIENT', clientId: c.id, status: 'ACTIVE', contractedHours: 10 });
+      const c2 = await createProject(tx, ctx, { name: 'C-02', type: 'CLIENT', clientId: c.id, status: 'ACTIVE', contractedHours: 16, nextActionDate: '2027-01-15' });
+      await changeProjectStatus(tx, ctx, c1.id, 'CLOSED');
+      const { project } = await getProjectDetail(tx, ctx, c2.id);
+      expect(project.status).toBe('ACTIVE');
+      expect(Number(project.contractedHours)).toBe(16);
+      expect(project.nextActionDate).toBe('2027-01-15');
     });
   });
 });

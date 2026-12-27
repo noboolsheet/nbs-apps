@@ -8,6 +8,7 @@ import {
   clients,
   contacts,
   opportunities,
+  services,
   assets,
   projectAssets,
 } from '@ct/db/schema';
@@ -50,6 +51,8 @@ export interface ProjectWithDerived extends ProjectRow {
   healthTargetDate: string | null;
   clientName: string | null;
   contactName: string | null;
+  /** El «tipo» de la colaboración es su servicio (ADR-011). */
+  serviceName: string | null;
 }
 
 /** Nombre mostrable de un contacto: "Nombre Apellido" o email. */
@@ -90,6 +93,7 @@ function enrich(
   now: Date,
   clientName: string | null,
   contactName: string | null,
+  serviceName: string | null = null,
 ): ProjectWithDerived {
   const total = counts?.total ?? 0;
   const done = counts?.done ?? 0;
@@ -104,6 +108,7 @@ function enrich(
     healthTargetDate: healthDetail.targetDate,
     clientName,
     contactName,
+    serviceName,
   };
 }
 
@@ -122,14 +127,22 @@ export async function listProjects(
     filter?.clientId ? eq(projects.clientId, filter.clientId) : undefined,
     filter?.type ? eq(projects.type, filter.type) : undefined,
   );
-  const [rows, counts, clientRows, contactRows] = await Promise.all([
-    db.select().from(projects).where(where).orderBy(desc(projects.createdAt)).limit(rowCap(limit)),
+  const [rows, counts, clientRows, contactRows, serviceRows] = await Promise.all([
+    // ADR-011: lo que tiene una próxima acción con fecha va primero (la más cercana arriba); lo demás, por creación.
+    db
+      .select()
+      .from(projects)
+      .where(where)
+      .orderBy(sql`${projects.nextActionDate} asc nulls last`, desc(projects.createdAt))
+      .limit(rowCap(limit)),
     taskCountsByProject(db, ctx),
     db.select({ id: clients.id, name: clients.name }).from(clients).where(orgEq(clients.organizationId, ctx)),
     db.select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, email: contacts.email }).from(contacts).where(orgEq(contacts.organizationId, ctx)),
+    db.select({ id: services.id, name: services.name }).from(services).where(orgEq(services.organizationId, ctx)),
   ]);
   const clientById = new Map(clientRows.map((c) => [c.id, c.name]));
   const contactById = new Map(contactRows.map((c) => [c.id, contactLabel(c)]));
+  const serviceById = new Map(serviceRows.map((s) => [s.id, s.name]));
   return rows.map((p) =>
     enrich(
       p,
@@ -137,6 +150,7 @@ export async function listProjects(
       now,
       p.clientId ? (clientById.get(p.clientId) ?? null) : null,
       p.contactId ? (contactById.get(p.contactId) ?? null) : null,
+      p.serviceId ? (serviceById.get(p.serviceId) ?? null) : null,
     ),
   );
 }
@@ -185,7 +199,10 @@ export async function getProjectDetail(db: Database, ctx: OrgContext, id: string
     ? (await db.select({ firstName: contacts.firstName, lastName: contacts.lastName, email: contacts.email }).from(contacts).where(and(eq(contacts.id, project.contactId), orgEq(contacts.organizationId, ctx))))[0]
     : undefined;
   const contactName = contactRow ? contactLabel(contactRow) : null;
-  const enriched = enrich(project, { total: projectTasks.length, done }, new Date(), clientName, contactName);
+  const serviceName = project.serviceId
+    ? ((await db.select({ name: services.name }).from(services).where(and(eq(services.id, project.serviceId), orgEq(services.organizationId, ctx))))[0]?.name ?? null)
+    : null;
+  const enriched = enrich(project, { total: projectTasks.length, done }, new Date(), clientName, contactName, serviceName);
 
   return { project: enriched, phases, tasks: projectTasks, deliverables: projectDeliverables };
 }

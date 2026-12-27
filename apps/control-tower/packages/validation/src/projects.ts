@@ -12,6 +12,29 @@ import {
 const name = z.string().trim().min(1).max(200);
 const optionalText = z.string().trim().max(5000).optional();
 
+/** M47 (ADR-011) — campos de la colaboración. Horas e importe: números ≥ 0 (el panel los manda como number). */
+const hours = z.coerce.number().min(0).max(100_000);
+const money = z.coerce.number().min(0).max(1_000_000_000);
+const currency = z.string().trim().length(3).transform((c) => c.toUpperCase());
+const engagementCreate = {
+  objectives: optionalText,
+  statusSummary: optionalText,
+  nextAction: optionalText,
+  nextActionDate: z.coerce.date().optional(),
+  contractedHours: hours.optional(),
+  agreedAmount: money.optional(),
+  currencyCode: currency.optional(),
+};
+const engagementUpdate = {
+  objectives: optionalText.nullish(),
+  statusSummary: optionalText.nullish(),
+  nextAction: optionalText.nullish(),
+  nextActionDate: z.coerce.date().nullish(),
+  contractedHours: hours.nullish(),
+  agreedAmount: money.nullish(),
+  currencyCode: currency.optional(),
+};
+
 export const createProjectSchema = z.object({
   name,
   slug: z
@@ -31,6 +54,7 @@ export const createProjectSchema = z.object({
   startDate: z.coerce.date().optional(),
   targetDate: z.coerce.date().optional(),
   personal: z.boolean().optional(), // proyecto "personal" (del owner para sí mismo)
+  ...engagementCreate,
 });
 
 /** Edición de metadatos del proyecto (el estado va por su endpoint `/status`). */
@@ -46,6 +70,7 @@ export const updateProjectSchema = z.object({
   startDate: z.coerce.date().nullish(),
   targetDate: z.coerce.date().nullish(),
   personal: z.boolean().optional(), // proyecto "personal" (del owner para sí mismo)
+  ...engagementUpdate,
 });
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;

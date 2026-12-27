@@ -34,7 +34,8 @@ import { SourceBadge } from '@/components/ui/source-badge';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
-import { formatDate } from '@/lib/i18n/format';
+import { formatDate, formatDateTime, formatMoney } from '@/lib/i18n/format';
+import { Card } from '@/components/ui/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,7 +140,53 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <StatusBadge status={project.status} />
         <HealthBadge health={project.health} />
         <ProgressBar value={project.progress} />
+        <RecordLink entity="project" id={project.id} className="ml-auto rounded-lg border border-line px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-muted">
+          {t('common.edit')}
+        </RecordLink>
       </div>
+
+      {/* ADR-011 — lo que hay que saber de la colaboración de un vistazo, antes de las pestañas. Se edita en el panel. */}
+      <section aria-label={t('projects.engagement')} className="grid gap-3 md:grid-cols-2">
+        <Card className="p-4">
+          <h2 className="text-sm font-semibold">{t('projects.objectives')}</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm">
+            {project.objectives ?? <span className="text-fg-muted">{t('projects.objectivesEmpty')}</span>}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <h2 className="text-sm font-semibold">{t('projects.statusSummary')}</h2>
+          {project.statusSummary ? (
+            <>
+              <p className="mt-2 whitespace-pre-wrap text-sm">{project.statusSummary}</p>
+              {project.statusSummaryAt ? (
+                <p className="mt-1 text-xs text-fg-muted">{t('projects.statusSummaryAt', { fecha: formatDateTime(project.statusSummaryAt) })}</p>
+              ) : null}
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-fg-muted">{t('projects.statusSummaryEmpty')}</p>
+          )}
+        </Card>
+        <Card className="p-4">
+          <h2 className="text-sm font-semibold">{t('projects.nextAction')}</h2>
+          {project.nextAction || project.nextActionDate ? (
+            <p className="mt-2 text-sm">
+              {project.nextAction ?? '—'}
+              {project.nextActionDate ? <span className="ml-2 text-xs text-fg-muted">{formatDate(project.nextActionDate)}</span> : null}
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-fg-muted">{t('projects.nextActionEmpty')}</p>
+          )}
+        </Card>
+        <Card className="p-4">
+          <h2 className="text-sm font-semibold">{t('projects.hoursAndMoney')}</h2>
+          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+            <dt className="text-fg-muted">{t('projects.contractedHours')}</dt>
+            <dd className="tabular-nums">{project.contractedHours != null ? Number(project.contractedHours) : '—'}</dd>
+            <dt className="text-fg-muted">{t('projects.agreedAmount')}</dt>
+            <dd className="tabular-nums">{project.agreedAmount != null ? formatMoney(project.agreedAmount, project.currencyCode) : '—'}</dd>
+          </dl>
+        </Card>
+      </section>
 
       <Tabs
         tabs={[
@@ -160,7 +207,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                       <ProjectStatusControl id={project.id} current={project.status} />
                     ),
                   },
-                  { label: t('field.kind'), value: enumLabel(project.type) },
+                  { label: t('field.projectService'), value: project.serviceName },
+                  { label: t('field.projectScope'), value: enumLabel(project.type) },
                   { label: t('projects.colRelated'), value: project.clientName ?? project.contactName ?? null },
                   // La salud es derivada, así que el MOTIVO también: «En riesgo» a secas no dice qué mirar.
                   // Sólo se pinta la fila si el proyecto no está saludable (si lo está, no hay nada que explicar).

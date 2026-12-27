@@ -10,6 +10,10 @@
 
 Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisión de arquitectura.
 
+> **⚑ Nota (2026-12-27).** Empieza el **plan de transformación 2027** (`TRANSFORMATION_PLAN_2027.md`, ADR-011):
+> Colaboraciones → contratos → MariFer → Inicio → Calendario. Lo que ese plan deja fuera a propósito está en **E-20**.
+> Fase 1 (Colaboraciones, M47) cerrada el mismo día.
+
 > **⚑ Nota (2026-12-26).** El owner pasa a trabajar **en local en el Mac** y a usar el CRM de verdad desde cero. En
 > esa tanda salió **F-43** (nuevo y cerrado el mismo día): desconectar una integración con historial de syncs daba
 > «error interno» porque `sync_runs.integration_id` tiene FK sin `ON DELETE`. Nada más del backlog cambió de estado.
@@ -1344,6 +1348,26 @@ que un rol de persona en una empresa se avisa en vez de guardarse · campo **pro
 `[]` declarado por Twenty **sí** se escribe (vacío ≠ ausente), y las etiquetas desconocidas se avisan **aparte** de las
 de personas. Las demás propuestas (una lista separada de proveedores; un filtro que escondiera lo que no es cliente) se
 descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
+
+### E-20 · Lo que el plan de transformación 2027 deja fuera a propósito 🟡 DIFERIDO (2026-12-27)
+
+- **De dónde sale:** el plan único de transformación (`docs/TRANSFORMATION_PLAN_2027.md`, ADR-011) cruzó dos
+  documentos de la owner con el código. La owner priorizó **Colaboraciones, contratos, MariFer (finanzas y
+  calendario fiscal) e Inicio**. Esto otro se comprobó en el código y queda **anotado, no hecho**:
+  1. **Twenty: releer el stage antes de escribirlo.** `push-twenty.ts` hace el `PATCH` del `stage` sin mirar antes qué
+     valor tiene en Twenty. Si alguien lo cambió allí entre medias, CT lo pisa. Lo que haría falta: un `GET` previo,
+     comparar con el `stage` del momento de encolar y, si no coincide, abortar y abrir una discrepancia.
+  2. **Evidencia para `PROPOSAL_SENT` y `ONBOARDED`.** Los documentos piden exigir una prueba (envío real o
+     incorporación confirmada) antes de esas dos transiciones. Hoy cualquier transición permitida pasa sin más.
+  3. **Calendario de Management Academy en modo «solo ocupado».** `calendar_events.raw` guarda el evento **entero**
+     (título, asistentes, descripción). Antes de conectar un calendario con datos de un tercero, hace falta un
+     `busyOnly` por calendario que descarte todo salvo inicio y fin.
+  4. **Sesiones y saldos de horas** (horas impartidas por clase, paquetes de alumnos privados). El bloque de horas de
+     la ficha enseña de momento solo las **contratadas**.
+  5. **Integraciones en cinco pestañas, Learning completo, agentes, Gmail y Sheets.**
+- **Descartado (owner, 2026-12-27):** los **seis espacios** con selector global (MariFer/Learning/Academy/Schools/
+  Private/Software). Todos los encargos van en una sola lista (ADR-011). Y **IET** no existe: se coló en la
+  documentación.
 
 ### F-42 · El rol más común de Twenty no estaba en el contrato, y un stage desconocido caía a «Prospecto» en silencio ✅ RESUELTO (2026-10-02)
 
