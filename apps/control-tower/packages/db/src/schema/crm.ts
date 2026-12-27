@@ -95,6 +95,10 @@ export const opportunities = pgTable(
     estimatedValue: numeric('estimated_value', { precision: 14, scale: 2 }),
     currencyCode: char('currency_code', { length: 3 }),
     expectedCloseDate: date('expected_close_date'),
+    // M50 (F-44): empresa y contacto ESCRITOS en la oportunidad de Twenty (campos de texto `companyName` y
+    // `contactName`), para el prospecto que todavía no es una empresa del CRM. Identifican; no deciden (E-19).
+    companyName: varchar('company_name'),
+    contactName: varchar('contact_name'),
     source: varchar('source'),
     notes: text('notes'),
     createdAt: createdAt(),

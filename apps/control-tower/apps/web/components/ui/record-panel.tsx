@@ -421,6 +421,11 @@ export function RecordPanel() {
                       {t('panel.ownedByProvider', { provider: PROVIDER_LABEL[source.provider] ?? source.provider })}
                     </span>
                   )}
+                  {f.localOnly && !isNew && source && PROVIDER_LABEL[source.provider] && (
+                    <span className="text-xs text-fg-subtle">
+                      {t('panel.localOnly', { provider: PROVIDER_LABEL[source.provider]! })}
+                    </span>
+                  )}
                 </div>
                 );
               })}

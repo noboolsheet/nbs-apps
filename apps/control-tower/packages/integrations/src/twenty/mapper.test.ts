@@ -117,6 +117,14 @@ describe('twenty mapper', () => {
     expect(mapOpportunity({ id: 'o8', name: 'Trato', stage: 'WON' }).unknownStage).toBeUndefined();
   });
 
+  it('trae la empresa y el contacto escritos en la oportunidad, para el prospecto sin empresa en el CRM (F-44)', () => {
+    // Caso real: «Figura Sales & Marketing» sin `companyId` y con `companyName: 'To Drink'`. Antes salía «Sin cliente».
+    const o = mapOpportunity({ id: 'o7', name: 'Figura', stage: 'EVALUATING', companyId: null, companyName: 'To Drink', contactName: 'Avocatissimo' });
+    expect(o).toMatchObject({ companyExternalId: undefined, companyName: 'To Drink', contactName: 'Avocatissimo' });
+    // En un Twenty sin esos campos, simplemente no llegan.
+    expect(mapOpportunity({ id: 'o6', name: 'Trato', stage: 'WON' })).toMatchObject({ companyName: undefined, contactName: undefined });
+  });
+
   describe('write-back CT → Twenty (ADR-009: sólo el stage de la oportunidad)', () => {
     // Aquí había también `companyPatch` (cliente) y `personPatch` (contacto). Se retiraron el 2026-09-26 con el
     // write-back: todo lo que llega de Twenty es de Twenty y se edita allí.

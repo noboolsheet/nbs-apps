@@ -164,6 +164,8 @@ export async function createOpportunity(db: Database, ctx: OrgContext, input: un
         estimatedValue: data.estimatedValue?.toFixed(2),
         currencyCode: data.currencyCode,
         expectedCloseDate: data.expectedCloseDate?.toISOString().slice(0, 10),
+        companyName: data.companyName,
+        contactName: data.contactName,
         source: data.source,
         notes: data.notes,
         closedAt: isOpportunityStageTerminal(data.stage) ? new Date() : null,

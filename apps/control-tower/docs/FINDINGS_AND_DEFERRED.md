@@ -1682,9 +1682,23 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
      y se calcula al pintar, sin leer el DOM; el `<h1>` sólo se lee en las fichas con id. Cada acceso lleva su sección
      («Integraciones · Sistema»). La clave de `localStorage` pasó a `v2`, para olvidar lo mal guardado. `nav.test.ts`
      falla si se añade una página fija sin nombre o si queda un nombre de una ruta que ya no existe.
-  2. La tarjeta de oportunidad repite el estado tres veces.
-  3. Una oportunidad sale «Sin cliente» aunque en Twenty tiene empresa («To Drink»). Hay que investigar el mapeo.
-  4. El estado Activo/Inactivo de Clientes no dice que es propio de CT (no viaja a Twenty, ADR-009).
+  2. ~~La tarjeta de oportunidad repite el estado tres veces.~~ ✅ 2026-12-27. Fuera el `StatusBadge`: la etapa
+     exacta se ve sólo en el desplegable, y la cabecera de la columna dice en su tooltip qué etapas agrupa. La tarjeta
+     lleva nombre, empresa, cierre estimado, desplegable y «Abrir en Twenty ↗» (con la URL de `external_identities`).
+     El «Próximo seguimiento» del análisis no se pone: CT no tiene ese dato.
+  3. ~~Una oportunidad sale «Sin cliente» aunque en Twenty tiene empresa («To Drink»).~~ ✅ 2026-12-27.
+     - **Causa:** en Twenty esa oportunidad **no tiene `companyId`**. «To Drink» y «Avocatissimo» están en dos campos
+       de texto de la oportunidad (`companyName`, `contactName`), pensados para el prospecto que aún no es empresa
+       del CRM, y el pull no los traía.
+     - **Arreglo:** migración **M50** (`0034_m50_opportunity_prospect_names.sql`, `opportunities.company_name`/
+       `contact_name`). El mapper los lee, el sync los escribe (`null` si en Twenty se vacían) y quedan bloqueados como
+       de Twenty en `FIELD_OWNERSHIP`. Se ven en la tarjeta, la ficha y el panel cuando no hay cliente.
+     - **Nombres de campo:** fijos, no configurables como los roles; en un Twenty sin esos campos no llega nada.
+     - **Probado:** con un sync real contra el Twenty local.
+  4. ~~El estado Activo/Inactivo de Clientes no dice que es propio de CT.~~ ✅ 2026-12-27.
+     - **Verificado:** `TWENTY_MIRRORED` sólo contiene `opportunity`, así que el estado del cliente nunca se envía.
+     - **Cambio:** el campo lleva `localOnly` en el registro y el panel dice «Propio de Control Tower: no se envía a
+       Twenty».
   5. Conviven «Portfolio» y «Portafolio», y hay anglicismos en la interfaz (*learning path*, *check*, *sync*).
   6. «Desconectar» está junto a «Sincronizar ahora» y con el mismo peso.
   7. «Purgar ahora» está junto a los ajustes normales y no dice cuánto va a borrar.

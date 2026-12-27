@@ -42,6 +42,20 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — UI/UX fase 0.2–0.4: tarjeta de oportunidad, empresa del prospecto y estado de cliente (F-44.2–4)
+
+- **Tarjeta de oportunidad.** Fuera el badge de etapa, que repetía lo que dicen la columna y el desplegable. La
+  cabecera de la columna lista sus etapas en el tooltip. Se añaden el cierre estimado y «Abrir en Twenty ↗».
+- **«Sin cliente» con «To Drink».** En Twenty esa oportunidad no tiene `companyId`; la empresa y el contacto están en
+  los campos de texto `companyName`/`contactName`.
+  - **Migración M50** (`0034`): `opportunities.company_name` y `contact_name`.
+  - El sync los trae y quedan bloqueados como de Twenty (`FIELD_OWNERSHIP`). Se ven en la tarjeta, en la ficha, en
+    el panel y en la lista de archivadas.
+  - Probado con un sync real contra el Twenty local: «To Drink» / «Avocatissimo».
+- **Estado de cliente.** Comprobado que no viaja a Twenty (`TWENTY_MIRRORED = {opportunity}`). Ahora el panel lo
+  dice, con un `localOnly` nuevo en `PanelField`.
+- **Verificación:** typecheck · lint · unit 247 · integración 247 · build. M50 está aplicada en la base local.
+
 ## 2026-12-27 — UI/UX fase 0.1: «Más usados» con nombres que corresponden (F-44.1)
 
 - **El fallo:** salían tres «Inicio» que llevaban a Integraciones, Automatizaciones y Biblioteca. El nombre se leía

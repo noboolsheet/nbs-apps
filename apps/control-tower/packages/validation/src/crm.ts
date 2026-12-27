@@ -44,6 +44,8 @@ export const createOpportunitySchema = z.object({
   estimatedValue: z.number().nonnegative().optional(),
   currencyCode: z.string().trim().length(3).toUpperCase().optional(),
   expectedCloseDate: z.coerce.date().optional(),
+  companyName: z.string().trim().max(200).optional(),
+  contactName: z.string().trim().max(200).optional(),
   source: z.string().trim().max(120).optional(),
   notes: optionalText,
 });

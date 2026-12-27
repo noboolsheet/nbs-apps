@@ -88,6 +88,12 @@ export interface PanelField {
   derivedFrom?: { entity: string; idField: string; valueField: string };
   /** Proveedores externos que POSEEN este campo: se bloquea (solo lectura) si el registro vino de uno de ellos. */
   ownedBy?: readonly string[];
+  /**
+   * Lo contrario de `ownedBy`: campo PROPIO de CT en un registro que viene de un proveedor (p. ej. el estado de un
+   * cliente de Twenty). Se edita aquí y nunca viaja al origen; el panel lo dice para que no parezca un descuido de
+   * la regla «lo de Twenty no se toca» (F-44).
+   */
+  localOnly?: boolean;
   commitPath?: (id: string) => string; // override del endpoint de autoguardado (edición)
   commitKey?: string; // override de la clave del payload (por defecto = name)
 }
@@ -194,7 +200,8 @@ export const RECORDS: Record<string, RecordSpec> = {
     pick: (d) => (d as { client: Record<string, unknown> }).client,
     fields: [
       { name: 'name', label: t('field.name'), type: 'text', required: true, ownedBy: ['TWENTY'] },
-      { name: 'status', label: t('field.status'), type: 'select', options: CLIENT_STATUS },
+      // Propio de CT (ADR-009): no se envía a Twenty. `localOnly` lo dice en el panel.
+      { name: 'status', label: t('field.status'), type: 'select', options: CLIENT_STATUS, localOnly: true },
       // Guarda el **Organization Type** de Twenty (Empresa, Centro educativo, Autónomo…), de ahí la etiqueta.
       { name: 'industry', label: t('field.organizationType'), type: 'text', ownedBy: ['TWENTY'] },
       { name: 'websiteUrl', label: t('field.websiteUrl'), type: 'text', ownedBy: ['TWENTY'] },
@@ -241,6 +248,9 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'stage', label: t('field.stage'), type: 'select', options: OPPORTUNITY_STAGE, commitPath: (id) => `/api/v1/opportunities/${id}/stage`, commitKey: 'stage' },
       { name: 'name', label: t('field.name'), type: 'text', required: true, ownedBy: ['TWENTY'] },
       { name: 'clientId', label: t('entity.client'), type: 'relation', relation: CLIENT_REL, ownedBy: ['TWENTY'] },
+      // F-44: empresa y contacto escritos en la oportunidad, para el prospecto que aún no es empresa del CRM.
+      { name: 'companyName', label: t('field.prospectCompany'), type: 'text', ownedBy: ['TWENTY'] },
+      { name: 'contactName', label: t('field.prospectContact'), type: 'text', ownedBy: ['TWENTY'] },
       { name: 'estimatedValue', label: t('field.estimatedValue'), type: 'number', ownedBy: ['TWENTY'] },
       { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, ownedBy: ['TWENTY'] },
       { name: 'expectedCloseDate', label: t('field.expectedCloseDate'), type: 'date', ownedBy: ['TWENTY'] },

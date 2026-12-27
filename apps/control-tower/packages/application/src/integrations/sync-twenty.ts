@@ -341,6 +341,9 @@ export async function syncTwenty(
             currencyCode: o.currencyCode,
             expectedCloseDate: o.expectedCloseDate,
             clientId,
+            // `null` y no `undefined`: si en Twenty se borra el texto, aquí también se borra.
+            companyName: o.companyName ?? null,
+            contactName: o.contactName ?? null,
             updatedAt: new Date(),
           })
           .where(and(eq(opportunities.id, existing), orgEq(opportunities.organizationId, ctx)));
@@ -354,6 +357,8 @@ export async function syncTwenty(
           estimatedValue: o.estimatedValue,
           currencyCode: o.currencyCode,
           expectedCloseDate: o.expectedCloseDate,
+          companyName: o.companyName,
+          contactName: o.contactName,
         });
         await upsertIdentity(db, ctx, { provider: P, externalType: 'opportunity', externalId: o.externalId, internalType: 'opportunity', internalId: opp.id, metadata: { url: twentyRecordUrl(opts.crmBaseUrl, 'opportunity', o.externalId) } });
         summary.opportunities.created++;

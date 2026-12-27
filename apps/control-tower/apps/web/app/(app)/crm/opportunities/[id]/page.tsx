@@ -126,7 +126,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
                           <Link className="underline underline-offset-2" href={`/crm/clients/${opp.clientId}`}>
                             {clientName ?? opp.clientId.slice(0, 8) + '…'}
                           </Link>
-                        ) : null,
+                        ) : (opp.companyName ?? null),
                       },
                       {
                         label: t('crm.viewContact'),
@@ -134,7 +134,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
                           <Link className="underline underline-offset-2" href={`/crm/contacts/${opp.primaryContactId}`}>
                             {contactName || opp.primaryContactId.slice(0, 8) + '…'}
                           </Link>
-                        ) : null,
+                        ) : (opp.contactName ?? null),
                       },
                       {
                         // Ganada → proyecto. La automatización está SUSPENDIDA (owner 2026-09-27): aquí se ve si

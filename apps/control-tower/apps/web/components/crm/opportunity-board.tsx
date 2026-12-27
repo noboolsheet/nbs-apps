@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
+import { enumLabel } from '@/lib/labels';
 
 export type BoardColumn = { key: string; stages: string[] };
 export type BoardCard = { id: string; stage: string; content: ReactNode };
@@ -23,7 +24,11 @@ export function OpportunityBoard({ columns, cards }: { columns: BoardColumn[]; c
           const colCards = cards.filter((c) => col.stages.includes(c.stage));
           return (
             <div key={col.key} className="flex min-w-0 flex-col gap-2">
-              <div className="flex items-center justify-between px-1 text-sm font-medium">
+              <div
+                className="flex items-center justify-between px-1 text-sm font-medium"
+                // F-44: una columna agrupa varias etapas; aquí se dice cuáles (la tarjeta enseña la suya exacta).
+                title={t('crm.columnStages', { stages: col.stages.map((s) => enumLabel(s)).join(', ') })}
+              >
                 <span>{col.key}</span>
                 <span className="font-normal text-fg-subtle">({colCards.length})</span>
               </div>

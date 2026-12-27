@@ -156,6 +156,15 @@ export function mapTask(raw: TwentyRawRecord): NormalizedTask {
   };
 }
 
+/**
+ * Campos de texto de la oportunidad con la empresa y el contacto del prospecto (F-44, 2026-12-27). En este Twenty la
+ * oportunidad «Figura Sales & Marketing» no tiene `companyId` (To Drink aún no es una empresa del CRM) y sí
+ * `companyName: 'To Drink'`; sin traerlos, la tarjeta decía «Sin cliente». Nombres fijos y no configurables a
+ * diferencia de los roles: si no existen en otro Twenty, simplemente no llegan y no se pierde nada.
+ */
+export const OPPORTUNITY_COMPANY_NAME_FIELD = 'companyName';
+export const OPPORTUNITY_CONTACT_NAME_FIELD = 'contactName';
+
 export function mapOpportunity(raw: TwentyRawRecord): NormalizedOpportunity {
   const amount = raw.amount;
   let estimatedValue: number | undefined;
@@ -178,6 +187,8 @@ export function mapOpportunity(raw: TwentyRawRecord): NormalizedOpportunity {
     currencyCode,
     expectedCloseDate: close ? close.slice(0, 10) : undefined,
     companyExternalId: str(raw.companyId),
+    companyName: str((raw as Record<string, unknown>)[OPPORTUNITY_COMPANY_NAME_FIELD]),
+    contactName: str((raw as Record<string, unknown>)[OPPORTUNITY_CONTACT_NAME_FIELD]),
   };
 }
 

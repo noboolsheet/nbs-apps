@@ -39,7 +39,7 @@ export const FIELD_OWNERSHIP: Record<string, Record<string, readonly string[]>> 
   // Twenty, y lo único que se mueve desde CT es el `stage` (por eso NO aparece en esta lista: no está bloqueado,
   // es justo lo único que CT empuja de vuelta). Todo lo demás lo posee Twenty y el pull lo reescribe en cada sync.
   opportunity: {
-    TWENTY: ['name', 'clientId', 'estimatedValue', 'currencyCode', 'expectedCloseDate'],
+    TWENTY: ['name', 'clientId', 'companyName', 'contactName', 'estimatedValue', 'currencyCode', 'expectedCloseDate'],
   },
 } as const;
 

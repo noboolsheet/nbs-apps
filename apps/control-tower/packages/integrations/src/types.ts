@@ -71,6 +71,9 @@ export interface NormalizedOpportunity {
   currencyCode?: string;
   expectedCloseDate?: string; // YYYY-MM-DD
   companyExternalId?: string;
+  /** Empresa y contacto escritos a mano en la oportunidad (campos de texto de Twenty), sin relación al CRM. */
+  companyName?: string;
+  contactName?: string;
 }
 
 export interface NormalizedTask {

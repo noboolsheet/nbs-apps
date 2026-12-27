@@ -36,7 +36,15 @@ export default async function OpportunitiesPage() {
   ]);
   const clientById = new Map(clients.map((c) => [c.id, c.name]));
   const providerByOpp = new Map(identities.map((i) => [i.internalId, i.provider]));
-  const clientName = (id: string | null) => (id ? (clientById.get(id) ?? '—') : t('crm.noClient'));
+  const urlByOpp = new Map(
+    identities.map((i) => [i.internalId, (i.metadata as { url?: string } | null)?.url ?? null] as const),
+  );
+  /**
+   * Quién es la otra parte. Si la oportunidad cuelga de un cliente del CRM, su nombre; si no, la empresa escrita a
+   * mano en la oportunidad de Twenty (`companyName`, F-44): un prospecto que todavía no es empresa del CRM.
+   */
+  const counterpart = (o: { clientId: string | null; companyName: string | null }) =>
+    o.clientId ? (clientById.get(o.clientId) ?? '—') : (o.companyName ?? t('crm.noClient'));
   const money = (v: string | null, cur: string | null) => (v ? `${v} ${cur ?? ''}`.trim() : '—');
 
   // ─── Vista ACTIVAS: el Kanban de 4 columnas ──────────────────────────────────────────────────────────
@@ -53,18 +61,32 @@ export default async function OpportunitiesPage() {
           stage: o.stage,
           content: (
             <>
-              {/* Etiqueta del stage exacto: diferencia cards dentro de la misma columna. */}
-              <StatusBadge status={o.stage} />
+              {/* F-44: la etapa se ve UNA vez, en el desplegable (antes también como badge, y la columna la repetía). */}
               <RecordLink entity="opportunity" id={o.id} className="font-medium underline-offset-2 hover:underline">
                 {o.name}
               </RecordLink>
               <div className="text-xs text-fg-muted">
-                {clientName(o.clientId)}
+                {counterpart(o)}
                 {o.estimatedValue ? ` · ${o.estimatedValue} ${o.currencyCode ?? ''}` : ''}
               </div>
-              <SourceBadge source={providerByOpp.get(o.id) ?? 'NATIVE'} />
-              {/* Ruta accesible (teclado) y alternativa al arrastre. */}
+              {o.expectedCloseDate && (
+                <div className="text-xs text-fg-subtle">
+                  {t('crm.expectedClose')} · {fmtDate(o.expectedCloseDate)}
+                </div>
+              )}
               <OpportunityStageControl id={o.id} current={o.stage} />
+              {urlByOpp.get(o.id) ? (
+                <a
+                  href={urlByOpp.get(o.id)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-link underline-offset-2 hover:underline"
+                >
+                  {t('crm.openInTwenty')} ↗
+                </a>
+              ) : (
+                <SourceBadge source={providerByOpp.get(o.id) ?? 'NATIVE'} />
+              )}
             </>
           ),
         }))}
@@ -87,9 +109,9 @@ export default async function OpportunitiesPage() {
     {
       header: t('entity.client'),
       className: 'w-48',
-      value: (o) => clientName(o.clientId),
+      value: (o) => counterpart(o),
       facet: true,
-      cell: (o) => <span className="text-fg-muted">{clientName(o.clientId)}</span>,
+      cell: (o) => <span className="text-fg-muted">{counterpart(o)}</span>,
     },
     {
       header: t('field.stage'),
