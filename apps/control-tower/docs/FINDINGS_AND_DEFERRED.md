@@ -17,6 +17,10 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
 > E-9a · E-18 · A-7/E-11. Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
 
+> **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
+> encargó la owner. Sus correcciones inmediatas están en **F-44**, y lo que deja fuera (con el selector de ámbito ❌), en
+> **E-21**.
+
 > **⚑ Nota (2026-12-27): ya no hay servidor.** El servidor casero (vibox) se **apagó el 2026-12-26 y no vuelve**; CT
 > corre sólo en local, en el Mac. Puede que haya un **VPS** en el futuro, no por ahora (owner). Lo que estaba
 > «pendiente de una acción en el servidor» se queda así:
@@ -1666,3 +1670,35 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   retiró a propósito); (c) **retirarlos del modelo** con una migración.
 - **Nota:** lo que sí es CT-only y NO está en duda: `closed_at`/`archived_at` (contabilidad de la máquina de estados)
   y las **tareas de preventa** (`tasks.opportunity_id`), que nunca han ido a Twenty.
+
+### F-44 · Correcciones inmediatas del análisis UI/UX de 2026-12-27 🟡 ABIERTO (fase 0 de `UIUX_PLAN_2027.md`)
+
+- **De dónde sale:** el análisis heurístico de la interfaz que encargó la owner (`~/Downloads/Analisis UI_UX.docx`),
+  contrastado con el código en `89bc391`. El detalle de cada punto y dónde se arregla está en la tabla de la fase 0
+  de `docs/UIUX_PLAN_2027.md`.
+- **Lo que queda abierto** (se tacha cada punto al cerrarlo):
+  1. «Más usados» muestra nombres que no son su destino (tres «Inicio», una oportunidad que lleva al tablero).
+  2. La tarjeta de oportunidad repite el estado tres veces.
+  3. Una oportunidad sale «Sin cliente» aunque en Twenty tiene empresa («To Drink»). Hay que investigar el mapeo.
+  4. El estado Activo/Inactivo de Clientes no dice que es propio de CT (no viaja a Twenty, ADR-009).
+  5. Conviven «Portfolio» y «Portafolio», y hay anglicismos en la interfaz (*learning path*, *check*, *sync*).
+  6. «Desconectar» está junto a «Sincronizar ahora» y con el mismo peso.
+  7. «Purgar ahora» está junto a los ajustes normales y no dice cuánto va a borrar.
+  8. El aviso de autoguardado está al final del panel.
+  9. Los selectores vacíos muestran un «—».
+  10. Los botones dicen «Nuevo» para todo, y aparece «Nuevo · Pago» también para los ingresos.
+  11. Falta `Europe/Rome` en la lista de zonas horarias.
+  12. El buscador no distingue registros con el mismo nombre.
+
+### E-21 · Lo que el plan de rediseño UI/UX deja fuera 🟢 DIFERIDO (2026-12-27)
+
+- **Diferido:**
+  - dashboard personalizable (reordenar, ocultar y redimensionar widgets);
+  - notificaciones al usuario, que dependen de HAB-1;
+  - redimensionar columnas y virtualización de tablas, que con `LIST_LIMIT` no hacen falta todavía.
+- **❌ Descartado (owner, 2026-12-27):**
+  - el **selector de «ámbito profesional»** y los dashboards por ámbito, por lo mismo que los seis espacios de E-20
+    (ADR-011). Si se separa Management Academy, será con permisos (E-11), no con un filtro visual;
+  - **volver a la barra superior**, porque se queda la barra lateral de `89bc391`;
+  - **arrastrar en el kanban de oportunidades**, que sigue igual que en B-1;
+  - **los skeletons**, retirados el 2026-09-01.

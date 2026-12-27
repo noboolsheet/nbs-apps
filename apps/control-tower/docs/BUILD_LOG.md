@@ -35,10 +35,25 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > - ~~pulsar **Sync now** en Google Calendar~~ ✅ 2026-12-27: hecho; la caché tiene ya los dos calendarios en la ventana
 >   nueva. Y el **sync diario vuelve a estar encendido en local** (`SYNC_DAILY_HOUR=7`, ver entrada de hoy).
 >
-> **Abierto en el backlog:** E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
+> **Siguiente trabajo de código: plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), empezando por la fase 0 (F-44).
+>
+> **Abierto en el backlog:** F-44 · E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-27 — Plan de rediseño UI/UX (`UIUX_PLAN_2027.md`)
+
+La owner encargó un análisis heurístico de la interfaz (`~/Downloads/Analisis UI_UX.docx`, 5,2/10 → objetivo 9/10).
+Se contrastó con el código y salió un plan de 12 fases (0–11). Las fases 0–3 tienen detalle de ejecución y las 4–11,
+alcance y criterio de aceptación. **Sólo documentación, sin código.**
+
+- **Decisiones de la owner:** no vuelve la barra superior; el selector de «ámbito profesional» queda fuera (ADR-011);
+  se adoptan la paleta propuesta (superficies en gris azulado e índigo de marca) y los iconos Lucide.
+- **No se hace, por decisiones anteriores:** arrastrar en el kanban (B-1) ni los skeletons (retirados el 2026-09-01).
+  El estado de Clientes no se elimina, porque es propio de CT (ADR-009).
+- **Ya estaba resuelto en `89bc391`:** los títulos en mayúsculas, las notas en Inicio y la cabecera.
+- **Backlog:** **F-44** (los 12 fallos de la fase 0) y **E-21** (lo diferido y lo descartado).
 
 ## 2026-12-27 — Interfaz: barra lateral fija con búsqueda, notas y perfil · jerarquía en Inicio
 

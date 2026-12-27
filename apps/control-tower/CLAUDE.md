@@ -70,6 +70,9 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   `QUICK_NOTE_DESTINATIONS` (dominio) y el reparto del texto (título/cuerpo/URL) en `parseQuickNote`, que es puro y
   tiene test. No confundir con `notes` (cuelgan de un registro) ni con `knowledge_inbox` (contenido capturado, con
   canales y promoción a la Biblioteca).
+- **⚑ Plan de rediseño UI/UX (2026-12-27):** `docs/UIUX_PLAN_2027.md`, sacado del análisis heurístico que encargó la
+  owner. Sigue la barra lateral sin cabecera, no hay selector de ámbito y se adoptan la paleta índigo y Lucide. La fase 0
+  es **F-44**; lo que deja fuera, **E-21**.
 - **`docs/FINDINGS_AND_DEFERRED.md`** = backlog vivo (hallazgos `F-*` y diferidos `E-*`, con estado 🔴/🟡/🟢).
 - **`docs/adr/`** + **`docs/DECISIONS_FROZEN.md`** = decisiones de arquitectura (por qué es como es). Hay **ADR-001..011**
   (005 tipo de proyecto · 006 cadena de decisiones · 007 activos reutilizables por proyecto · **008 CT es sólo la
@@ -122,6 +125,7 @@ cabecera de `FINDINGS_AND_DEFERRED.md` mantiene la lista agrupada de lo que sigu
 | **`docs/adr/`** + **`DECISIONS_FROZEN.md`** | Decisiones de arquitectura | Al tomar una decisión estructural o desviarse de lo congelado |
 | **`docs/NOTION_INFORMATION_ARCHITECTURE.md`** | Contrato del espejo a Notion | Al cambiar campos, propiedad o DBs del sync |
 | **`docs/DEPLOYMENT.md`** · **`docs/SECURITY.md`** | Despliegue y postura de seguridad | Al cambiar variables de entorno, compose, puertos o el modelo de secretos |
+| **`docs/UIUX_PLAN_2027.md`** | Plan de rediseño UI/UX (fases 0–11) con su progreso arriba | Al cerrar una fase o subfase del rediseño |
 | **`docs/DESIGN_TOKENS.md`** | Tema, tokens y primitivas | Al tocar color, tipografía, foco o primitivas de UI |
 | **`CLAUDE.md`** (este fichero) | Cómo trabajar en el repo | Cuando cambia una convención, un flujo o el estado general |
 

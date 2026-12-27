@@ -1,0 +1,176 @@
+# Plan de rediseño UI/UX de Control Tower (2027)
+
+> **⚑ Progreso** (se actualiza al cerrar cada fase o subfase; el detalle, en `BUILD_LOG.md`).
+>
+> | Fase | Estado |
+> |---|---|
+> | 0 · Correcciones inmediatas | ⬜ pendiente (F-44) |
+> | 1 · Sistema de diseño | ⬜ pendiente |
+> | 2 · Navegación y búsqueda | ⬜ pendiente |
+> | 3 · Tablas, formularios y fichas | ⬜ pendiente |
+> | 4 · Inicio y Tareas | ⬜ pendiente |
+> | 5 · Colaboraciones y Calendario | ⬜ pendiente |
+> | 6 · CRM y Negocio | ⬜ pendiente |
+> | 7 · Conocimiento y Documentos | ⬜ pendiente |
+> | 8 · MariFer | ⬜ pendiente |
+> | 9 · Sistema y Ajustes | ⬜ pendiente |
+> | 10 · Portafolio | ⬜ pendiente |
+> | 11 · Validación (accesibilidad, responsive, objetivos medibles) | ⬜ pendiente |
+
+**Fuente:** `~/Downloads/Analisis UI_UX.docx` (análisis heurístico encargado por la owner, 2026-12-27), contrastado con
+el código en `dev` @ `89bc391`. El análisis se hizo **antes** de ese commit: lo que éste ya arregló se marca abajo.
+Puntuación del análisis: 5,2/10 → objetivo 9,1/10.
+
+**Diagnóstico del análisis.** CT funciona, pero está organizada alrededor de sus tablas y no de lo que la owner hace
+cada día. Lo que señala:
+- superficies casi negras que no se distinguen y todo con el mismo peso visual;
+- un menú sólo de texto y páginas intermedias que sólo enseñan contadores;
+- formularios largos y el trabajo del día por debajo del primer pantallazo;
+- acciones destructivas pegadas a las habituales y configuración técnica (JSON) a la vista.
+
+## Decisiones de la owner (2026-12-27)
+
+- **No vuelve la barra superior.** Se mantiene la barra lateral fija de `89bc391` (lupa, notas y avatar). «＋ Crear»
+  va junto a la lupa y la ruta de navegación, en el encabezado de cada página (`PageHeader`).
+- **❌ Selector de «ámbito profesional» fuera del plan.** ADR-011 dejó claro que no hay espacios ni selector global. El
+  ámbito se usa como columna o faceta donde ya existe. Si algún día se separa Management Academy, tiene que ser con
+  permisos de verdad (E-11), no con un filtro visual.
+- **Se adoptan la paleta propuesta** (escala de superficies en gris azulado e índigo de marca) **y los iconos Lucide**.
+- **Alcance: el plan entero**, ejecutado fase a fase, con un commit por subfase.
+
+## Lo que el análisis pide y no se hace (o ya estaba hecho)
+
+| Punto del análisis | Qué pasa con él |
+|---|---|
+| Arrastrar tarjetas entre columnas del kanban de oportunidades | **No se hace.** La owner lo retiró el 2026-09-02 (B-1): una columna agrupa varios estados y soltar una tarjeta obligaba a adivinar cuál. Se mantiene el desplegable, que además es la vía de teclado |
+| «Eliminar» el selector Activo/Inactivo de Clientes por incompatible con Twenty | **No se elimina.** Ese `status` es una columna propia de CT y nunca se escribe en Twenty (ADR-009). Se marca como «propio de CT» (0.4) |
+| Skeletons de carga | **No.** Se probaron y la owner los retiró el 2026-09-01 (`AUDIT_UIUX_2026-08-30.md`). Si hace falta algo, sería una barra de progreso fina |
+| Títulos de bloque en mayúsculas (DINERO, COLABORACIONES ACTIVAS…) | ✅ Ya resuelto en `89bc391` (jerarquía `Section` → `BLOCK_TITLE`) |
+| Notas rápidas en Inicio | ✅ Ya resuelto en `89bc391`: el bloc está en la barra lateral |
+| Barra superior con buscador y perfil | ✅ Ya resuelto en `89bc391`: no hay cabecera |
+| Selector de ámbito profesional · dashboards por ámbito | ❌ (ver arriba) |
+| Responsive / móvil | Era «sólo escritorio» por decisión de alcance (2026-08-30). **Se reabre** en la fase 11, porque la owner aprobó este plan con la fase incluida |
+
+---
+
+## Fase 0: correcciones inmediatas
+
+| # | Problema | Qué se hace | Dónde |
+|---|---|---|---|
+| 0.1 | «Más usados»: tres «Inicio» que llevan a Integraciones, Automatizaciones y Biblioteca, y una oportunidad que lleva al tablero | La etiqueta sale de una **tabla de rutas estática** (ruta → nombre · sección). El `<h1>` sólo se lee en las fichas con id. Se cambia la clave a `ct.frequentPages.v2` para descartar las etiquetas viejas. Cada acceso muestra icono y «Nombre · Sección» | `lib/frequent.ts`, `components/frequent-links.tsx`, `lib/nav.ts` (nuevo) |
+| 0.2 | La tarjeta de oportunidad repite el estado (columna, badge y desplegable) | Se quita el `StatusBadge`; la cabecera de columna dice qué etapas agrupa. La tarjeta lleva nombre, empresa, próximo seguimiento y «Abrir en Twenty ↗» | `app/(app)/crm/opportunities/page.tsx`, `components/crm/opportunity-board.tsx` |
+| 0.3 | «Sin cliente» cuando en Twenty la empresa es «To Drink» | Investigar primero: ¿la company existe como cliente o se perdió en la reclasificación de ADR-010? Si no está, mostrar el nombre de la company que trae el pull | `packages/integrations/src/twenty/mapper.ts`, consulta de oportunidades |
+| 0.4 | Estado Activo/Inactivo de Clientes | Se verifica que no encola `twenty.push` y se marca como «propio de CT» | `lib/record-registry.ts`, `components/ui/record-panel.tsx` |
+| 0.5 | Conviven «Portfolio» y «Portafolio» | Todo pasa a «Portafolio» | `lib/i18n/es.ts` |
+| 0.6 | Anglicismos (*learning path*, *check*, *sync*, *Slug*…) | Repaso de `es.ts` | `lib/i18n/es.ts` |
+| 0.7 | «Sincronizar ahora» y «Desconectar» juntos y con el mismo peso | «Desconectar» pasa a un menú «•••» con estilo destructivo. En la fase 1 su `confirm()` se cambia por `ConfirmDialog` | `components/integrations/controls.tsx` |
+| 0.8 | «Purgar ahora» junto a los ajustes normales | Se crea una sección «Zona de peligro». La confirmación dice qué se borra, cuántos registros (con un recuento *dry-run*), si se puede recuperar y qué consecuencias tiene | `app/(app)/settings/page.tsx`, `components/settings/actions.tsx`, `packages/application/src/maintenance/archive.ts` |
+| 0.9 | El aviso de autoguardado está al final del panel | Indicador en la cabecera del panel: Editando… / Guardando… / ✓ Guardado / Error · Reintentar | `components/ui/record-panel.tsx` |
+| 0.10 | Un «—» ambiguo en los selectores vacíos | Placeholder por campo, declarado en el `RecordSpec` («Seleccionar cliente…», «Vincular contrato…») | `components/ui/searchable-select.tsx`, `lib/record-registry.ts` |
+| 0.11 | «Nuevo» genérico y «Nuevo · Pago» para cualquier movimiento | `createLabel` en cada `RecordSpec` («Nueva colaboración», «Registrar factura», «Registrar movimiento»…) | `lib/record-registry.ts`, `components/ui/new-record-button.tsx` |
+| 0.12 | Zona horaria Europe/Madrid (la owner vive en Italia) | Se añade `Europe/Rome` a la lista. El valor de la organización lo cambia la owner (es un dato) | `app/(app)/settings/page.tsx` |
+| 0.13 | Dos reutilizables «alondra» que no se distinguen en el buscador | Cada resultado lleva una línea de contexto (tipo · subtipo/estado · origen) | búsqueda en `packages/application`, `components/global-search.tsx` |
+
+Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13.
+
+## Fase 1: sistema de diseño
+
+1. **Tokens** (`app/globals.css`, `docs/DESIGN_TOKENS.md`). Valores en oscuro / claro:
+
+   | Token | Oscuro | Claro |
+   |---|---|---|
+   | `--surface-base` | #101114 | #F7F8FA |
+   | `--surface-sidebar` | #15161A | #FFFFFF |
+   | `--surface-card` | #1B1D22 | #FFFFFF |
+   | `--surface-overlay` | #23252C | #FFFFFF |
+   | `--surface-hover` | #292C34 | #F0F2F5 |
+   | `--line` | #32353D | #E4E7EC |
+   | `--fg` | #F4F5F7 | #17191D |
+   | `--fg-muted` | #A8AFBD | #596273 |
+   | `--brand` | #8B9CF6 | #4F46E5 |
+
+   - Habrá además un token violeta para lo que es automatización.
+   - Las utilidades actuales siguen funcionando para no romper nada, y las páginas pasan a la escala nueva una a una.
+   - Un script en `scripts/` comprueba el contraste AA de cada par de texto.
+2. **Tipografía y medidas.** Inter (o Geist) con `next/font`. Escala de 26/20/16/14/13/12, con 30–36 para las
+   métricas. Radios de 8 (botones) y 12 (tarjetas); filas de 44 px, o de 36 en modo compacto.
+3. **Dependencia:** `lucide-react`. Es la única nueva.
+4. **Primitivas.**
+   - Se amplían: `button` (primary, secondary, ghost, icon, destructive y link, con estado de carga), `card`,
+     `metric-card` y `empty-state` (vacío, sin resultados, error de integración).
+   - Se crean: `dropdown-menu`, `confirm-dialog` (sustituye a todos los `confirm()`), `toast` (con Deshacer),
+     `tooltip`, `page-header` (con ruta de navegación), `badge` (icono y texto, nunca sólo color) y `sync-status`.
+5. **i18n:** el texto nuevo va en `es.ts`.
+
+## Fase 2: navegación y búsqueda
+
+- **Barra lateral jerárquica** (`lib/nav.ts` + `components/sidebar.tsx`), en cinco grupos:
+
+  | Grupo | Secciones |
+  |---|---|
+  | Mi espacio | Inicio · Calendario · **Tareas** |
+  | Actividad | Negocio · CRM · Colaboraciones · Portafolio |
+  | Recursos | Conocimiento |
+  | Administración | MariFer |
+  | Configuración | Sistema · Ajustes |
+
+  - Las secciones se despliegan y enseñan sus subpáginas, así que cualquier subsección queda a dos clics.
+  - La barra se contrae a iconos, con tooltip. Lo que está abierto o contraído se guarda en `localStorage`.
+  - Contadores de pendientes donde el dato salga barato.
+- **Recientes y Favoritos.**
+  - «Más usados» pasa a llamarse **Recientes** y se sigue calculando sola.
+  - **Favoritos** los fija la owner desde el `PageHeader` y se pueden reordenar. Van en una tabla nueva `favorites`
+    (migración aditiva y `REORDERABLE`).
+- **«＋ Crear» global**, junto a la lupa, con las entidades que tienen `createPath`. Para las del CRM, en vez de crear,
+  ofrece «Abrir en Twenty».
+- **Paleta ⌘K.**
+  - Al abrirla enseña lo reciente, y ofrece acciones: crear X, ir a Y.
+  - Cada resultado lleva el icono de su tipo y su línea de contexto, con la coincidencia resaltada.
+  - Se maneja con flechas, Enter y Escape; tiene filtro por tipo y fuente; ⌘Enter abre en una pestaña nueva.
+- **Atajos:** `?` (ayuda), `G H/C/P/T`, `N` y `/`. Se desactivan cuando el foco está en un campo.
+
+## Fase 3: tablas, formularios y fichas
+
+- **`DataTable`**:
+  - Barra común: buscar · filtrar · ordenar · agrupar · columnas · vista · crear. Los filtros activos se ven como
+    etiquetas que se pueden quitar.
+  - Encabezado fijo, ocultar y reordenar columnas, agrupar por faceta y densidad.
+  - **Vistas guardadas** en una tabla `saved_views`.
+  - Barra de selección con el recuento y su alcance; lo delicado pasa por `ConfirmDialog`. Menú contextual por fila.
+- **Panel lateral:**
+  - Los campos van en grupos desplegables declarados en el `RecordSpec`. Sólo se abren «esencial» y «planificación».
+  - Lo avanzado (el `slug`, por ejemplo) va en «Avanzado».
+  - Ancho de 520–640 px, barra de acciones fija abajo, obligatorios marcados y la validación junto al campo.
+- **Ficha completa con pestañas**, con `components/ui/tabs.tsx`. Empieza por Colaboración, en la fase 5.
+
+## Fases 4–11
+
+| Fase | Contenido | Criterio |
+|---|---|---|
+| **4 · Inicio y Tareas** | Saludo y fecha. Cuatro indicadores que se pueden pulsar: tareas de hoy, eventos de hoy, requieren atención y cobros pendientes. El trabajo de hoy (65 %) y la agenda (35 %) dentro del primer pantallazo. Estado del sistema contraído cuando todo va bien. En la tarjeta de colaboración, «Sin planificación» en vez de 0 %, y «＋ Definir próxima acción». **Tareas** como sección propia: Mi día · Semana · Próximas · Vencidas · Sin fecha · Por colaboración · Completadas, con entrada rápida. Se respeta F-39 | El trabajo de hoy se ve sin scroll a 1512×821 |
+| **5 · Colaboraciones y Calendario** | Vistas tabla, kanban, tarjetas y cronograma. Ficha con pestañas: Resumen, Tareas, Calendario, Documentos, Recursos, Finanzas, Notas y Actividad. Alta por grupos. En el Calendario, semana en cuadrícula horaria (línea de la hora actual, franja de día completo, solapes), vistas Día y Agenda, la leyenda convertida en filtros y un popover por evento | Colaboración a 1 clic; próxima acción en ≤2 interacciones |
+| **6 · CRM y Negocio** | Resumen comercial en `/crm`. Vistas de Clientes: General, Comercial, Operativa y Financiera. Contactos con avatar. Negocio como tablero estratégico. Fuera el `slug` de Servicios, con su taxonomía en español. Oportunidades con vista tabla y filtros, sin arrastrar | — |
+| **7 · Conocimiento y Documentos** | Portada con buscador, captura y recientes. Los canales de la Bandeja pasan a Sistema. Biblioteca agrupada por tema y por fuente. Ruta de aprendizaje visual. Decisiones en línea temporal. Galería de Reutilizables. Documentos como explorador (carpeta, tipo, fecha y vista previa), **sólo con metadatos** | Un documento conocido en <10 s |
+| **8 · MariFer** | Facturado / Cobrado / Pendiente / Gastos / Reserva / Disponible. Gráfico mensual. El alta de un movimiento empieza por su tipo (Ingreso, Gasto, F24, INPS, Otro). Calendario fiscal anual con estados. El 30 % de reserva pasa a ser una preferencia configurable, que `taxReserveSummary` lee. Lo estimado se distingue de lo confirmado | Facturas pendientes a ≤2 clics |
+| **9 · Sistema y Ajustes** | Automatizaciones en vista de negocio (la técnica queda como avanzada), con su ficha e historial de `automation_runs`. Configuración visual de las integraciones; el JSON queda en «Avanzado», con validación y vuelta atrás. Estado del sistema en dos niveles. Ajustes en subpáginas, con «Zona de peligro» | La integración que falla, en <5 s |
+| **10 · Portafolio** | Galería con portada. Vistas Candidatos, En preparación, Publicables y Publicados. Comprobación de confidencialidad antes de «publicable». «Publicable» se distingue de «publicado» | — |
+| **11 · Validación** | WCAG 2.2 AA: contraste, teclado, foco en los diálogos y `prefers-reduced-motion`. Responsive: tablet y móvil (Inicio, Agenda, Tareas, Captura, Buscar). Medición de los objetivos del §20 del análisis | Cada objetivo medido |
+
+**Diferido (E-21):** dashboard personalizable, notificaciones (dependen de HAB-1), redimensionar columnas y
+virtualización.
+
+## Reglas que no cambian
+
+- `lib/record-registry.ts` es la fuente única de los placeholders, `createLabel`, los grupos de campos y la lista de
+  «＋ Crear».
+- Siguen igual las facetas de `lib/facets.ts`, el orden de `REORDERABLE` y las fechas de `lib/i18n/format.ts`.
+- La propiedad del dato no se toca: `FIELD_OWNERSHIP` y `EXTERNALLY_ARCHIVED_ENTITIES`. La marca «se edita en el
+  origen» es la base del indicador de sólo lectura frente a editable.
+- Las tablas nuevas (`favorites`, `saved_views`) llevan `organization_id` y una migración aditiva `NNNN_mXX_*`.
+
+## Verificación
+
+- **En cada subfase:** typecheck · lint · unit · integración (si toca `application`/`db`) · build · e2e-journeys.
+- **Repaso visual:** `pnpm dev` a 1512×821, en oscuro y en claro.
+- **Al cerrar:** se actualizan este documento, `BUILD_LOG.md` y `FINDINGS_AND_DEFERRED.md`. Commit en `dev`, merge
+  FF a `prod` y subida de las dos ramas.
