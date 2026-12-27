@@ -11,6 +11,7 @@ import {
   type FrequentEntry,
 } from '@/lib/frequent';
 import { t } from '@/lib/i18n';
+import { isNavSection, sectionOf, staticTitle } from '@/lib/nav';
 
 /**
  * «Más usados»: accesos directos a las páginas **profundas** que más visitas (la ficha de un proyecto, una lista
@@ -25,12 +26,18 @@ import { t } from '@/lib/i18n';
  * **seguía mostrando la página anterior** (Next mantiene la UI vieja hasta que llega el payload) y se guardaba la
  * ruta nueva con el **título de la página anterior**. De ahí los nombres que no correspondían con su destino.
  *
- * Ahora: se recuerda el `<h1>` que había ANTES de navegar y sólo se acepta un `<h1>` **distinto** (o el primero, si
+ * ⚑ **Y aun así fallaba (F-44, 2026-12-27):** salían tres «Inicio» que llevaban a Integraciones, Automatizaciones y
+ * Biblioteca. Desde entonces **las páginas fijas no leen el DOM**: su nombre sale de `lib/nav.ts` (`staticTitle`), y
+ * se calcula al pintar, así que no se guarda ni puede quedarse viejo. El `<h1>` sólo se lee en las fichas con id.
+ * Cada acceso enseña además su sección («Integraciones · Sistema»). La clave pasó a `v2` para olvidar las etiquetas
+ * que guardó la versión con el fallo.
+ *
+ * En las fichas: se recuerda el `<h1>` que había ANTES de navegar y sólo se acepta un `<h1>` **distinto** (o el primero, si
  * venimos de una carga en frío). Se observa el DOM hasta 8 s y, si la etiqueta buena llega tarde, se **corrige** la
  * entrada sin contar otra visita. La visita se cuenta a los 1,5 s de permanencia: pasar de largo por una página no
  * la convierte en «más usada».
  */
-const STORAGE_KEY = 'ct.frequentPages.v1';
+const STORAGE_KEY = 'ct.frequentPages.v2';
 const SHOWN = 4;
 /** Permanencia mínima para contar la visita. Pasar de largo no cuenta. */
 const DWELL_MS = 1500;
@@ -54,20 +61,6 @@ function write(list: FrequentEntry[]) {
   }
 }
 
-/** Rutas que ya tienen su sitio en la navegación principal: no se ofrecen como "más usadas". */
-const NAV_PATHS = new Set([
-  '/',
-  '/calendar',
-  '/business',
-  '/crm',
-  '/projects',
-  '/knowledge',
-  '/portfolio',
-  '/marifer',
-  '/automation',
-  '/settings',
-]);
-
 function currentHeading(): string | null {
   return document.querySelector('main h1')?.textContent?.trim() || null;
 }
@@ -78,10 +71,21 @@ export function FrequentLinks() {
 
   useEffect(() => {
     const now = Date.now();
-    if (!pathname || NAV_PATHS.has(pathname)) {
+    if (!pathname || isNavSection(pathname)) {
       // En una sección del menú no se cuenta nada, pero sí se repunta la lista: el decaimiento depende de la fecha.
       setEntries(rankFrequent(read(), now));
       return;
+    }
+
+    // Página fija: el nombre sale del mapa de navegación y no hace falta mirar el DOM.
+    const fixed = staticTitle(pathname);
+    if (fixed) {
+      const countId = window.setTimeout(() => {
+        const list = registerVisit(read(), pathname, fixed, Date.now());
+        write(list);
+        setEntries(list);
+      }, DWELL_MS);
+      return () => window.clearTimeout(countId);
     }
 
     // El `<h1>` que hay ANTES de que pinte la página nueva. Cualquier `<h1>` igual a éste es el de la página vieja.
@@ -136,16 +140,22 @@ export function FrequentLinks() {
         {t('nav.frequent')}
       </summary>
       <div className="mt-1 flex flex-col gap-0.5">
-        {top.map((e) => (
-          <Link
-            key={e.path}
-            href={e.path}
-            title={e.label}
-            className="truncate rounded px-2 py-1 text-sm text-fg-muted hover:bg-neutral-soft"
-          >
-            {e.label}
-          </Link>
-        ))}
+        {top.map((e) => {
+          const label = staticTitle(e.path) ?? e.label;
+          const section = sectionOf(e.path);
+          const sectionLabel = section ? t(section.key) : null;
+          return (
+            <Link
+              key={e.path}
+              href={e.path}
+              title={sectionLabel ? `${label} · ${sectionLabel}` : label}
+              className="truncate rounded px-2 py-1 text-sm text-fg-muted hover:bg-neutral-soft"
+            >
+              {label}
+              {sectionLabel && <span className="text-fg-subtle"> · {sectionLabel}</span>}
+            </Link>
+          );
+        })}
       </div>
     </details>
   );

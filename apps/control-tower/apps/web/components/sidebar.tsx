@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { t } from '@/lib/i18n';
+import { NAV_SECTIONS } from '@/lib/nav';
 import { FrequentLinks } from './frequent-links';
 import { GlobalSearch } from './global-search';
 import { UserMenu } from './user-menu';
@@ -12,22 +13,9 @@ import { QuickNotes, type QuickNoteRow } from './home/quick-notes';
  * Navegación principal: Inicio · Negocio · CRM · Proyectos · Conocimiento · **Portafolio** · Sistema (ruta `/automation`) ·
  * Ajustes. La IA original (doc 6) congelaba 7 ítems y dejaba Portfolio dentro de Conocimiento; **el owner
  * decidió (2026-09-01, B-5) sacarlo a primer nivel** porque es un catálogo con vida propia, no material de
- * consulta. Es la única desviación de la nav congelada y está registrada en FINDINGS (B-5).
+ * consulta. Es la única desviación de la nav congelada y está registrada en FINDINGS (B-5). Las secciones viven en
+ * `lib/nav.ts`, que comparte con «Más usados».
  */
-const NAV: { label: string; href: string; enabled: boolean }[] = [
-  { label: t('nav.home'), href: '/', enabled: true },
-  // Fase 5 (ADR-011): todo lo que tiene fecha —Google Calendar, tareas, fiscal, contratos, cobros— en una vista.
-  { label: t('nav.calendar'), href: '/calendar', enabled: true },
-  { label: t('nav.business'), href: '/business', enabled: true },
-  { label: t('nav.crm'), href: '/crm', enabled: true },
-  { label: t('nav.projects'), href: '/projects', enabled: true },
-  { label: t('nav.knowledge'), href: '/knowledge', enabled: true },
-  { label: t('nav.portfolio'), href: '/portfolio', enabled: true },
-  { label: t('nav.payments'), href: '/marifer', enabled: true },
-  { label: t('nav.automation'), href: '/automation', enabled: true },
-  { label: t('nav.settings'), href: '/settings', enabled: true },
-];
-
 /**
  * La barra es **fija** (`sticky` + alto de pantalla, owner 2026-12-27): no se va con el scroll de la página. Si su
  * contenido no cabe —notas largas, muchos «más usados»— hace scroll **la parte de arriba** sola; el avatar va fuera
@@ -50,19 +38,8 @@ export function Sidebar({
           <span className="min-w-0 flex-1 truncate">{t('login.controlTower')}</span>
           <GlobalSearch />
         </div>
-        {NAV.map((item) => {
+        {NAV_SECTIONS.map((item) => {
           const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-          if (!item.enabled) {
-            return (
-              <span
-                key={item.href}
-                className="flex items-center justify-between rounded px-2 py-1.5 text-sm text-fg-subtle"
-              >
-                {item.label}
-                <span className="text-[10px] uppercase">{t('nav.soon')}</span>
-              </span>
-            );
-          }
           return (
             <Link
               key={item.href}
@@ -71,7 +48,7 @@ export function Sidebar({
                 active ? 'bg-primary text-primary-fg' : 'text-fg-muted hover:bg-neutral-soft'
               }`}
             >
-              {item.label}
+              {t(item.key)}
             </Link>
           );
         })}

@@ -1677,7 +1677,11 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   contrastado con el código en `89bc391`. El detalle de cada punto y dónde se arregla está en la tabla de la fase 0
   de `docs/UIUX_PLAN_2027.md`.
 - **Lo que queda abierto** (se tacha cada punto al cerrarlo):
-  1. «Más usados» muestra nombres que no son su destino (tres «Inicio», una oportunidad que lleva al tablero).
+  1. ~~«Más usados» muestra nombres que no son su destino (tres «Inicio», una oportunidad que lleva al tablero).~~
+     ✅ 2026-12-27. El nombre de las páginas fijas sale ahora de `apps/web/lib/nav.ts` (`NAV_SECTIONS` + `PAGE_TITLES`)
+     y se calcula al pintar, sin leer el DOM; el `<h1>` sólo se lee en las fichas con id. Cada acceso lleva su sección
+     («Integraciones · Sistema»). La clave de `localStorage` pasó a `v2`, para olvidar lo mal guardado. `nav.test.ts`
+     falla si se añade una página fija sin nombre o si queda un nombre de una ruta que ya no existe.
   2. La tarjeta de oportunidad repite el estado tres veces.
   3. Una oportunidad sale «Sin cliente» aunque en Twenty tiene empresa («To Drink»). Hay que investigar el mapeo.
   4. El estado Activo/Inactivo de Clientes no dice que es propio de CT (no viaja a Twenty, ADR-009).

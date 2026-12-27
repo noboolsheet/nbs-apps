@@ -278,7 +278,6 @@ export const es = {
   'nav.portfolio': 'Portafolio',
   'nav.automation': 'Sistema',
   'nav.settings': 'Ajustes',
-  'nav.soon': 'pronto',
   'userMenu.theme': 'Tema',
   'userMenu.themeLight': 'Claro',
   'userMenu.themeDark': 'Oscuro',

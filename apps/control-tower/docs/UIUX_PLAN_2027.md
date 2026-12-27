@@ -4,7 +4,7 @@
 >
 > | Fase | Estado |
 > |---|---|
-> | 0 · Correcciones inmediatas | ⬜ pendiente (F-44) |
+> | 0 · Correcciones inmediatas | 🚧 en curso (F-44): ✅ 0.1 |
 > | 1 · Sistema de diseño | ⬜ pendiente |
 > | 2 · Navegación y búsqueda | ⬜ pendiente |
 > | 3 · Tablas, formularios y fichas | ⬜ pendiente |

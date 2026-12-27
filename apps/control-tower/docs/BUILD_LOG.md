@@ -42,6 +42,22 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — UI/UX fase 0.1: «Más usados» con nombres que corresponden (F-44.1)
+
+- **El fallo:** salían tres «Inicio» que llevaban a Integraciones, Automatizaciones y Biblioteca. El nombre se leía
+  del `<h1>` mientras se navegaba y, por carreras con el render, a veces era el de otra página.
+- **Lo que cambia:**
+  - **`lib/nav.ts`** (nuevo) es el mapa único de secciones y de nombres de las páginas fijas. Lo usan la barra lateral
+    y «Más usados».
+  - Las páginas fijas ya no tocan el DOM: su nombre se calcula al pintar. El `<h1>` sólo se lee en las fichas.
+  - Cada acceso enseña «Nombre · Sección».
+  - La clave de `localStorage` pasa a `v2`: lo que estaba mal guardado se olvida, y «Más usados» vuelve a aprender
+    desde cero.
+  - Se retira `nav.soon`, que ya nadie usaba.
+- **Guarda nueva:** `nav.test.ts` recorre `app/(app)`. Falla si una página fija no tiene nombre o si queda un nombre
+  para una ruta que ya no existe.
+- **Verificación:** typecheck · lint · unit 246 · build.
+
 ## 2026-12-27 — Plan de rediseño UI/UX (`UIUX_PLAN_2027.md`)
 
 La owner encargó un análisis heurístico de la interfaz (`~/Downloads/Analisis UI_UX.docx`, 5,2/10 → objetivo 9/10).
