@@ -41,7 +41,7 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   nunca se guarda), `fiscal_obligations` (plantilla del forfettario en `domain/fiscal/forfettario.ts`) y `payments`
   con **categoría que decide la dirección**. Reserva = **30 % de lo facturado** − F24/INPS pagados
   (`taxReserveSummary`, la misma en Inicio). **Inicio** rehecho (Fase 4, ver abajo) y **Calendario** (Fase 5): **plan completo**. Lo que se deja fuera: **E-20**.
-- **Secciones de la app:** Inicio · **Calendario** · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · Automatización ·
+- **Secciones de la app:** Inicio · **Calendario** · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · **Sistema** (ruta `/automation`; se llamaba «Automatización» hasta el 2026-12-27) ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
   `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Los movimientos de MariFer (tabla `payments`, migración 0019/m35 + M49) son CT-nativos: cobros (IN, con cliente/contacto y factura) y salidas (OUT, con etiqueta
@@ -54,7 +54,7 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   sistema, actividad reciente) y derecha «qué hay que hacer» (vencidas · hoy · **agenda de 30 días**: `AgendaItem` con
   tareas, vencimientos fiscales, fines de contrato y cobros · eventos). El único bloque que **escribe** es el bloc.
 - **Huella de las automatizaciones (E-8, M45):** tabla `automation_runs` — una fila por ejecución de cada barrido, con
-  lo que hizo. Es lo que el panel de Automatización enseña como «última ejecución»; los `sync.*` la siguen sacando de
+  lo que hizo. Es lo que el panel de Sistema › Automatizaciones enseña como «última ejecución»; los `sync.*` la siguen sacando de
   la tabla `jobs`, porque ésos sí pasan por la cola.
 - **Bloc de notas rápidas (M44, Inicio):** tabla `quick_notes` + `packages/application/src/quick-notes/`. Es un cajón de
   **paso**: una nota sale por `fileQuickNote` (se convierte en tarea/decisión/conocimiento/«por revisar») o se descarta,
@@ -307,7 +307,7 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
   base ya duplicada: `packages/db/src/scripts/cleanup-duplicates.ts` (seco por defecto, `--apply` para escribir).
 - **Si un write-back falla** (F-22), el pull **no sobrescribe** ese registro (una **oportunidad** con un
   `twenty.push` PENDING/PROCESSING/FAILED se salta; client/contact salieron del guard con ADR-009, porque CT ya no
-  les escribe y un pendiente suyo sólo puede ser un residuo que congelaría la fila para siempre) y el fallo se ve y se reintenta en **Automatización › Estado del
+  les escribe y un pendiente suyo sólo puede ser un residuo que congelaría la fila para siempre) y el fallo se ve y se reintenta en **Sistema › Estado del
   sistema › Envíos fallidos**. Así un cambio hecho en CT no desaparece en el siguiente sync.
 - **Logs internos (F-24):** `jobs` y `outbox_events` son los logs **activos**; el barrido diario los **rota por
   tamaño** (5.000 filas terminadas → un lote comprimido en **`log_archives`**, con `kind` JOBS/OUTBOX y `seq` por tipo,
@@ -329,11 +329,11 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
 SYSTEM/sync → no hay bucles) y sólo para entidades del set `NOTION_MIRRORED` (`packages/application/src/audit/index.ts`).
 
 **Automatizaciones por evento (Fase 6, sin constructor visual — ERRATA-009):** handlers de código sobre el **Outbox
-transaccional** (`emitOutbox` en la misma tx que el cambio). Ejemplo implementado: `opportunity.won` → crear proyecto
-(`createProjectFromWonOpportunity`, idempotente). Registrados en `outboxRegistry` del worker. **⚑ Esa automatización
-está SUSPENDIDA (owner 2026-09-27):** su spec lleva `defaultPaused: true`, así que nace desactivada y el handler no
-crea nada; CT lo **propone** (aviso en Inicio + botón en la ficha de la oportunidad → `POST /api/v1/opportunities/
-[id]/project`). Si se añade otra automatización que cree cosas solas, plantéate el mismo `defaultPaused`.
+transaccional** (`emitOutbox` en la misma tx que el cambio). Hoy los handlers son `notion.push` y `twenty.push`,
+registrados en `outboxRegistry` del worker. **La de «oportunidad ganada → crear proyecto» se ELIMINÓ (owner
+2026-12-27):** estaba suspendida desde el 2026-09-27; CT sólo **propone** la colaboración (aviso en Inicio + botón en la
+ficha → `POST /api/v1/opportunities/[id]/project`). Si se añade una automatización que cree cosas solas, pregunta antes
+si la owner la quiere automática o propuesta.
 
 ## Reglas duras de seguridad (NO negociables)
 

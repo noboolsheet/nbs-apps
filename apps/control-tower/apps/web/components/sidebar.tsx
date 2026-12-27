@@ -6,7 +6,7 @@ import { t } from '@/lib/i18n';
 import { FrequentLinks } from './frequent-links';
 
 /**
- * Navegación principal: Inicio · Negocio · CRM · Proyectos · Conocimiento · **Portafolio** · Automatización ·
+ * Navegación principal: Inicio · Negocio · CRM · Proyectos · Conocimiento · **Portafolio** · Sistema (ruta `/automation`) ·
  * Ajustes. La IA original (doc 6) congelaba 7 ítems y dejaba Portfolio dentro de Conocimiento; **el owner
  * decidió (2026-09-01, B-5) sacarlo a primer nivel** porque es un catálogo con vida propia, no material de
  * consulta. Es la única desviación de la nav congelada y está registrada en FINDINGS (B-5).

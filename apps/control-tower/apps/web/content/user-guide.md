@@ -71,7 +71,7 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   F24/INPS, lo que queda **por apartar**, lo cobrado y lo pendiente de cobro, más los próximos vencimientos y las
   facturas por cobrar) · **Facturas** · **Movimientos** (cobros, gastos, F24, INPS, bollo) · **Calendario fiscal**.
   El 30 % es una estimación prudente, no un cálculo fiscal; el porcentaje se cambia en el Resumen.
-- **Automation** — **Automatizaciones** (inventario de todo lo que la app hace sola, con activar/desactivar y "Ejecutar ahora"), Integraciones (conectar y sincronizar Twenty/Notion/GitHub/Drive/Google Calendar) y Health (estado de jobs y syncs).
+- **Sistema** — **Automatizaciones** (inventario de todo lo que la app hace sola, con activar/desactivar y "Ejecutar ahora"), Integraciones (conectar y sincronizar Twenty/Notion/GitHub/Drive/Google Calendar) y Health (estado de jobs y syncs).
 - **Ajustes** — tu perfil, organización, retención (tareas completadas, archivados y «Por revisar»), integraciones y esta guía.
 
 Los **Recursos** (resources) no tienen sección propia en el menú: se ven y se crean desde la pestaña **"Recursos"** de
@@ -112,7 +112,7 @@ Qué información maneja CT, quién es su dueño, de dónde viene y qué hacer p
 | **Clientes** | CRM › Clients | **Twenty CRM** | company de Twenty → **sólo pull** | Créalo y **edítalo en Twenty** —en CT no hay botón para crear clientes—: nombre, web y **tipo de organización** son suyos y salen con 🔒 («se edita en el origen»). El «Tipo de organización» es la etiqueta *Organization Type* de Twenty; la lista trae además un enlace directo para **abrir el cliente en el CRM**. La columna **«Relación»** dice qué es cada empresa para ti —*cuenta comercial*, *entidad contratante*, *proveedor*, *colaborador*, *socio*, *prescriptor*— con los roles que le pones en Twenty, y se puede filtrar: así, en una lista donde conviven clientes y proveedores, ves de un golpe quién es qué. También es de Twenty (en CT sale bloqueada) y, si en tu Twenty ese campo se llama de otra forma, se indica en la configuración de la integración; cuando no lo encuentra **no borra** lo que ya sabía y te lo dice en el historial de syncs. En CT sí gobiernas su **estado** y sus **notas**, que son datos propios de Control Tower. Un cliente que crees **en CT** no viaja a Twenty y se edita entero aquí. |
 | **Clientes particulares** | CRM › Clients (con la etiqueta «Particular») | **Twenty CRM** | person con rol `INDIVIDUAL_CLIENT` → **sólo pull** | Una persona a la que marcas en Twenty como **cliente individual** aparece en CT **como cliente**, no como contacto: así puede tener proyectos, pagos y recursos. Su nombre es el de la persona; **su email y teléfono se consultan en Twenty** (el enlace está en la ficha). En las columnas **«Tipo de organización»** y **«Relación»** sale como **«Cliente individual»** y **«Cuenta comercial»** —lo que le corresponde por ser cliente—, aunque esos dos campos de Twenty sean de las empresas: así no parece una ficha a medias y se puede filtrar junto al resto de tus clientes. Si le quitas ese rol en Twenty, en el siguiente sync vuelve a Contactos y su ficha de cliente se archiva. Para que esto funcione, CT necesita saber cómo se llama en tu Twenty el campo de roles: por defecto `relationshipRoles`, y si es otro se pone en la configuración de la integración. Cuando no lo encuentra, **no reclasifica a nadie** y te lo dice en el historial de syncs. Los roles que entiende son **cliente individual, contacto de empresa, dueño de la empresa, referencia, socio, proveedor, colaborador, prescriptor** y «otro» (da igual cómo estén escritos: «Individual Client» o `INDIVIDUAL_CLIENT` son lo mismo); si en Twenty aparece una etiqueta nueva, **ese rol se ignora al clasificar y el sync te dice cuál es**, para poder añadirla. |
 | **Contactos** | CRM › Contacts | **Twenty CRM** | person de Twenty (sin el rol de cliente individual) → **sólo pull** | **En Twenty** (en CT no hay botón para crear contactos): nombre, email, teléfono, cargo y la empresa a la que pertenece son suyos (🔒 en CT). Las **notas** son de CT. Un contacto creado en CT se edita entero aquí y no viaja a Twenty. |
-| **Oportunidades** | CRM › Opportunities | **Twenty CRM** | opportunity de Twenty → **pull + write-back de la etapa** | **Se crean y se editan SIEMPRE en Twenty.** En Control Tower lo único que se toca es la **etapa** (ADR-008): CT es la máquina de estados del embudo, nada más. Los 13 stages son los mismos que en Twenty. Al pasar a **WON**, CT **te propone** crear su proyecto (aviso en Inicio y botón «Crear su proyecto» en la ficha) y lo crea cuando lo confirmas: crear un proyecto es una decisión. Si prefieres que se cree solo, activa la automatización en **Automatización › Automatizaciones**. El tablero **Activas** (Kanban de 4 columnas: *Calificación de leads · Propuesta · Negociación · Cerradas*) muestra las abiertas, las ganadas y las recién cerradas; se cambia de etapa con el **desplegable de cada tarjeta** (no se arrastra). Las de la columna **Cerradas** (`LOST`/`ONBOARDED`) pasan solas a la pestaña **Archivadas** ~1 semana después — eso ocurre **solo en CT, no cambia nada en Twenty**. Las **ganadas (WON) NO se archivan solas**: siguen en Negociación hasta que las mueves a `ONBOARDED`. |
+| **Oportunidades** | CRM › Opportunities | **Twenty CRM** | opportunity de Twenty → **pull + write-back de la etapa** | **Se crean y se editan SIEMPRE en Twenty.** En Control Tower lo único que se toca es la **etapa** (ADR-008): CT es la máquina de estados del embudo, nada más. Los 13 stages son los mismos que en Twenty. Al pasar a **WON**, CT **te propone** crear su proyecto (aviso en Inicio y botón «Crear su proyecto» en la ficha) y lo crea cuando lo confirmas: crear un proyecto es una decisión. Si prefieres que se cree solo, activa la automatización en **Sistema › Automatizaciones**. El tablero **Activas** (Kanban de 4 columnas: *Calificación de leads · Propuesta · Negociación · Cerradas*) muestra las abiertas, las ganadas y las recién cerradas; se cambia de etapa con el **desplegable de cada tarjeta** (no se arrastra). Las de la columna **Cerradas** (`LOST`/`ONBOARDED`) pasan solas a la pestaña **Archivadas** ~1 semana después — eso ocurre **solo en CT, no cambia nada en Twenty**. Las **ganadas (WON) NO se archivan solas**: siguen en Negociación hasta que las mueves a `ONBOARDED`. |
 | **Tareas importadas** | Projects › Tasks | **Twenty** (las de origen Twenty) | task de Twenty → pull (marcadas como origen Twenty) | **No se usa: no se crean tareas en Twenty** (decisión del 2026-09-26). Las tareas son de CT. El camino de importación existe y funciona, pero mientras no haya tareas en Twenty no trae nada. Si alguna vez las hubiera: conviven con las de CT sin mezclarse, y **título y fecha** los manda Twenty (se editan allí). |
 | **Colaboraciones** (antes «Proyectos») | Colaboraciones | **Control Tower** (la ficha) + **Notion** (la página, en la base «Colaboraciones») | nativo, importado de Notion o creado desde una oportunidad WON → espejo a Notion (push) | Créala **en CT** o en la base de Notion. **El cliente y el servicio se ponen en CT** y viajan a Notion: el cliente como texto (`Client`) y el servicio como **relación** a su página de la base Services (`Service`). El cliente sale de Twenty. El **servicio** es el **tipo** del encargo. El **ámbito** dice si es *Interno*, *Cliente* o *Laboratorio*: el de ámbito **Cliente exige tener cliente asignado** (si no, no deja guardar), y uno **personal** es siempre Interno. **Objetivos, punto actual, próxima acción, horas contratadas e importe acordado** son solo de CT: no viajan a Notion. Dos cursos para el mismo cliente son **dos colaboraciones**: cerrar una no toca la otra. |
 | **Contratos** | CRM › ficha del cliente › pestaña **Contratos** | **Control Tower** | nativo → no viaja a Twenty ni a Notion | Créalo **desde la ficha de su cliente** con «Nuevo contrato»: título, tipo (contrato marco, orden de servicio, incarico…), estado (*Borrador · Firmado · En vigor · Vencido · Rescindido*), fechas de firma, inicio y fin, importe, horas y el **enlace al documento** en Drive (solo el enlace, el fichero se queda en Drive). Un contrato puede **cubrir varias colaboraciones**: se elige en el panel de cada colaboración, campo «Contrato», y solo ofrece los de su cliente. Si la colaboración no tenía cliente, coge el del contrato. El resumen del cliente enseña los contratos **en vigor** y sus **colaboraciones activas**. Un contrato vencido **no desaparece solo**: sigue en la ficha hasta que lo archives. Si lo borras para siempre, sus colaboraciones siguen ahí, sin el enlace. |
@@ -140,9 +140,9 @@ Qué información maneja CT, quién es su dueño, de dónde viene y qué hacer p
 | **Orden de una lista** | Áreas estratégicas · Portafolio · Fases y Entregables de un proyecto · Subtareas de una tarea · Objetivos de un área | **Control Tower** | nativo → NO se sincroniza | Estas seis listas se ordenan **a mano**: arrastra una fila por el asa (⠿) de su izquierda, o muévela con **↑/↓** teniendo el asa enfocada. El orden se guarda solo. Si has ordenado por una columna o has puesto un filtro, el asa se desactiva: lo que ves no está en su orden real y guardarlo mentiría. El resto de listas se ordenan por su criterio (vencimiento, fecha, nombre) y no se reordenan a mano. |
 | **Notas** | Panel lateral de cualquier registro › **Notas** | **Control Tower** | nativo → NO se sincroniza | Texto libre sobre ese registro: lo que hablaste, lo que decidiste o lo que hay que recordar («hablado con el cliente, mueve la entrega a marzo»). Se escribe **en CT** y **no viaja a Notion ni a Twenty**: es trabajo interno. Cada nota guarda quién y cuándo, y puedes editarla o borrarla; si borras el registro definitivamente, sus notas se van con él. No confundir con el **Historial**, que es automático. |
 | **Historial de cambios** | Panel lateral de cualquier registro › **Historial** | **Control Tower** | derivado (se escribe solo al editar) | No se rellena a mano: cada edición guarda qué campo cambió y desde qué valor. Despliega «Historial» al pie del panel para verlo. |
-| **Envíos fallidos** | Automatización › Estado del sistema | **Control Tower** | derivado | Cambios hechos en CT que no llegaron a Twenty/Notion. **No se resuelven solos**: o **«Reintentar»** (manda el valor que CT tiene ahora) o **«Descartar»** (lo cierras sin enviar, p. ej. si ya lo corregiste a mano allí). Mientras estén ahí, el sync no sobrescribe ese registro. |
-| **Resultado de los syncs** | Automatización › Integraciones | **Control Tower** | derivado (lo escribe el worker en cada sync) | No se toca: cada sincronización deja "N creados · M actualizados" y, si algún registro no se pudo traer, un aviso **«Con advertencias»** con el motivo de cada fallo. |
-| **Histórico de procesos** | Automatización › Estado del sistema | **Control Tower** | derivado (lo escribe el worker) | No se toca. La pantalla enseña los 20 últimos y **«Descargar CSV»** baja el log activo entero. Cuando el activo llega a 5.000 filas terminadas se **cierra un lote** y empieza uno nuevo: los anteriores quedan en **«Archivos de log anteriores»**, comprimidos y descargables. Lo que aún está pendiente nunca se archiva. Lo mismo vale para la **bandeja de salida** (envíos a Notion/Twenty), que tiene su propia descarga y sus propios lotes. |
+| **Envíos fallidos** | Sistema › Estado del sistema | **Control Tower** | derivado | Cambios hechos en CT que no llegaron a Twenty/Notion. **No se resuelven solos**: o **«Reintentar»** (manda el valor que CT tiene ahora) o **«Descartar»** (lo cierras sin enviar, p. ej. si ya lo corregiste a mano allí). Mientras estén ahí, el sync no sobrescribe ese registro. |
+| **Resultado de los syncs** | Sistema › Integraciones | **Control Tower** | derivado (lo escribe el worker en cada sync) | No se toca: cada sincronización deja "N creados · M actualizados" y, si algún registro no se pudo traer, un aviso **«Con advertencias»** con el motivo de cada fallo. |
+| **Histórico de procesos** | Sistema › Estado del sistema | **Control Tower** | derivado (lo escribe el worker) | No se toca. La pantalla enseña los 20 últimos y **«Descargar CSV»** baja el log activo entero. Cuando el activo llega a 5.000 filas terminadas se **cierra un lote** y empieza uno nuevo: los anteriores quedan en **«Archivos de log anteriores»**, comprimidos y descargables. Lo que aún está pendiente nunca se archiva. Lo mismo vale para la **bandeja de salida** (envíos a Notion/Twenty), que tiene su propia descarga y sus propios lotes. |
 
 Direcciones: **pull** = el sistema externo manda y CT importa · **push** = CT manda y refleja en Notion ·
 **bidireccional (por campo)** = CT dueño de las propiedades, Notion dueño del cuerpo.
@@ -167,10 +167,10 @@ Direcciones: **pull** = el sistema externo manda y CT importa · **push** = CT m
 - **Evento / reunión** → créalo en **Google Calendar**; los de **hoy** aparecen en el Home (**Today's Events**) tras el
   sync. Es solo lectura: para cambiarlos, edítalos en Google Calendar.
 - **Elemento de gobernanza** (área estratégica, capacidad, servicio, goal) → en CT, sección **Business**.
-- **Conectar o revisar una integración** → Automation › **Integraciones** (Connect / Sync now) y **Health** para el estado.
+- **Conectar o revisar una integración** → Sistema › **Integraciones** (Connect / Sync now) y **Health** para el estado.
   Para **Drive** y **Notion**, abre **"Configuración"** en su fila y pega el JSON (carpeta de Drive / IDs de bases de
   Notion). Los secretos (API keys, tokens) van en el `.env`, nunca en esa configuración.
-- **Ver o controlar las automatizaciones** → Automation › **Automatizaciones**: lista todo lo que la app hace sola
+- **Ver o controlar las automatizaciones** → Sistema › **Automatizaciones**: lista todo lo que la app hace sola
   (sincronizaciones, barridos de mantenimiento, acciones por evento y el motor). Pulsa una para ver el detalle y, si
   procede, **activarla/desactivarla** (efecto real: pausada no se ejecuta) o **Ejecutarla ahora**. El motor central
   (cola de eventos y de trabajos) siempre está activo. El estado se guarda por organización.
@@ -182,10 +182,10 @@ Direcciones: **pull** = el sistema externo manda y CT importa · **push** = CT m
 
 ## Cómo funciona la sincronización
 
-Cada integración se conecta en **Automation › Integraciones**. Desde ahí, **Sync now** lanza una importación; además
+Cada integración se conecta en **Sistema › Integraciones**. Desde ahí, **Sync now** lanza una importación; además
 el sistema sincroniza **periódicamente** por su cuenta. Todo sync es **idempotente**: volver a sincronizar no duplica
 nada (CT recuerda la correspondencia entre cada registro externo y el suyo). El estado de cada integración y de los
-trabajos se ve en **Automation › Health**.
+trabajos se ve en **Sistema › Health**.
 
 Los cambios que haces en CT se **empujan al instante** a su sistema dueño (a **Notion** las entidades reflejadas; a
 **Twenty** los campos gestionados de clientes/contactos/oportunidades), sin esperar al sync. Los cambios que hace la
@@ -245,7 +245,7 @@ Dos salvaguardas que conviene conocer, porque explican por qué a veces *no* se 
 - En **Notion**, CT sólo archiva registros cuyo único origen es Notion. Un reutilizable que viene de GitHub no
   desaparece porque se borre su página espejo: de ese registro responde GitHub.
 
-Cada ejecución te dice lo que hizo en **Automation › Integraciones**: creados, actualizados y **archivados**.
+Cada ejecución te dice lo que hizo en **Sistema › Integraciones**: creados, actualizados y **archivados**.
 
 ## Integridad de los datos: qué se puede y qué no
 
@@ -317,7 +317,7 @@ vale** (no es un cambio). Los estados marcados **(final)** no tienen salida: des
   **cerrar** a `LOST` u `ONBOARDED`. **Sólo esos dos son finales: una oportunidad cerrada NO se puede reabrir**
   (*"La oportunidad ya está cerrada; no se puede mover a…"*). `WON` **no** es final: una ganada sigue en el tablero (en
   la columna *Negociación*) y puede avanzar a `ONBOARDED` cuando termina la incorporación del cliente, o volver atrás si
-  el trato se cae. Al pasar a `WON`, CT **te propone** crear su proyecto (la automatización nace desactivada).
+  el trato se cae. Al pasar a `WON`, CT **te propone** crear su colaboración (aviso en Inicio y botón en la ficha); no se crea nunca sola.
 - **Entregable (deliverable):** `PLANNED` → `IN_PROGRESS` → `REVIEW` → `APPROVED` → `DELIVERED`; se puede retroceder un
   paso (p. ej. `REVIEW → IN_PROGRESS`). Para retirarlo de la vista se **archiva** (no es un estado).
 - **Servicio:** `IDEA` → `DESIGNING` → `READY` → `ACTIVE` ⇄ `PAUSED`; **retirar** (`RETIRED`) desde cualquiera. `RETIRED`
@@ -415,10 +415,10 @@ dato que Control Tower empuja a Twenty es la **etapa** de una oportunidad.
     toca nunca.
   Otros barridos afines: archivar oportunidades cerradas ~1 semana después y limpiar las capturas del Inbox **ya
   procesadas** (su contenido ya vive en la Library). Todos son **idempotentes** (ejecutarlos de más no rompe nada) y
-  se pueden activar/desactivar en *Automation › Automatizaciones*.
+  se pueden activar/desactivar en *Sistema › Automatizaciones*.
 - **Idempotencia (sin duplicados):** los syncs no duplican registros (CT recuerda la correspondencia externa↔interna con
-  una identidad única por proveedor). La automatización *oportunidad ganada → crear proyecto* tampoco duplica: si ya
-  existe el proyecto de esa oportunidad, no crea otro.
+  una identidad única por proveedor). El botón *crear colaboración* de una oportunidad ganada tampoco duplica: si ya
+  existe la de esa oportunidad, no crea otra.
 - **Seguridad del borde (API):** cada petición de escritura pasa por **sesión válida** (si no, `UNAUTHENTICATED`),
   **protección CSRF** por origen (peticiones de navegador con origen distinto al host → `CSRF`) y **límite de frecuencia**
   por IP (`RATE_LIMITED`). Los datos entrantes se validan (esquemas Zod): lo mal formado se rechaza con `VALIDATION`.
@@ -441,7 +441,7 @@ dato que Control Tower empuja a Twenty es la **etapa** de una oportunidad.
 - **¿Dónde veo los recursos de un cliente?** En la ficha del **Cliente** (o del **Proyecto**), pestaña **Recursos**: incluye
   los suyos y los de sus proyectos.
 - **No veo mis eventos en el Home.** Comparte tu(s) calendario(s) con el email de la cuenta de servicio de Google (permiso
-  "Ver todos los detalles"), conéctalo en Automation › Integraciones y pulsa **Sync now**. El Home muestra los de
+  "Ver todos los detalles"), conéctalo en Sistema › Integraciones y pulsa **Sync now**. El Home muestra los de
   **hoy**, y el **Calendario** los de un mes atrás a tres meses adelante. Son de solo lectura: para editarlos, ve a
   Google Calendar.
 - **Tengo varios calendarios: ¿los veo todos?** Sí. Se configuran juntos (sus IDs separados por coma) y el Home **agrega

@@ -12,7 +12,7 @@ import { t } from '@/lib/i18n';
 export const dynamic = 'force-dynamic';
 
 /**
- * Portada de Automatización: las tres secciones como tarjetas (qué hay dentro + botón) y, debajo, los **errores
+ * Portada de Sistema (antes «Automatización»): las tres secciones como tarjetas (qué hay dentro + botón) y, debajo, los **errores
  * recientes**. Los contadores de procesos/bandeja de salida y la lista de procesos recientes viven en «Estado del
  * sistema»: aquí sólo interesa a dónde ir y si algo se ha roto.
  */

@@ -283,14 +283,14 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 - **Hallado en:** M11. El Outbox estaba implementado pero sólo se emitía en `changeProjectStatus`, como demostración.
 - **Hoy:** el Outbox mueve **todos los efectos externos reales**. `recordAudit` encola `notion.push`/`twenty.push` en la
   MISMA transacción del cambio, y eso cubre los **26 comandos** que reflejan a Notion/Twenty (Fase 5 + sesión 9).
-  Aparte hay dos eventos de dominio explícitos: `opportunity.won` (con handler: crea el proyecto) y
-  `project.status_changed` (emitido, aún sin handler — es el enganche de AUT-06/07/09/10/17).
+  Aparte hay un evento de dominio explícito: `project.status_changed` (emitido, aún sin handler — es el enganche de
+  AUT-06/07/09/10/17). *(`opportunity.won`, con su handler que creaba el proyecto, se eliminó el 2026-12-27.)*
 - **Lo que queda no es este ítem, sino HAB-2** del `AUTOMATION_BACKLOG`: *generalizar* la emisión a cada transición de
   estado para tener un punto de enganche uniforme. Se hará cuando haya automatizaciones que lo consuman.
 
 ### C-5 · Automations: sólo lectura de estado, sin authoring 🟢 mayormente resuelto (Fase 6)
 - **Hallado en:** M11. `/automation` sólo mostraba estado de jobs/outbox.
-- **Hoy sí hay gestión:** **Automatización › Automatizaciones** (`/automation/list`) es el inventario de todo lo que la
+- **Hoy sí hay gestión:** **Sistema › Automatizaciones** (`/automation/list`) es el inventario de todo lo que la
   app hace sola, con panel de detalle (qué hace, disparo, frecuencia) y acciones **Activar/Desactivar** (`toggleable`) y
   **Ejecutar ahora** (`runnable`). El estado vive en `automations/state`; el núcleo del motor aparece como solo lectura.
 - **Lo único que sigue sin hacerse, y por diseño** (doc 5 §27 / ERRATA-009): un **constructor visual genérico** de
@@ -818,7 +818,7 @@ El detalle cronológico está en [`BUILD_LOG.md`](./BUILD_LOG.md); las decisione
      `summary.skipped` con el motivo (visible en el historial de syncs, F-16). Las **tasks no llevan el guard**: su push
      sólo empuja `dueDate`, campo que el pull nunca reescribe (propiedad por campo), así que no hay conflicto.
   2. **El fallo es visible y reintentable:** `listFailedOutbox` + sección **«Envíos fallidos a sistemas externos»** en
-     Automatización › Estado del sistema, con el motivo, el registro afectado y un botón **Reintentar**
+     Sistema › Estado del sistema, con el motivo, el registro afectado y un botón **Reintentar**
      (`POST /api/v1/outbox/failed/[id]/retry`). Antes sólo existía el contador "FAILED: N" sin el porqué.
 - **Nota de propiedad:** Twenty sigue siendo el dueño del `stage`; lo que cambia es que **un cambio hecho en CT ya no se
   pierde**: o llega a Twenty, o se queda visible como envío fallido hasta que se resuelve.

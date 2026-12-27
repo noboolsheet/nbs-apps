@@ -61,7 +61,7 @@ una nueva y actualizar `GOOGLE_SA_KEY_B64`.
    ```sh
    rm /ruta/a/la-nueva-clave.json
    ```
-9. **Verifica**: en la app → *Automatización › Integraciones › Google Drive › Sincronizar ahora* → debe quedar **ACTIVE**
+9. **Verifica**: en la app → *Sistema › Integraciones › Google Drive › Sincronizar ahora* → debe quedar **ACTIVE**
    y traer ficheros. (Recuerda compartir la carpeta de Drive con el `client_email` de la **nueva** SA si es otra; si es
    la misma SA, la carpeta ya está compartida.) Para **Calendar**, lo mismo con cada calendario de `GCAL_CALENDAR_ID`:
    compartir con el `client_email` y permiso **«Ver todos los detalles del evento»**.

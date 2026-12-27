@@ -10,13 +10,10 @@ export * from './run';
 export * from './runs';
 
 /**
- * Automatizaciones por evento (Fase 6, 2ª parte). ERRATA-009: NO hay constructor visual; son handlers de código
- * disparados por el Outbox transaccional. Cada handler debe ser **idempotente** (el Outbox puede reintentar).
- */
-
-/**
- * Oportunidad GANADA → crear su Proyecto. Disparado por el evento `opportunity.won` (emitido atómicamente al mover
- * el stage a WON). Idempotente: si ya existe un proyecto de esa oportunidad, no crea otro. El proyecto hereda el
+ * Oportunidad GANADA → crear su colaboración, **cuando la owner lo confirma** (botón de la ficha de la oportunidad,
+ * `POST /api/v1/opportunities/[id]/project`; Inicio avisa de las ganadas sin colaboración). Hasta el 2026-12-27
+ * había además una automatización por evento (`opportunity.won`) que lo hacía sola; estaba suspendida desde el
+ * 2026-09-27 y se eliminó. Idempotente: si ya existe un proyecto de esa oportunidad, no crea otro. El proyecto hereda el
  * cliente de la oportunidad (y con él el tipo CLIENT) y queda enlazado por `opportunityId`.
  *
  * Devuelve el id del proyecto (creado o preexistente), o null si la oportunidad no existe / no está ganada.

@@ -38,7 +38,7 @@ describe('AUTOMATION_CATALOG', () => {
   it('cubre el conjunto canónico de automatizaciones', () => {
     const byKind = (k: string) => AUTOMATION_CATALOG.filter((a) => a.kind === k).map((a) => a.key).sort();
     expect(byKind('core')).toEqual(['engine.jobs', 'engine.outbox', 'engine.scheduler']);
-    expect(byKind('event')).toEqual(['event.notion_push', 'event.opportunity_won', 'event.twenty_push']);
+    expect(byKind('event')).toEqual(['event.notion_push', 'event.twenty_push']);
     expect(byKind('sync')).toEqual([
       'sync.gcalendar',
       'sync.gdrive',

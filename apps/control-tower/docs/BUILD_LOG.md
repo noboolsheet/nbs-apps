@@ -40,6 +40,26 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — «Automatización» pasa a llamarse «Sistema» · fuera «ganada → proyecto» · texto de Twenty corregido
+
+Tres cambios pedidos por la owner.
+
+1. **La sección se llama «Sistema».** Sólo la etiqueta (`nav.automation` en `es.ts`) y las rutas que la nombran en
+   los textos de ayuda, la guía y los docs vivos («Sistema › Estado del sistema», «Sistema › Integraciones»…). La ruta
+   sigue siendo `/automation` y la lista de dentro sigue llamándose «Automatizaciones».
+2. **Eliminada la automatización «oportunidad ganada → crear proyecto»** (estaba suspendida desde el 2026-09-27).
+   Ya no se emite `opportunity.won` (`changeOpportunityStage`), no hay handler en el worker ni entrada en el catálogo,
+   y `defaultPaused` (sólo la usaba ella) salió de `catalog.ts`/`state.ts`. **Se queda** la propuesta: el aviso de
+   Inicio y el botón de la ficha, que llaman a `createProjectFromWonOpportunity` (idempotente). En la base local no
+   había ni eventos `opportunity.won` ni override guardado. ACT-1 → ❌ en `AUTOMATION_BACKLOG.md`.
+3. **Descripción del envío a Twenty corregida.** Decía que se escribían clientes, contactos, oportunidades y tareas;
+   desde ADR-009 (2026-09-26) sólo se escribe la **etapa** de la oportunidad. Ahora se titula «Etapa de las
+   oportunidades a Twenty» y lo explica así.
+
+Tests: el de integración de la automatización pasa a comprobar que ganar **no** emite nada y que el comando del botón
+crea la colaboración una sola vez; sale el de `defaultPaused`. Verificado: typecheck · lint · unit 242 · integración
+247 · build · e2e J1–J21.
+
 ## 2026-12-27 — El sync diario se enciende en local
 
 **Por qué.** `.env.dev` llevaba `SYNC_DAILY_HOUR=-1` desde que existía el servidor: el Mac sólo sincronizaba a mano

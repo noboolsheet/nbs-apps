@@ -43,9 +43,6 @@ export async function isAutomationEnabled(
   if (spec && !spec.toggleable) return true; // núcleo: no se puede desactivar
   const overrides = await getAutomationOverrides(db, organizationId);
   const override = overrides[key];
-  // `defaultPaused` invierte el default para las que nacen desactivadas (crear un proyecto al ganar una
-  // oportunidad): sin un ACTIVE explícito, no corren.
-  if (spec?.defaultPaused) return override === 'ACTIVE';
   return override !== 'PAUSED';
 }
 
@@ -53,7 +50,6 @@ export async function isAutomationEnabled(
 function effectiveStatus(spec: AutomationSpec, overrides: Record<string, AutomationStatus>): string {
   if (!spec.toggleable) return 'CORE';
   const override = overrides[spec.key];
-  if (spec.defaultPaused) return override === 'ACTIVE' ? 'ACTIVE' : 'PAUSED';
   return override === 'PAUSED' ? 'PAUSED' : 'ACTIVE';
 }
 

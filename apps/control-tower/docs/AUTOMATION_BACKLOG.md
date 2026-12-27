@@ -17,9 +17,9 @@ Tres motores, todos **de código** (ERRATA-009: no hay constructor visual):
 1. **Por evento — Outbox transaccional.** Un comando emite `emitOutbox(tx, { eventType, aggregateType,
    aggregateId, payload })` **en la misma transacción** que el cambio; el worker drena el Outbox cada tick
    (`dispatchOutboxOnce`) y ejecuta el handler registrado en `outboxRegistry` (`apps/worker/src/index.ts`).
-   Reintentos con backoff, idempotente. **Referencia: `opportunity.won` → `createProjectFromWonOpportunity`.**
-   - Hoy solo se emiten **2 eventos**: `opportunity.won` (con handler) y `project.status_changed` (sin handler
-     → solo se loguea). **El resto de transiciones de estado aún no emiten evento** → son el terreno libre.
+   Reintentos con backoff, idempotente. **Referencia: `notion.push` / `twenty.push`** (el ejemplo de dominio, `opportunity.won`, se eliminó el 2026-12-27).
+   - Hoy solo se emite **1 evento de dominio**: `project.status_changed` (sin handler
+     → solo se loguea; `opportunity.won` se retiró el 2026-12-27). **El resto de transiciones de estado aún no emiten evento** → son el terreno libre.
 2. **Programado — tick del worker.** Bloques temporizados en `tick()` (como el barrido de retención y el
    scheduler de sync). Añadir una automatización periódica = un bloque `if (now - lastX >= INTERVAL) {…}` o un
    `enqueueJob` + handler en `jobRegistry`.
@@ -41,7 +41,7 @@ Lo que ya corre sobre los motores de §0. Úsalo para no duplicar.
 
 | ID | Automatización | Disparo | Qué hace | Dónde vive |
 |---|---|---|---|---|
-| ACT-1 | ⏸ **Oportunidad WON → Proyecto — SUSPENDIDA (owner 2026-09-27)** | evento `opportunity.won` | **Nace desactivada** (`defaultPaused`): crear un proyecto es una decisión, no un trámite. CT lo **propone** —aviso en Inicio «Oportunidad ganada sin proyecto» + botón «Crear su proyecto» en la ficha— y lo crea cuando se confirma (`POST /api/v1/opportunities/[id]/project`, mismo comando idempotente). Se puede reactivar desde Automatización | `automations/createProjectFromWonOpportunity`, emitido en `crm/commands.ts` |
+| ACT-1 | ❌ ~~**Oportunidad WON → Proyecto**~~ — **ELIMINADA (owner 2026-12-27)** | — | Estaba suspendida desde el 2026-09-27 y la owner pidió quitarla: ya no se emite `opportunity.won`, no hay handler ni entrada en el catálogo, y con ella se fue `defaultPaused` (no tenía otro uso). **Lo que se queda:** CT **propone** la colaboración —aviso en Inicio «Oportunidad ganada sin colaboración» + botón en la ficha— y la crea al confirmar (`POST /api/v1/opportunities/[id]/project` → `createProjectFromWonOpportunity`, idempotente) | `automations/index` + ruta API |
 | ACT-2 | **Push en tiempo real a Notion** | un USER edita una entidad espejo → `recordAudit` encola `notion.push` | Empuja las propiedades gestionadas a su fila de Notion (10 entidades) | `audit/index` + handler `notion.push` |
 | ACT-3 | **Write-back a Twenty** | un USER mueve el **stage** de una oportunidad → `twenty.push` | PATCH de **sólo `stage`** a Twenty (solo registros existentes). **ADR-009 (2026-09-26): es lo ÚNICO que CT escribe en Twenty** — client/contact/task ya no se empujan | `push-twenty` + handler `twenty.push` |
 | ACT-4 | **Sync programado de integraciones** | 1×/día a `SYNC_DAILY_HOUR` (7am, tz de la org) | Encola el sync de cada integración conectada (dedupe) | `maintenance/scheduler` + tick |

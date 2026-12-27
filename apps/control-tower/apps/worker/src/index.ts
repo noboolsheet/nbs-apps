@@ -25,7 +25,6 @@ import {
   runNotionSync,
   runNotionEntityPush,
   runTwentyEntityPush,
-  createProjectFromWonOpportunity,
   isAutomationEnabled,
   syncGit,
   syncDrive,
@@ -53,7 +52,7 @@ import {
 /**
  * Worker de Control Tower. En cada tick: (1) despacha el Outbox (eventos → handlers), (2) drena la cola de jobs,
  * (3) programa syncs periódicos y (4) barre la retención. `FOR UPDATE SKIP LOCKED` permite varios workers sin colisión.
- * Registra los handlers de sync (Twenty/Notion/GitHub/Drive) y de outbox (notion.push/twenty.push/opportunity.won).
+ * Registra los handlers de sync (Twenty/Notion/GitHub/Drive) y de outbox (notion.push/twenty.push).
  */
 const env = loadEnv();
 const db = getDb(env.DATABASE_URL);
@@ -269,14 +268,6 @@ const outboxRegistry: OutboxRegistry = {
     const ds = new HttpTwentyDataSource({ baseUrl, apiKey });
     const res = await runTwentyEntityPush(edb, ctx, ds, event.aggregateType, event.aggregateId);
     log.info('twenty.push', { entity: event.aggregateType, id: event.aggregateId, res });
-  },
-  // Automatización por evento (Fase 6): oportunidad GANADA → crear su proyecto (idempotente).
-  'opportunity.won': async (event, edb) => {
-    if (!event.organizationId) return;
-    if (!(await isAutomationEnabled(edb, event.organizationId, 'event.opportunity_won'))) return;
-    const ctx: OrgContext = { userId: 'system', organizationId: event.organizationId, role: 'OWNER' };
-    const projectId = await createProjectFromWonOpportunity(edb, ctx, event.aggregateId);
-    log.info('opportunity.won → project', { opportunityId: event.aggregateId, projectId });
   },
   '*': async (event) => {
     log.info('outbox event', { eventType: event.eventType, aggregate: `${event.aggregateType}:${event.aggregateId}` });

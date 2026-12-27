@@ -9,7 +9,7 @@ import { orgEq, type OrgContext } from '../auth/index';
  * Transactional Outbox (doc 3 §3A.5, doc 4 §15). `emitOutbox` se inserta DENTRO de la misma
  * transacción que el cambio de estado del dominio → sin dual-write no fiable. Un dispatcher
  * (en el worker) reclama los eventos PENDING (SKIP LOCKED) y ejecuta los handlers registrados
- * (p. ej. `notion.push`, `twenty.push`, `opportunity.won`). Los eventos sin handler propio los recoge el
+ * (p. ej. `notion.push`, `twenty.push`). Los eventos sin handler propio los recoge el
  * comodín `*`, que sólo loguea.
  */
 

@@ -18,7 +18,6 @@ import {
 } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit, recordChangeEvent, recordFieldChanges, isSystemActor } from '../audit/index';
-import { emitOutbox } from '../outbox/index';
 import { mapDbError, notFound, opportunityArchived, opportunityExternalOnly } from '../errors';
 import { assertNotEditingOwnedFields } from '../integrations/identity';
 // Import directo al módulo (no al índice de `maintenance`) para no arrastrar `retention`, que importa este mismo
@@ -209,17 +208,6 @@ export async function changeOpportunityStage(
       .returning();
     await recordChangeEvent(tx, ctx, { entityType: 'opportunity', entityId: id, changeType: 'STAGE', previousState: { stage: current.stage }, newState: { stage } });
     await recordAudit(tx, ctx, { action: 'UPDATE', entityType: 'opportunity', entityId: id, metadata: { stage } });
-    // Automatización por evento (Fase 6, ERRATA-009: sin constructor visual): al GANAR una oportunidad se
-    // encola la creación de su proyecto. El handler es idempotente (no crea si ya hay proyecto de esa oportunidad).
-    if (status === 'WON' && current.status !== 'WON') {
-      await emitOutbox(tx, {
-        organizationId: ctx.organizationId,
-        eventType: 'opportunity.won',
-        aggregateType: 'opportunity',
-        aggregateId: id,
-        payload: {},
-      });
-    }
     return row!;
   });
 }

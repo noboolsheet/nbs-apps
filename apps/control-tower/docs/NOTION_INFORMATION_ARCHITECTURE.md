@@ -347,7 +347,7 @@ LOW/MEDIUM/HIGH/URGENT.
 > `configuration.databases`: una que falte no da error, simplemente **no se sincroniza**. Quien reconstruyera la
 > configuración copiando de aquí habría perdido dos sin enterarse.
 
-**La configuración completa, tal cual se pega en la UI** (Automatización › Integraciones › Notion › Configuración):
+**La configuración completa, tal cual se pega en la UI** (Sistema › Integraciones › Notion › Configuración):
 
 ```json
 {

@@ -36,11 +36,6 @@ export interface AutomationSpec {
   scope: 'org' | 'global';
   /** Se puede activar/desactivar (las del núcleo, no). */
   toggleable: boolean;
-  /**
-   * Nace **desactivada**: hay que activarla a mano. Para automatizaciones que crean cosas solas y el owner prefiere
-   * decidir cada vez (la de «oportunidad ganada → proyecto»). Sin esto, el default es activada.
-   */
-  defaultPaused?: boolean;
   /** Se puede "Ejecutar ahora" (sync → encola job; sweep → corre inline). */
   runnable: boolean;
   /** Proveedor de integración (solo `sync.*`), para mapear a job/integración. */
@@ -122,35 +117,18 @@ export const AUTOMATION_CATALOG: readonly AutomationSpec[] = [
   },
   {
     key: 'event.twenty_push',
-    title: 'Write-back a Twenty CRM',
+    title: 'Etapa de las oportunidades a Twenty',
     kind: 'event',
     description:
-      'Al editar un cliente, contacto, oportunidad o tarea ya sincronizados, escribe de vuelta los campos gestionados a Twenty. En tarea sólo empuja la fecha (CT es dueño de la fecha; Twenty del título).',
+      'Al mover la etapa de una oportunidad que viene de Twenty, se la escribe allí al momento. Es lo único que Control Tower escribe en Twenty: clientes, contactos y el resto de la oportunidad se editan en Twenty.',
     frequencyLabel: 'Por evento',
-    triggerLabel: 'Al ACTUALIZAR un USUARIO client/contact/opportunity/task (no al crear ni borrar)',
+    triggerLabel: 'Al cambiar tú la etapa de una oportunidad (no al crearla ni al borrarla)',
     scope: 'org',
     toggleable: true,
     runnable: false,
     requirements: ['Integración Twenty conectada', 'TWENTY_API_URL + TWENTY_API_KEY'],
-    pauseEffect: 'Tus ediciones dejan de propagarse a Twenty al momento.',
+    pauseEffect: 'Los cambios de etapa dejan de llegar a Twenty: se quedan sólo en Control Tower.',
   },
-  {
-    key: 'event.opportunity_won',
-    title: 'Crear proyecto al ganar oportunidad',
-    kind: 'event',
-    description:
-      'Cuando una oportunidad pasa a GANADA, crea automáticamente su proyecto (hereda el cliente y queda enlazado). Idempotente: no duplica si el proyecto ya existe. **SUSPENDIDA por decisión del owner (2026-09-27):** nace desactivada porque crear un proyecto es una decisión, no un trámite; al ganar una oportunidad, Control Tower lo PROPONE (aviso en Inicio y botón en la ficha) y esperas a que lo confirmes. Actívala si prefieres que se cree sola.',
-    frequencyLabel: 'Por evento',
-    triggerLabel: 'Al pasar una oportunidad al estado GANADA',
-    scope: 'org',
-    toggleable: true,
-    // Nace desactivada a propósito: ver la descripción.
-    defaultPaused: true,
-    runnable: false,
-    requirements: ['—'],
-    pauseEffect: 'Desactivada (lo normal): al ganar una oportunidad, CT te propone crear el proyecto y lo crea cuando lo confirmas.',
-  },
-
   // ── Sincronizaciones (diarias + manual) ─────────────────────────────────────────────────────────────
   {
     key: 'sync.twenty',

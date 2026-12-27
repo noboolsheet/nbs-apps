@@ -163,8 +163,8 @@ describe('transactional outbox', () => {
   });
 });
 
-describe('automatización por evento: oportunidad ganada → proyecto (Fase 6)', () => {
-  it('ganar una oportunidad emite opportunity.won y el handler crea su proyecto (idempotente)', async () => {
+describe('oportunidad ganada → colaboración (sólo a petición)', () => {
+  it('ganar una oportunidad NO emite ningún evento ni crea nada; el comando del botón la crea (idempotente)', async () => {
     const ctx = await makeOrg();
     try {
       const client = await createClient(db, ctx, { name: 'Cliente Auto' });
@@ -172,45 +172,25 @@ describe('automatización por evento: oportunidad ganada → proyecto (Fase 6)',
 
       await changeOpportunityStage(db, ctx, opp.id, 'WON');
 
-      // Se emitió el evento de automatización (atómico con el cambio de stage).
-      const events = await db
-        .select()
-        .from(s.outboxEvents)
-        .where(and(eq(s.outboxEvents.aggregateId, opp.id), eq(s.outboxEvents.eventType, 'opportunity.won')));
-      expect(events).toHaveLength(1);
-
-      // El handler crea el proyecto, hereda cliente y queda enlazado a la oportunidad.
-      const registry: OutboxRegistry = {
-        'opportunity.won': async (ev, edb) => { await createProjectFromWonOpportunity(edb, ctx, ev.aggregateId); },
-      };
-      await dispatchOutboxOnce(db, registry);
-
-      const projs = await db.select().from(s.projects).where(eq(s.projects.opportunityId, opp.id));
-      expect(projs).toHaveLength(1);
-      expect(projs[0]!.clientId).toBe(client.id);
-      expect(projs[0]!.name).toBe('Trato grande');
-
-      // Idempotencia: re-ejecutar el handler no crea un segundo proyecto.
-      const again = await createProjectFromWonOpportunity(db, ctx, opp.id);
-      expect(again).toBe(projs[0]!.id);
-      const after = await db.select().from(s.projects).where(eq(s.projects.opportunityId, opp.id));
-      expect(after).toHaveLength(1);
-    } finally {
-      await cleanupOrg(ctx);
-    }
-  });
-
-  it('mover a un stage no ganador NO emite opportunity.won', async () => {
-    const ctx = await makeOrg();
-    try {
-      const client = await createClient(db, ctx, { name: 'Cliente Auto 2' });
-      const opp = await createOpportunity(db, sync(ctx), { name: 'Trato', clientId: client.id, stage: 'QUALIFIED' });
-      await changeOpportunityStage(db, ctx, opp.id, 'PROPOSAL_SENT');
+      // La automatización por evento se eliminó el 2026-12-27: ganar no encola nada que cree proyectos.
       const events = await db
         .select()
         .from(s.outboxEvents)
         .where(and(eq(s.outboxEvents.aggregateId, opp.id), eq(s.outboxEvents.eventType, 'opportunity.won')));
       expect(events).toHaveLength(0);
+      expect(await db.select().from(s.projects).where(eq(s.projects.opportunityId, opp.id))).toHaveLength(0);
+
+      // Lo que hace el botón de la ficha: crea la colaboración, hereda el cliente y queda enlazada.
+      const id = await createProjectFromWonOpportunity(db, ctx, opp.id);
+      const projs = await db.select().from(s.projects).where(eq(s.projects.opportunityId, opp.id));
+      expect(projs).toHaveLength(1);
+      expect(projs[0]!.id).toBe(id);
+      expect(projs[0]!.clientId).toBe(client.id);
+      expect(projs[0]!.name).toBe('Trato grande');
+
+      // Idempotencia: pulsarlo otra vez no crea una segunda.
+      expect(await createProjectFromWonOpportunity(db, ctx, opp.id)).toBe(id);
+      expect(await db.select().from(s.projects).where(eq(s.projects.opportunityId, opp.id))).toHaveLength(1);
     } finally {
       await cleanupOrg(ctx);
     }

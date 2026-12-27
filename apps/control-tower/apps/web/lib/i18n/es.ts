@@ -276,7 +276,7 @@ export const es = {
   'nav.projects': 'Colaboraciones',
   'nav.knowledge': 'Conocimiento',
   'nav.portfolio': 'Portafolio',
-  'nav.automation': 'Automatización',
+  'nav.automation': 'Sistema',
   'nav.settings': 'Ajustes',
   'nav.soon': 'pronto',
   'userMenu.theme': 'Tema',
@@ -599,7 +599,7 @@ export const es = {
   'error.notFoundHint': 'Puede que el registro se archivara o se borrara, o que el enlace esté mal escrito.',
   'error.notFoundArchivedHint': 'Si lo archivaste, sigue en Ajustes › Archivados y puedes restaurarlo.',
   'error.crashTitle': 'No se ha podido cargar esta página',
-  'error.crashHint': 'Ha fallado algo al preparar los datos. Vuelve a intentarlo; si se repite, mira si alguna integración está en error en Automatización › Estado del sistema.',
+  'error.crashHint': 'Ha fallado algo al preparar los datos. Vuelve a intentarlo; si se repite, mira si alguna integración está en error en Sistema › Estado del sistema.',
   'error.globalTitle': 'Control Tower no ha podido arrancar',
   'error.globalHint': 'Ha fallado algo básico de la aplicación. Recarga la página; si sigue igual, comprueba que el servidor y la base de datos estén en marcha.',
   'error.retry': 'Reintentar',
@@ -951,7 +951,7 @@ export const es = {
   'tasks.noProject': 'Sin colaboración',
 
   // ─── Columnas y pestañas ────────────────────────────────────────────────────────────────────────────
-  'crm.opportunitiesFromTwentyHint': 'Las oportunidades se crean en Twenty y llegan aquí con el sync. Conecta la integración o lanza «Sync now» en Automatización › Integraciones.',
+  'crm.opportunitiesFromTwentyHint': 'Las oportunidades se crean en Twenty y llegan aquí con el sync. Conecta la integración o lanza «Sync now» en Sistema › Integraciones.',
   'crm.stageOnlyEditableHint': 'Lo único que se cambia desde Control Tower. El resto de datos se editan en Twenty.',
   // Oportunidad ganada → proyecto: la automatización está suspendida y se pregunta cada vez (owner 2026-09-27).
   // Empresa o particular: se DERIVA del origen del cliente (una `company` de Twenty o una `person` con el rol
@@ -992,7 +992,7 @@ export const es = {
   // ─── Resumen del proyecto ───────────────────────────────────────────────────────────────────────────
   'projects.targetDate': 'Fecha objetivo',
 
-  // ─── Portada de Automatización ──────────────────────────────────────────────────────────────────────
+  // ─── Portada de Sistema (ruta /automation) ──────────────────────────────────────────────────────────────────────
   'automation.cardListTitle': 'Automatizaciones',
   'automation.cardListDesc': 'Lista de todo lo que Control Tower hace por su cuenta, separado por clasificación, con su estado y la opción de activarlas, desactivarlas o ejecutarlas ahora.',
   'automation.cardListCta': 'Ver automatizaciones',
@@ -1246,7 +1246,7 @@ export const es = {
   'automation.syncRunning': 'Sincronizando…',
   'automation.syncDone': 'Sincronización terminada',
   'automation.syncFailed': 'La sincronización falló',
-  'automation.syncTimeout': 'Sigue en cola: el worker no la ha procesado. Mira Automatización › Estado del sistema.',
+  'automation.syncTimeout': 'Sigue en cola: el worker no la ha procesado. Mira Sistema › Estado del sistema.',
   'automation.runNothingToDo': 'Nada que hacer: {reason}',
   'automation.runDeleted': 'Hecho ✓ · {n} borrado(s)',
   'automation.runArchived': 'Hecho ✓ · {n} archivada(s)',
