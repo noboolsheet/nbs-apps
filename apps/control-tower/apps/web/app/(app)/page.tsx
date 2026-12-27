@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getDb } from '@ct/db';
-import { getHomeDashboard, type FinanceSummary } from '@ct/application';
+import { getHomeDashboard, type FinanceSummary, type AgendaItem, type ProjectWithDerived } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { MetricCard } from '@/components/ui/metric-card';
 import { QuickNotes } from '@/components/home/quick-notes';
@@ -46,14 +46,19 @@ export default async function HomePage() {
         <MetricCard label={t('home.metricInboxPending')} value={d.snapshot.inboxPending} href="/knowledge/inbox" />
       </section>
 
+      {/* COLABORACIONES ACTIVAS (Fase 4, ADR-011): una fila por encargo con lo que hace falta para saber cómo va sin
+          entrar en su ficha — cliente, servicio, en qué punto está y cuál es la próxima acción. A todo el ancho porque
+          es la «vista general» que pidió la owner, y ya no se repite en la columna de abajo. */}
+      <Collaborations rows={d.activeProjects} today={d.today} />
+
       {/* Bloc de notas rápidas: el único bloque de Inicio que ESCRIBE. Va arriba porque se usa en el momento en que
           se te ocurre algo, no cuando bajas a leer la actividad reciente. */}
       <QuickNotes notes={d.quickNotes} />
 
       {/* DOS columnas continuas (no una rejilla por fila): así cada columna fluye con el alto de su contenido y no
           quedan huecos cuando una lista es más larga que la de al lado.
-          Izquierda: atención → proyectos → decisiones → estado del sistema → actividad reciente.
-          Derecha (sólo trabajo): vencidas → hoy → próximos 7 días → eventos del día. */}
+          Izquierda: atención → decisiones → estado del sistema → actividad reciente.
+          Derecha (lo que hay que hacer): vencidas → hoy → próximos 30 días → eventos del día. */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {/* Columna izquierda */}
         <div className="flex flex-col gap-6">
@@ -80,26 +85,6 @@ export default async function HomePage() {
                           en vez de desaparecer, y hay un test que lo caza. */}
                       {attentionLabel(a.kind, a.params)}
                     </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Active Projects */}
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.activeProjects')}</h2>
-            {d.activeProjects.length === 0 ? (
-              <EmptyState title={t('home.activeProjectsEmpty')} hint={t('home.activeProjectsEmptyHint')} />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {d.activeProjects.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
-                    <Link className="font-medium underline-offset-2 hover:underline" href={`/projects/${p.id}`}>{p.name}</Link>
-                    <div className="flex items-center gap-2">
-                      {p.health === 'AT_RISK' && <HealthBadge health={p.health} />}
-                      <ProgressBar value={p.progress} />
-                    </div>
                   </li>
                 ))}
               </ul>
@@ -224,22 +209,17 @@ export default async function HomePage() {
             )}
           </section>
 
-          {/* Próximos 7 días: «lo que viene». Sin esto, Inicio sólo enseñaba vencidas y HOY, así que una tarea para
-              mañana no existía desde aquí. Y al final, cuántas hay SIN fecha, que era el otro agujero. */}
+          {/* PRÓXIMOS 30 DÍAS (Fase 4): una sola agenda con todo lo que tiene fecha — tareas, vencimientos fiscales,
+              fines de contrato y cobros de facturas —, ordenada por día. Antes eran 7 días y sólo tareas, así que un
+              F24 o un contrato que vence no aparecían hasta que ya era tarde. Al final, cuántas tareas no tienen fecha. */}
           <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.upcoming')}</h2>
-            {d.upcoming.length === 0 ? (
-              <EmptyState title={t('home.upcomingEmpty')} />
+            <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.upcoming', { n: d.horizonDays })}</h2>
+            {d.agenda.length === 0 ? (
+              <EmptyState title={t('home.upcomingEmpty', { n: d.horizonDays })} />
             ) : (
               <ul className="flex flex-col gap-2">
-                {d.upcoming.map((task) => (
-                  <li key={task.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
-                    <span className="min-w-0">
-                      <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
-                      <TaskProject task={task} />
-                    </span>
-                    <span className="shrink-0 text-xs text-fg-muted">{formatDate(task.dueDate)}</span>
-                  </li>
+                {d.agenda.map((item) => (
+                  <AgendaRow key={`${item.kind}-${item.id}`} item={item} />
                 ))}
               </ul>
             )}
@@ -424,9 +404,128 @@ function MoneyStrip({ finance, pending }: { finance: FinanceSummary; pending: Mo
  * cual —feo pero visible— en vez de dejar el aviso en blanco.
  */
 function attentionLabel(kind: string, params?: Record<string, string | number>): string {
+  // Un vencimiento fiscal se nombra por su tipo (o por el nombre que le diste, si lo añadiste a mano), y su fecha se
+  // formatea aquí: las dos cosas son de la vista, no de la consulta (F-40).
+  if (typeof params?.fiscalKind === 'string') {
+    params = {
+      ...params,
+      name: params.fiscalKind === 'CUSTOM' && params.name ? params.name : enumLabel(params.fiscalKind),
+      date: formatDate(String(params.date ?? '')),
+    };
+  }
   const n = typeof params?.n === 'number' ? params.n : null;
   const key = (n !== null ? `attention.${kind}.${n === 1 ? 'one' : 'other'}` : `attention.${kind}`) as MessageKey;
   const vars = params ? Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) : undefined;
   const label = t(key, vars);
   return label === key ? kind : label;
+}
+
+/**
+ * Colaboraciones activas (Fase 4, ADR-011). Por cada encargo: cliente · servicio, el **punto actual** (con la fecha
+ * en que se escribió, para saber si está al día) y la **próxima acción** con su fecha, en rojo si ya pasó. Una
+ * colaboración sin próxima acción lo dice: un encargo vivo sin siguiente paso es justo lo que se olvida.
+ */
+function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: string }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('home.activeProjects')}</h2>
+        <Link className="text-xs text-link underline-offset-2 hover:underline" href="/projects">
+          {t('home.collabAll')}
+        </Link>
+      </div>
+      {rows.length === 0 ? (
+        <EmptyState title={t('home.activeProjectsEmpty')} hint={t('home.activeProjectsEmptyHint')} />
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {rows.map((p) => {
+            const late = p.nextActionDate != null && p.nextActionDate < today;
+            const who = [p.clientName, p.serviceName].filter(Boolean).join(' · ');
+            return (
+              <li key={p.id} className="flex flex-col gap-1.5 rounded-lg border border-line px-3 py-2.5 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <Link className="min-w-0 truncate font-medium underline-offset-2 hover:underline" href={`/projects/${p.id}`}>
+                    {p.name}
+                  </Link>
+                  <span className="flex shrink-0 items-center gap-2">
+                    {p.status !== 'ACTIVE' && <StatusBadge status={p.status} />}
+                    {p.health === 'AT_RISK' && <HealthBadge health={p.health} />}
+                    <ProgressBar value={p.progress} />
+                  </span>
+                </div>
+                {who && <span className="text-xs text-fg-muted">{who}</span>}
+                {p.statusSummary && (
+                  <p className="line-clamp-2 text-fg-muted">
+                    {p.statusSummary}
+                    {p.statusSummaryAt && (
+                      <span className="text-xs text-fg-subtle"> · {formatDate(p.statusSummaryAt)}</span>
+                    )}
+                  </p>
+                )}
+                {p.nextAction ? (
+                  <p className={late ? 'text-danger' : ''}>
+                    <span className="text-fg-muted">→ </span>
+                    {p.nextAction}
+                    {p.nextActionDate && (
+                      <span className={`text-xs ${late ? 'font-medium' : 'text-fg-subtle'}`}> · {formatDate(p.nextActionDate)}</span>
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-xs text-warning">{t('home.collabNoNextAction')}</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Una línea de la agenda de 30 días: fecha · qué es · nombre (abrible) · contexto e importe. */
+function AgendaRow({ item }: { item: AgendaItem }) {
+  const name =
+    item.kind === 'fiscal'
+      ? item.fiscalKind === 'CUSTOM' && item.title
+        ? item.title
+        : enumLabel(item.fiscalKind ?? 'CUSTOM')
+      : item.kind === 'invoice_due'
+        ? t('home.agendaInvoice', { number: item.title ?? '' })
+        : (item.title ?? t('common.untitled'));
+  const link =
+    item.kind === 'task' ? (
+      <Link className="hover:underline" href={`/tasks/${item.id}`}>{name}</Link>
+    ) : (
+      <RecordLink
+        entity={item.kind === 'fiscal' ? 'fiscal_obligation' : item.kind === 'contract_end' ? 'contract' : 'invoice'}
+        id={item.id}
+        className="hover:underline"
+      >
+        {name}
+      </RecordLink>
+    );
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+      <span className="min-w-0">
+        {item.kind !== 'task' && (
+          <span className="mr-2 rounded bg-surface-muted px-1.5 py-0.5 text-xs text-fg-muted">{t(`home.agendaKind.${item.kind}` as MessageKey)}</span>
+        )}
+        {link}
+        {item.context &&
+          (item.kind === 'task' && item.contextId ? (
+            <Link className="ml-1 text-xs text-fg-muted underline-offset-2 hover:underline" href={`/projects/${item.contextId}`}>
+              {item.context}
+            </Link>
+          ) : (
+            <span className="ml-1 text-xs text-fg-muted">{item.context}</span>
+          ))}
+      </span>
+      <span className="flex shrink-0 items-baseline gap-2 text-xs text-fg-muted">
+        {item.amount != null && item.currencyCode && (
+          <span className="tabular-nums text-fg">{formatMoney(item.amount, item.currencyCode)}</span>
+        )}
+        <span className="tabular-nums">{formatDate(item.date)}</span>
+      </span>
+    </li>
+  );
 }

@@ -33,7 +33,7 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
   `/marifer`, sustituye a Pagos): `invoices` (referencia manual; **lo cobrado se deriva** de `payments.invoice_id`,
   nunca se guarda), `fiscal_obligations` (plantilla del forfettario en `domain/fiscal/forfettario.ts`) y `payments`
   con **categoría que decide la dirección**. Reserva = **30 % de lo facturado** − F24/INPS pagados
-  (`taxReserveSummary`, la misma en Inicio). Siguen: Inicio → Calendario. Lo que se deja fuera: **E-20**.
+  (`taxReserveSummary`, la misma en Inicio). **Inicio** rehecho (Fase 4, ver abajo). Sigue: Calendario. Lo que se deja fuera: **E-20**.
 - **Secciones de la app:** Inicio · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · Automatización ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
@@ -41,9 +41,11 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
   libre), con estado pendiente/pagado y totales por moneda.
 - **Inicio (F-39, 2026-09-27):** es una **proyección** y sigue una regla — un dato está ahí si pide una acción o es
   señal de salud, y **si tiene lista en la página no tiene además contador ni alerta** (antes la misma cosa salía tres
-  veces). Orden: dinero · tres cifras sin lista · bloc de notas · atención (sólo lo que no sale en otro bloque) · dos
-  columnas, izquierda «qué ha pasado» (proyectos, decisiones en revisión, estado del sistema, actividad reciente) y
-  derecha «qué hay que hacer» (vencidas · hoy · próximos 7 días · eventos). El único bloque que **escribe** es el bloc.
+  veces). Orden (**Fase 4, 2026-12-27**): dinero (MariFer) · tres cifras sin lista · **colaboraciones vivas** a todo
+  el ancho (cliente · servicio, punto actual, próxima acción) · bloc de notas · atención (sólo lo que no sale en otro
+  bloque; incluye `fiscal_overdue`) · dos columnas, izquierda «qué ha pasado» (decisiones en revisión, estado del
+  sistema, actividad reciente) y derecha «qué hay que hacer» (vencidas · hoy · **agenda de 30 días**: `AgendaItem` con
+  tareas, vencimientos fiscales, fines de contrato y cobros · eventos). El único bloque que **escribe** es el bloc.
 - **Huella de las automatizaciones (E-8, M45):** tabla `automation_runs` — una fila por ejecución de cada barrido, con
   lo que hizo. Es lo que el panel de Automatización enseña como «última ejecución»; los `sync.*` la siguen sacando de
   la tabla `jobs`, porque ésos sí pasan por la cola.

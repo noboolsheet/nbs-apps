@@ -324,6 +324,10 @@ check "$([ "$(echo "$MF" | grep -o 'J-1' | wc -l)" -ge 1 ] && echo si)" "si" "Ma
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code} %{redirect_url}' "$B/payments" | grep -c 'marifer?tab=movimientos')" "1" "/payments redirige a MariFer"
 check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Facturación \([0-9]+\)' | head -1)" "Facturación (1)" "la ficha del cliente cuenta sus facturas"
 
+HOME=$(curl -s -b $JAR "$B/")
+check "$(echo "$HOME" | grep -c 'Próximos 30 días')" "1" "Inicio: agenda de los próximos 30 días (Fase 4)"
+check "$([ "$(echo "$HOME" | grep -o 'Colaboraciones activas' | wc -l)" -ge 1 ] && echo si)" "si" "Inicio: bloque de colaboraciones activas"
+
 echo "Hardening:"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/clients" -H 'Origin: http://evil.example' -H 'Content-Type: application/json' -d '{"name":"x"}')" "403" "CSRF: Origin ajeno rechazado (403)"
 check "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/clients" -H 'Content-Type: application/json' -d '{"name":"x"}')" "401" "sin sesión → 401"

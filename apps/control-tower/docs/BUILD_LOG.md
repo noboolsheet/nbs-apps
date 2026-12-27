@@ -5,6 +5,38 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — Plan de transformación 2027 · Fase 4: Inicio rehecho ✅
+
+Inicio pasa a ser la «vista general» que pidió la owner. Sin migraciones: es una proyección.
+
+- **Colaboraciones vivas a todo el ancho** (tras las tres cifras), en lugar de la lista «Proyectos activos» de la
+  columna izquierda:
+  - entran las `ACTIVE`, `BLOCKED`, `WAITING` y `REVIEW` (las paradas también: son las que piden mirar), hasta 8;
+  - orden de `listProjects`: próxima acción más cercana primero;
+  - cada tarjeta lleva cliente · servicio, el punto actual con su fecha y la próxima acción con su fecha (en rojo si
+    pasó), o el aviso «sin próxima acción»; además, estado si no está activa, salud y progreso.
+- **Agenda de 30 días** (`AgendaItem`, `HOME_HORIZON_DAYS`), que sustituye a «Próximos 7 días»: una sola lista por
+  fecha con
+  - tareas (hasta 20);
+  - vencimientos fiscales pendientes;
+  - fines de contrato `ACTIVE`/`SIGNED`;
+  - cobros de facturas con saldo y vencimiento en la ventana.
+
+  Lleva datos, no texto: el vencimiento fiscal viaja con `fiscalKind` y la vista lo nombra. Las facturas vencidas
+  siguen en el bloque de dinero con su importe, sin repetirse.
+- **Aviso nuevo `fiscal_overdue`**: un vencimiento fiscal pasado y sin marcar pagado. No sale en ningún otro bloque
+  (regla F-39) y enlaza a MariFer › Calendario fiscal. La vista formatea la fecha y el nombre.
+
+**Tests**: `home.test.ts` +2:
+- la agenda junta los cuatro tipos en orden;
+- se deja fuera lo que queda fuera de la ventana y los contratos en borrador;
+- en colaboraciones entra la que está en espera y no la planificada, con su próxima acción;
+- el aviso fiscal.
+
+e2e: Inicio enseña la agenda y las colaboraciones.
+
+Verificado: typecheck · lint · `pnpm test` (**237**) · `pnpm test:integration` (**248**) · build · e2e (todos OK).
+
 ## 2026-12-27 — Notion: `Service` es una relación, y el push ya no tropieza con un tipo distinto ✅
 
 La owner lanzó el sync de Notion y las cuatro colaboraciones con servicio fallaron con `HTTP 400 «Service is expected

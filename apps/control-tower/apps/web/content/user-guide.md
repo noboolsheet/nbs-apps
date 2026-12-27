@@ -30,11 +30,20 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 - **Inicio** — lo que hay que mirar hoy, en este orden: **Dinero** (lo **facturado** este año, lo que te queda **por
   apartar** para impuestos —la misma cifra que en MariFer—, lo que **te deben** de tus facturas con lo vencido en rojo,
   y lo que **debes**, por moneda) · tres cifras sin lista
-  propia (tareas abiertas, oportunidades abiertas, capturas por procesar) · el **bloc de notas rápidas** ·
-  **Requiere atención** (sólo lo que no aparece en ningún otro bloque) y, en dos columnas: a la izquierda «qué ha
-  pasado» —proyectos activos con su progreso, **decisiones en revisión**, estado del sistema en una línea y la
-  **actividad reciente**— y a la derecha el trabajo: tareas en **vencidas · hoy · próximos 7 días** (más cuántas hay
-  sin fecha) y los eventos del día. Nada se repite: si algo tiene su lista aquí, no tiene además un contador ni un
+  propia (tareas abiertas, oportunidades abiertas, capturas por procesar) · **Colaboraciones activas**:
+  - una tarjeta por encargo vivo (en marcha, bloqueado, en espera o en revisión), con cliente · servicio y el **punto
+    actual** con su fecha;
+  - la **próxima acción**, en rojo si ya pasó; si no tiene, lo avisa;
+  - ordenadas por la próxima acción más cercana.
+
+  Después vienen el **bloc de notas rápidas** y **Requiere atención** (solo lo que no aparece en ningún otro bloque,
+  por ejemplo un **vencimiento fiscal pasado sin marcar pagado**). Debajo, en dos columnas: a la izquierda «qué ha
+  pasado» —**decisiones en revisión**, estado del sistema en una línea y la **actividad reciente**—. A la derecha, lo
+  que hay que hacer:
+  - tareas **vencidas** y de **hoy**;
+  - **Próximos 30 días**, una sola agenda por fecha con las tareas, los vencimientos fiscales, los **fines de
+    contrato** y los **cobros de facturas**, más cuántas tareas hay sin fecha;
+  - los eventos del día. Nada se repite: si algo tiene su lista aquí, no tiene además un contador ni un
   aviso.
 - **Business** — gobernanza: áreas estratégicas, capacidades, servicios, objetivos (goals) y **Procesos (SOP)**.
 - **CRM** — clientes, contactos y oportunidades (pipeline de ventas). Se alimenta de Twenty. **La ficha de cada

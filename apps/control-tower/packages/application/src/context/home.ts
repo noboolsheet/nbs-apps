@@ -13,10 +13,13 @@ import {
   organizations,
   calendarEvents,
   payments,
+  fiscalObligations,
+  contracts,
+  clients,
 } from '@ct/db/schema';
 import { ACTIVE_TASK_STATUSES, CLOSED_PROJECT_STATUSES } from '@ct/domain';
 import { orgEq, type OrgContext } from '../auth/index';
-import { financeSummary } from '../finance/index';
+import { financeSummary, listInvoices } from '../finance/index';
 import { listProjects } from '../projects/index';
 import { listRecentAudit } from '../audit/index';
 import { listQuickNotes } from '../quick-notes/index';
@@ -42,6 +45,31 @@ import { checkDbHealth } from '@ct/db';
  * escrito en español, o sea que esta capa decidía cómo se lee algo en pantalla y el diccionario dejaba de ser la
  * fuente única. Ahora la vista traduce `kind` con `params`.
  */
+/**
+ * Una cosa con fecha en los **próximos 30 días** (Fase 4, ADR-011): tareas, vencimientos fiscales, fines de contrato
+ * y cobros de facturas, en UNA agenda ordenada por fecha. Como los avisos, lleva **datos y no texto** (F-40): el
+ * título es el del registro (dato del usuario) y, en un vencimiento de plantilla, `fiscalKind` para que la vista lo
+ * nombre. `amount` sólo en lo que es dinero.
+ */
+export interface AgendaItem {
+  kind: 'task' | 'fiscal' | 'contract_end' | 'invoice_due';
+  id: string;
+  date: string;
+  title: string | null;
+  fiscalKind?: string;
+  /** Cliente de un contrato o una factura; colaboración de una tarea. */
+  context: string | null;
+  contextId?: string | null;
+  amount?: number | null;
+  currencyCode?: string;
+}
+
+/** Horizonte de «lo que viene» en Inicio. Antes eran 7 días y sólo tareas. */
+export const HOME_HORIZON_DAYS = 30;
+
+/** Estados de una colaboración que cuentan como «activa» en Inicio: en marcha, aunque esté parada esperando algo. */
+const LIVE_PROJECT_STATUSES = ['ACTIVE', 'BLOCKED', 'WAITING', 'REVIEW'];
+
 export interface AttentionItem {
   kind: string;
   /** Datos para el texto: `{ name }` del proyecto en riesgo, `{ n }` de los entregables en revisión. */
@@ -82,10 +110,10 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     and(notInArray(projects.status, [...CLOSED_PROJECT_STATUSES]), isNull(projects.archivedAt)),
   );
 
-  // Ventana de «lo que viene»: de mañana a +7 días. Home mostraba sólo vencidas y HOY, así que una tarea para
-  // mañana —o sin fecha— era invisible desde aquí, que es la mejor forma de olvidarse de algo (owner 2026-09-27).
+  // Ventana de «lo que viene»: de mañana a +30 días (Fase 4; antes +7 y sólo tareas). Home mostraba sólo vencidas y
+  // HOY, así que una tarea para mañana —o sin fecha— era invisible desde aquí (owner 2026-09-27).
   const weekEnd = new Date(`${today}T00:00:00Z`);
-  weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
+  weekEnd.setUTCDate(weekEnd.getUTCDate() + HOME_HORIZON_DAYS);
   const weekEndStr = weekEnd.toISOString().slice(0, 10);
 
   const [
@@ -110,6 +138,10 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     dbHealth,
     recentAudit,
     quickNotes,
+    fiscalSoon,
+    fiscalLate,
+    contractsEnding,
+    openInvoices,
   ] = await Promise.all([
     toCount(db.select({ n: count() }).from(opportunities).where(and(orgEq(opportunities.organizationId, ctx), eq(opportunities.status, 'OPEN')))),
     toCount(db.select({ n: count() }).from(tasks).leftJoin(projects, eq(projects.id, tasks.projectId)).where(and(orgEq(tasks.organizationId, ctx), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), notInClosedProject))),
@@ -130,7 +162,7 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       .leftJoin(projects, eq(projects.id, tasks.projectId))
       .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), gt(tasks.dueDate, today), lte(tasks.dueDate, weekEndStr), notInClosedProject))
       .orderBy(tasks.dueDate)
-      .limit(10),
+      .limit(20),
     // Tareas activas SIN fecha: no se listan (serían un cajón de sastre), pero se dice cuántas hay y se enlaza.
     toCount(
       db
@@ -220,10 +252,36 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     listRecentAudit(db, ctx, 5),
     // Bloc de notas rápidas (M44): lo único de Inicio que no es una proyección, sino contenido propio de la vista.
     listQuickNotes(db, ctx),
+    // MariFer (Fase 4): vencimientos fiscales pendientes en la ventana…
+    db
+      .select()
+      .from(fiscalObligations)
+      .where(and(orgEq(fiscalObligations.organizationId, ctx), isNull(fiscalObligations.archivedAt), eq(fiscalObligations.status, 'PENDING'), gte(fiscalObligations.dueDate, today), lte(fiscalObligations.dueDate, weekEndStr)))
+      .orderBy(fiscalObligations.dueDate)
+      .limit(10),
+    // …y los que ya pasaron sin marcarse pagados: no salen en ningún otro bloque, así que son un aviso.
+    db
+      .select()
+      .from(fiscalObligations)
+      .where(and(orgEq(fiscalObligations.organizationId, ctx), isNull(fiscalObligations.archivedAt), eq(fiscalObligations.status, 'PENDING'), lt(fiscalObligations.dueDate, today)))
+      .orderBy(fiscalObligations.dueDate)
+      .limit(5),
+    // Contratos en vigor o firmados que terminan en la ventana: hay que renovarlos o cerrar sus colaboraciones.
+    db
+      .select({ id: contracts.id, title: contracts.title, endDate: contracts.endDate, clientId: contracts.clientId, clientName: clients.name })
+      .from(contracts)
+      .leftJoin(clients, eq(clients.id, contracts.clientId))
+      .where(and(orgEq(contracts.organizationId, ctx), isNull(contracts.archivedAt), inArray(contracts.status, ['ACTIVE', 'SIGNED']), gte(contracts.endDate, today), lte(contracts.endDate, weekEndStr)))
+      .orderBy(contracts.endDate)
+      .limit(10),
+    // Facturas emitidas (el cobro pendiente se deriva en `listInvoices`); se filtran abajo por fecha y saldo.
+    listInvoices(db, ctx, {}),
   ]);
 
   const atRisk = allProjects.filter((p) => p.health === 'AT_RISK');
-  const activeProjects = allProjects.filter((p) => p.status === 'ACTIVE').slice(0, 6);
+  // Colaboraciones en marcha (Fase 4): también las bloqueadas, en espera o en revisión — siguen siendo encargos vivos
+  // y son justo las que piden mirar. `listProjects` ya las trae por próxima acción, la más cercana primero.
+  const activeProjects = allProjects.filter((p) => LIVE_PROJECT_STATUSES.includes(p.status)).slice(0, 8);
 
   // Ni el título de relleno ni «Todo el día» se deciden aquí (F-40): se devuelve el dato —`title` puede ser null,
   // `isAllDay` es un booleano— y la vista pone el texto. La HORA sí se formatea aquí porque depende de la zona
@@ -299,6 +357,15 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
   for (const p of atRisk) {
     attention.push({ kind: 'project_at_risk', params: { name: p.name }, href: `/projects/${p.id}`, severity: 'high' });
   }
+  for (const o of fiscalLate) {
+    // La vista nombra el vencimiento (por su tipo, o por su nombre si es uno añadido a mano).
+    attention.push({
+      kind: 'fiscal_overdue',
+      params: { fiscalKind: o.kind, name: o.label ?? '', date: o.dueDate },
+      href: '/marifer?tab=calendario',
+      severity: 'high',
+    });
+  }
   for (const o of wonWithoutProject) {
     attention.push({
       kind: 'opportunity_won_no_project',
@@ -333,6 +400,50 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
   // sección, para que Inicio y MariFer no puedan enseñar dos «30 %» distintos.
   const finance = await financeSummary(db, ctx, Number(today.slice(0, 4)), today);
 
+  // «Próximos 30 días»: todo lo que tiene fecha, en una sola agenda (Fase 4). Las tareas de HOY y las vencidas siguen
+  // en sus bloques; las facturas vencidas están en el bloque de dinero con su importe; aquí sólo lo que VIENE.
+  const projectNames = new Map(allProjects.map((p) => [p.id, p.name]));
+  const agenda: AgendaItem[] = [
+    ...upcoming.map((tk): AgendaItem => ({
+      kind: 'task',
+      id: tk.id,
+      date: tk.dueDate!,
+      title: tk.title,
+      context: tk.projectId ? (projectNames.get(tk.projectId) ?? null) : null,
+      contextId: tk.projectId,
+    })),
+    ...fiscalSoon.map((o): AgendaItem => ({
+      kind: 'fiscal',
+      id: o.id,
+      date: o.dueDate,
+      title: o.label,
+      fiscalKind: o.kind,
+      context: null,
+      amount: o.estimatedAmount != null ? Number(o.estimatedAmount) : null,
+      currencyCode: o.currencyCode,
+    })),
+    ...contractsEnding.map((c): AgendaItem => ({
+      kind: 'contract_end',
+      id: c.id,
+      date: c.endDate!,
+      title: c.title,
+      context: c.clientName,
+      contextId: c.clientId,
+    })),
+    ...openInvoices
+      .filter((i) => i.status === 'ISSUED' && i.outstanding > 0.005 && i.dueDate != null && i.dueDate >= today && i.dueDate <= weekEndStr)
+      .map((i): AgendaItem => ({
+        kind: 'invoice_due',
+        id: i.id,
+        date: i.dueDate!,
+        title: i.number,
+        context: i.clientName,
+        contextId: i.clientId,
+        amount: i.outstanding,
+        currencyCode: i.currencyCode,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
   return {
     /**
      * Las tres cifras de arriba. Son las únicas que **no** tienen su lista en esta página: la carga de trabajo, el
@@ -352,6 +463,8 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     activeProjects,
     todaysWork: withProject(todaysWork),
     upcoming: withProject(upcoming),
+    agenda,
+    horizonDays: HOME_HORIZON_DAYS,
     overdue: withProject(overdue),
     tasksNoDue: tasksNoDueN,
     overdueTasks: overdueN,
