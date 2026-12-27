@@ -29,7 +29,7 @@ export interface SyncGitSummary {
  * Por qué hace falta: la idempotencia del sync vive entera en `external_identities`, una tabla local de CT. Si
  * CT arranca con la base vacía (servidor nuevo sin restaurar el dump, `pnpm seed`) mientras Notion y GitHub
  * siguen llenos, el import de Notion crea un asset por cada página y acto seguido el sync de GitHub crea OTRO
- * por cada repo, sin que nada los cruce. Eso es exactamente lo que duplicó los repos en la migración a vibox.
+ * por cada repo, sin que nada los cruce. Eso es exactamente lo que duplicó los repos en la migración de servidor de 2026-09.
  * La URL del repo es el mismo dato en los dos sitios (las páginas de Notion llevan `Repository URL`), así que
  * sirve de clave natural para re-vincular.
  *

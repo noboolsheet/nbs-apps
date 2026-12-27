@@ -4,8 +4,10 @@
 > desplegarse. Complementa a [`SECURITY.md`](./SECURITY.md) (baseline M17) con una revisión exhaustiva por
 > dominios y el veredicto actual. Re-evaluar en cada release y antes de cada cambio de exposición de red.
 >
-> **Contexto actual:** self-hosted en **vibox** (hostname real `fedora`; hasta el 2026-09-24 era una Raspberry Pi),
-> acceso por LAN + Tailscale, **un solo usuario (owner)**.
+> **Contexto actual (2026-12-27):** **sin servidor** — CT corre sólo en local, en el Mac, con **un solo usuario
+> (owner)**. Lo de la Parte I se escribió para un servidor casero sin IP pública (acceso por LAN + Tailscale), que se
+> apagó el 2026-12-26. Si llega un **VPS** (posible, no por ahora), tiene IP pública: hay que pasar también la
+> **Parte II** antes de desplegar.
 > Los controles marcados 🔵 **solo aplican cuando la app sea pública / multiusuario**; se dejan anotados para
 > ser conscientes de ellos, no son deuda urgente hoy.
 >
@@ -74,7 +76,7 @@
   público.
 
 ## 7. Infraestructura y despliegue
-- 🟡 **Contraseña de Postgres por defecto** (`control_tower`/`control_tower`) en el `.env`. La red Docker aísla el 5432 en prod, pero es un endurecimiento trivial. **Es acción del owner en vibox** (el `.env` es por-máquina y no está en el repo): desde el 2026-09-02 `deploy-control-tower.sh` **avisa en cada despliegue** si sigue siendo la de por defecto e imprime el procedimiento. No aborta a propósito: rotarla con la base ya creada exige un `ALTER USER` además de tocar el `.env`, y abortar dejaría al owner sin poder desplegar.
+- 🟡 **Contraseña de Postgres por defecto** (`control_tower`/`control_tower`) en el `.env`. La red Docker aísla el 5432 en prod, pero es un endurecimiento trivial. **⏸ Se hace al desplegar en el próximo servidor** (el `.env` es por-máquina y no está en el repo): desde el 2026-09-02 `deploy-control-tower.sh` **avisa en cada despliegue** si sigue siendo la de por defecto e imprime el procedimiento. No aborta a propósito: rotarla con la base ya creada exige un `ALTER USER` además de tocar el `.env`, y abortar dejaría al owner sin poder desplegar.
   **Para rotarla:** `ALTER USER control_tower WITH PASSWORD '<nueva>';` → actualiza `POSTGRES_PASSWORD` en `apps/control-tower/.env` → vuelve a desplegar.
 - ❌ **Contenedores como root — NO se cambia (decisión del owner, 2026-09-01).** Web y worker corren como root; se acepta
   para un despliegue single-user tras Tailscale porque el cambio arriesga problemas de permisos en los bind-mounts de la
@@ -84,7 +86,7 @@
 - ✅ **Postgres NO expuesto al host** en el servidor: desde el 2026-09 la base vive en **`nbs-db`** (repo `nbs-infra`) y CT llega por la red Docker `noboolsheet_db_<perfil>`; el `5432:5432` es solo del compose local de dev.
 - ✅ **Sin secretos horneados** en la imagen (van por `env_file`/`environment` en runtime).
 - 🟡 **Validación de env parcial** (acotado el 2026-09-02): `BETTER_AUTH_SECRET` ✅ ya se valida y la web ✅ ya hace fail-fast al arrancar (`instrumentation.ts`). **Queda**: los secretos de integración (`NOTION_API_KEY`, `TWENTY_API_KEY`, `GOOGLE_SA_KEY_B64`…) siguen sin validarse — hoy fallan en el job del sync, con su error visible en «Envíos fallidos», que es un modo de fallo aceptable.
-- 🟡 **PARCIAL (2026-09-02; pendiente de comprobar en vibox)** — hay `mem_limit` en web y worker, configurable por `.env` y con valores medidos en local (`memswap_limit` se retiró: el swap de la Pi era zram, en RAM). **En la Pi no se aplicaba** (kernel sin cgroup de memoria, Docker descartaba el límite con un aviso); **el arreglo de la Pi ya no aplica en vibox (Fedora, cgroup v2)** y falta confirmarlo allí con `grep memory /sys/fs/cgroup/cgroup.controllers` + `docker stats` — ver **F-31**. Enunciado original: **Ningún servicio tenía límite de memoria ni de CPU**: `control-tower.docker-compose.prod.yml` no declara `deploy.resources.limits` ni `mem_limit` en web/worker/db. En una Raspberry Pi eso significa que un proceso con una fuga se lleva por delante **la máquina entera**, no sólo su contenedor. Los logs sí están acotados (`max-size 10m`, `max-file 3`). → Poner `mem_limit` en los tres, con el margen más generoso para la base de datos. Ver **F-31** en `FINDINGS_AND_DEFERRED.md`.
+- 🟡 **PARCIAL (2026-09-02; ⏸ se comprueba en el próximo servidor)** — hay `mem_limit` en web y worker, configurable por `.env` y con valores medidos en local (`memswap_limit` se retiró: el swap de la Pi era zram, en RAM). **En la Pi no se aplicaba** (kernel sin cgroup de memoria, Docker descartaba el límite con un aviso); con cgroup v2 (lo normal en un VPS) no debería pasar, pero hay que confirmarlo al desplegar con `grep memory /sys/fs/cgroup/cgroup.controllers` + `docker stats` — ver **F-31**. Enunciado original: **Ningún servicio tenía límite de memoria ni de CPU**: `control-tower.docker-compose.prod.yml` no declara `deploy.resources.limits` ni `mem_limit` en web/worker/db. En una Raspberry Pi eso significa que un proceso con una fuga se lleva por delante **la máquina entera**, no sólo su contenedor. Los logs sí están acotados (`max-size 10m`, `max-file 3`). → Poner `mem_limit` en los tres, con el margen más generoso para la base de datos. Ver **F-31** en `FINDINGS_AND_DEFERRED.md`.
 - ✅ **RESUELTO (2026-09-02)** — **1,35 GB → 413 MB** con una etapa `--prod --filter "@ct/worker..."`. Enunciado original: **La imagen del worker llevaba el proyecto entero**: el target `worker` del `Dockerfile` parte de la etapa `deps` — código fuente completo, `devDependencies` incluidas, y ejecuta TypeScript con `tsx` en producción. La web sí es `standalone` y mínima. Más superficie de la necesaria justo en el servicio que habla con **todas** las APIs externas. → Compilar en una etapa aparte y copiar sólo el resultado + dependencias de producción. Ver **F-31**.
 
 ## 8. Logging, auditoría y manejo de errores
@@ -102,7 +104,7 @@
 - ✅ **RESUELTO en M18** — `scripts/backup.sh` + `scripts/restore.sh` con **simulacro de restauración verificado**
   (ver el tracker de `IMPLEMENTATION_ROADMAP.md` y `DEPLOYMENT.md`). Queda como tarea **operativa** del owner: comprobar
   cada cierto tiempo que el backup del servidor sigue corriendo y se puede restaurar.
-- ⚠️ **Cifrado en reposo**: los datos viven en el cluster `nbs-db` de vibox; no hay cifrado a nivel app. Considerar cifrado de disco en el servidor si el hardware es físicamente accesible.
+- ⚠️ **Cifrado en reposo**: los datos viven en el cluster `nbs-db` (hoy, en el Mac); no hay cifrado a nivel app. Considerar cifrado de disco en el servidor si el hardware es físicamente accesible.
 - ✅ **Retención**: barridos diarios de tareas completadas, **archivados**, **bandeja procesada** e **historial de syncs**;
   el historial de auditoría se conserva.
 - 🔵 **RGPD / borrado de datos de usuario** (export + delete): aplica al ser multiusuario/público.
@@ -202,11 +204,11 @@ Endurecimientos baratos y de alto valor antes del deploy con datos reales:
 | # | Ítem | Dónde |
 |---|---|---|
 | ~~1~~ | ~~Validar `BETTER_AUTH_SECRET` y llamar `loadEnv()` en la web~~ ✅ **HECHO (2026-09-02)** — la web no arranca sin él | `env.ts`, `apps/web/instrumentation.ts` |
-| 2 | Cambiar la **contraseña por defecto de Postgres** — acción del owner en vibox; el deploy ya **avisa** en cada despliegue | `.env` |
+| 2 | Cambiar la **contraseña por defecto de Postgres** — ⏸ al desplegar en el próximo servidor; el deploy ya **avisa** en cada despliegue | `.env` |
 | ~~3~~ | ~~Contenedores **no-root**~~ — ❌ **descartado (owner, 2026-09-01)**: se acepta root en single-user tras Tailscale (riesgo de permisos en los bind-mounts del servidor). Reabrir solo si se expone público. Ver §7 | `Dockerfile` |
 | ~~3~~ | ~~**Límite de memoria** en web/worker/db~~ — ✅ **HECHO (2026-09-02)**, valores medidos y sin swap | prod/dev compose |
 | 4 | Confirmar `BETTER_AUTH_URL=https://…` en prod (cookie **Secure**) | `envs/.env.prod`, `auth.ts` |
-| ~~5~~ | ~~Decidir exposición: bindear `4272` a loopback/bridge y forzar Caddy, o aceptar HTTP-en-LAN~~ — ✅ **DECIDIDO (owner, 2026-09-27): se acepta HTTP en la LAN**. «Me hace falta dejar permitido entrar también desde la red local.» vibox no tiene IP pública ni puertos abiertos, así que `0.0.0.0` = LAN + tailnet. El bloqueo real no era el puerto (ya estaba abierto) sino el chequeo de origen del login: se resuelve con `BETTER_AUTH_ALLOWED_HOSTS`, no relajando nada del transporte. Caddy sigue disponible para quien quiera HTTPS | `envs/.env.prod`, `lib/auth-access.ts` |
+| ~~5~~ | ~~Decidir exposición: bindear `4272` a loopback/bridge y forzar Caddy, o aceptar HTTP-en-LAN~~ — ✅ **DECIDIDO (owner, 2026-09-27): se acepta HTTP en la LAN**. «Me hace falta dejar permitido entrar también desde la red local.» Aquel servidor casero no tenía IP pública ni puertos abiertos, así que `0.0.0.0` = LAN + tailnet. **⚠ Decisión válida sólo para esa red: en un VPS con IP pública hay que volver a decidirla.** El bloqueo real no era el puerto (ya estaba abierto) sino el chequeo de origen del login: se resuelve con `BETTER_AUTH_ALLOWED_HOSTS`, no relajando nada del transporte. Caddy sigue disponible para quien quiera HTTPS | `envs/.env.prod`, `lib/auth-access.ts` |
 | 6 | ~~Validar params UUID de ruta~~ ✅ **HECHO (2026-09-02)**: `parseId()` en `lib/api.ts`, aplicado a **53 rutas** (antes un id mal formado daba `500 Error interno`; ahora `400 VALIDATION`). **Queda** `folderId` de Drive (`^[A-Za-z0-9_-]+$`) | `drive/client.ts` |
 | ~~9~~ | ~~`sweepRateLimiter()` + clave del webhook~~ ✅ **HECHO (2026-09-02)**: barrido **amortizado** dentro de `rateLimit()` (1 de cada 500 llamadas; sin temporizador que alguien deba arrancar) y `channelId` validado como UUID **antes** de tocar el limitador, lo que acota su cardinalidad. Ver **F-27** | `lib/rate-limit.ts`, webhook |
 | 7 | Redacción de claves sensibles en el logger | `packages/shared/src/logger.ts` |

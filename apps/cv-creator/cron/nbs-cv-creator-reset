@@ -8,7 +8,8 @@
 # ficheros de /etc/cron.d cuyo nombre tenga un punto, asi que "…reset.cron"
 # no se ejecutaria nunca y sin decir nada.
 #
-# Ajusta la ruta del script si clonaste los repos fuera de /home/vibox.
+# Plantilla: cambia /home/<usuario> por la ruta real de los repos en el servidor
+# (hoy no hay ninguno; el que había se apagó el 2026-12-26).
 
 # cron arranca con un entorno minimo: sin esto, 'docker' puede no encontrarse.
 SHELL=/bin/bash
@@ -19,4 +20,4 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 #             datos es un bind-mount que escribe el contenedor.
 #             La salida se manda al journal en vez de por correo: se lee con
 #             journalctl -t nbs-cv-creator-reset
-0 4 * * 0 root /home/vibox/nbs-apps/apps/cv-creator/reset-demo.sh --si 2>&1 | /usr/bin/logger -t nbs-cv-creator-reset
+0 4 * * 0 root /home/<usuario>/nbs-apps/apps/cv-creator/reset-demo.sh --si 2>&1 | /usr/bin/logger -t nbs-cv-creator-reset

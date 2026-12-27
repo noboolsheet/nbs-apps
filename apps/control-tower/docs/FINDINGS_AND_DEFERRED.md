@@ -15,8 +15,18 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
 > Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
 > abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
-> F-31/F-37 y la contraseña de Postgres (acción del owner en vibox) · E-9a · E-18 · A-7/E-11. Además, **sin desplegar a
-> vibox** y con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
+> E-9a · E-18 · A-7/E-11. Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
+
+> **⚑ Nota (2026-12-27): ya no hay servidor.** El servidor casero (vibox) se **apagó el 2026-12-26 y no vuelve**; CT
+> corre sólo en local, en el Mac. Puede que haya un **VPS** en el futuro, no por ahora (owner). Lo que estaba
+> «pendiente de una acción en el servidor» se queda así:
+> - **❌ Descartados** (eran de esa máquina): la parte de Twenty/n8n/Zammad de **F-37** y pasar
+>   `cleanup-duplicates.ts` allí (**F-35**): su base se fue con ella, y la local arrancó de cero el 2026-12-26.
+> - **⏸ En espera de servidor** (se hacen al desplegar en el próximo, y están en la lista de `DEPLOYMENT.md`): el techo
+>   de memoria de **F-31**, la medición de **E-14** y la **contraseña de Postgres** (`SECURITY_CHECKLIST.md`).
+> - **⚠ Un VPS no es la red de casa.** Varias decisiones (publicar `prod` en `0.0.0.0`, HTTP en la LAN) se tomaron
+>   para una máquina sin IP pública. En un VPS hay que revisarlas antes de desplegar: ver `DEPLOYMENT.md` § «Por
+>   dónde se entra».
 
 > **⚑ Nota (2026-12-26).** El owner pasa a trabajar **en local en el Mac** y a usar el CRM de verdad desde cero. En
 > esa tanda salió **F-43** (nuevo y cerrado el mismo día): desconectar una integración con historial de syncs daba
@@ -62,14 +72,7 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 >   notas rápidas con destino final o descarte.
 > - **Archivado (F-38, 2026-09-27):** cerrado. Un solo mecanismo (`archived_at`), autoarchivado de lo cerrado a los 7
 >   días, cascada padre→hijos y «Eliminar definitivamente» en Ajustes › Archivados. El CRM no se archiva desde CT.
-> - **Pendiente de una acción en vibox:** **F-37** — el acceso desde la red local ya está resuelto en código; falta
->   poner `BETTER_AUTH_ALLOWED_HOSTS` en el `.env.prod` del servidor y, si se quiere el mismo acceso a Twenty/n8n/
->   Zammad, descomentar sus `*_PUBLIC_*` en `nbs-infra/envs/.env.prod` (requiere que `*.noboolsheet.local` resuelva
->   a la IP de vibox desde la LAN).
-> - **Pendiente de una comprobación en vibox:** **F-31** — el techo de memoria no estaba en efecto **en la Raspberry
->   Pi** (kernel sin cgroup de memoria). Desde la migración a **vibox (Fedora)** el 2026-09-24 el arreglo de la Pi
->   (`cgroup_enable=memory` en `/boot/firmware/cmdline.txt`) **ya no aplica**: falta confirmar en vibox que
->   `docker stats` mide de verdad y que los `mem_limit` del compose son los correctos para esa máquina.
+> - ~~Pendiente de una acción en el servidor: F-37 · F-31~~ → ver la nota del 2026-12-27 arriba (ya no hay servidor).
 > - **Trabajo pendiente acotado:** varias carpetas/DBs por proveedor (E-4) · editar las **cadencias** de los barridos
 >   desde el panel (lo que queda de E-8: la huella ya está) · **invitaciones** (E-11; la edición de perfil —nombre y foto— ya está, comprobado en el repaso del
 >   2026-09-27, así que de E-9 sólo queda el email y la contraseña: E-9a) · `Initiatives`/sub-goals (E-3) · tareas por
@@ -79,10 +82,10 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 >   bootstrap-only) · jerarquía de encabezados en mayúsculas (P2). *(El copy de Clientes y el login sin primitivas:
 >   resueltos, ver el repaso del 2026-09-27 arriba.)*
 > - **Seguridad** (`SECURITY_CHECKLIST.md`): ✅ guarda de `BETTER_AUTH_SECRET` · ✅ UUID en los params de ruta ·
->   **queda**: redacción de claves sensibles en el logger · `folderId` de Drive · contraseña de Postgres (acción
->   del owner en vibox; el deploy ya avisa).
-> - **Rendimiento:** E-14 — medir consultas por página e índices (el owner reportó varios segundos por página **en la
->   Pi**; hay que volver a medir **en vibox**, que es otra máquina: 47/47 páginas `force-dynamic` y sólo 18 paralelizan
+>   **queda**: redacción de claves sensibles en el logger · `folderId` de Drive · contraseña de Postgres (⏸ al
+>   desplegar en el próximo servidor; el deploy ya avisa).
+> - **Rendimiento:** E-14 ⏸ — medir consultas por página e índices (el owner reportó varios segundos por página **en la
+>   Pi**; hay que medir en el próximo servidor, que será otra máquina: 47/47 páginas `force-dynamic` y sólo 18 paralelizan
 >   sus consultas). **F-28 ya está cerrado** (addendum del 2026-09-27: el tope lo reciben todas las listas de página y
 >   las excepciones están listadas con su motivo en `list-limit.test.ts`).
 >
@@ -98,9 +101,9 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > - ✅ **F-34 HECHO (2026-09-02)** — el buscador ignoraba 4 de las 15 entidades indexadas (Por revisar,
 >   Aprendizaje, Recursos, Pagos). Añadidas, más exclusión de lo archivado y un test que ata ambas listas.
 > - ✅ **F-35 HECHO (2026-09-24, M40)** — los syncs no reconciliaban borrados y la idempotencia no sobrevivía a
->   una base de CT vacía: eso duplicó los reutilizables al migrar a vibox. Ahora lo que desaparece del origen se
+>   una base de CT vacía: eso duplicó los reutilizables al migrar de servidor. Ahora lo que desaparece del origen se
 >   **archiva** (y se restaura si vuelve), la purga limpia los punteros de sync y GitHub adopta el asset que ya
->   existe con su URL. **Queda pasar `cleanup-duplicates.ts` en vibox** para limpiar lo ya duplicado, y **A-7
+>   existe con su URL. ~~Queda pasar `cleanup-duplicates.ts` en el servidor~~ (❌ 2026-12-27: aquel servidor y su base ya no existen), y **A-7
 >   queda ampliado**: falta la unicidad `(provider, internal_type, internal_id)`.
 > - ✅ **F-28 HECHO (2026-09-02)** — ordenación por columna (con `aria-sort`), filtro rápido y tope de 500 con
 >   aviso en pantalla. Implementado **una vez** sobre `RecordTable`, como estaba previsto al hacer F-29 antes.
@@ -188,8 +191,8 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 - **Ampliado (2026-09-24, M40):** falta además unicidad por el OTRO lado, `(provider, internal_type, internal_id)`.
   Sin ella un mismo registro de CT puede acumular varias páginas de Notion y `getExternalIdentityFor`
   (`integrations/identity.ts`) devuelve **una arbitraria** (el `select` no lleva `ORDER BY`), así que los updates
-  pueden ir a la página equivocada. Es justo lo que pasó con los reutilizables duplicados tras la migración a
-  vibox. M40 ataca la **causa** (adopción por URL + reconciliación) y el script de limpieza deshace el estado
+  pueden ir a la página equivocada. Es justo lo que pasó con los reutilizables duplicados tras la migración de
+  servidor (2026-09-24). M40 ataca la **causa** (adopción por URL + reconciliación) y el script de limpieza deshace el estado
   actual, pero la constraint que lo haría imposible sigue sin existir: añadirla exige decidir antes qué hacer
   con los duplicados que ya haya en la base.
 
@@ -528,7 +531,11 @@ tema claro/oscuro: ✅ hecho (está en el menú de usuario). Tipografía por `ne
 **Añadido (2026-09-01):** tokens `--ring` (foco de teclado) y `--row-selected` (fila seleccionada) → los últimos 4
 colores crudos (`accent-neutral-*`, `bg-blue-50/60`) desaparecen; 0 colores crudos fuera de `markdown`/overlays.
 
-### E-14 · Rendimiento: consultas por página e índices 🟡 EN CURSO — instrumentación ✅ hecha (2026-09-02), falta MEDIR en **vibox**
+### E-14 · Rendimiento: consultas por página e índices ⏸ EN ESPERA DE SERVIDOR — instrumentación ✅ hecha (2026-09-02), falta MEDIR
+
+- **⚑ 2026-12-27:** el servidor casero se apagó (2026-12-26) y hoy CT corre sólo en el Mac, donde una página tarda
+  12–27 ms. La medición queda para el **próximo servidor** (posible VPS); si el owner nota lentitud en local, se mide
+  allí con el mismo script. Lo de abajo que dice «vibox» es el servidor de entonces.
 - **Origen:** al retirar el esqueleto de carga (sesión 26) el owner dijo que las páginas tardan **varios segundos**
   en la **Raspberry Pi**. Eso es más de lo que debería tardar aunque el hardware sea modesto, así que **hay que
   medirlo**, no suponerlo. Ojo: el esqueleto no era la causa, sólo lo hizo visible.
@@ -560,7 +567,7 @@ colores crudos (`accent-neutral-*`, `bg-blue-50/60`) desaparecen; 0 colores crud
     navegador sin instalar nada.
   - **Aviso de consulta lenta** en el log por encima de `DB_SLOW_QUERY_MS` (200 ms por defecto), y
     `DB_LOG_QUERIES=true` para registrar todas en una sesión de diagnóstico.
-  - **`scripts/measure-perf.sh`**: se corre **en el servidor** (hoy vibox), inicia sesión y saca una tabla de tiempo de pared por
+  - **`scripts/measure-perf.sh`**: se corre **en el servidor** (hoy no hay ninguno), inicia sesión y saca una tabla de tiempo de pared por
     página (fría / mejor / media) más el reparto `db`/`total` de las rutas de API. Cómo interpretarlo, en
     `DEPLOYMENT.md § Medir el rendimiento`.
 - **⚑ Dato que cambia la hipótesis de este ítem.** Medido en el portátil con el build standalone y la app
@@ -570,7 +577,7 @@ colores crudos (`accent-neutral-*`, `bg-blue-50/60`) desaparecen; 0 colores crud
   entidad). La sospecha principal de entonces era **presión de memoria / swap contra la tarjeta SD** de la Pi —
   enlazaba con **F-31**—, y es justo lo que la mudanza a vibox puede haberse llevado por delante.
 - **Qué queda (en este orden):**
-  1. **Correr `measure-perf.sh` en vibox** y mirar `free -h` / `docker stats` a la vez. Sin ese dato, cualquier
+  1. **Correr `measure-perf.sh` en el próximo servidor** y mirar `free -h` / `docker stats` a la vez. Sin ese dato, cualquier
      optimización es a ciegas — y puede que no haya nada que optimizar.
   2. Con el dato, atacar lo que salga: paralelizar los `await` encadenados de las páginas gordas, `EXPLAIN ANALYZE`
      de las consultas lentas, e índices sólo donde el plan los pida.
@@ -1032,7 +1039,11 @@ El detalle cronológico está en [`BUILD_LOG.md`](./BUILD_LOG.md); las decisione
 - Verificado: `pnpm -r typecheck` (el renombrado está protegido por el tipo `MessageKey`) · `pnpm lint` ·
   `pnpm test` (134, uno nuevo) · `pnpm build`.
 
-### F-31 · Despliegue: la imagen del worker lleva el proyecto entero y no hay límites de recursos 🟡 ABIERTO — imagen ✅ · techo de memoria **sin comprobar en vibox** (el arreglo de la Pi ya no aplica)
+### F-31 · Despliegue: la imagen del worker lleva el proyecto entero y no hay límites de recursos ⏸ EN ESPERA DE SERVIDOR — imagen ✅ · techo de memoria sin comprobar
+
+- **⚑ 2026-12-27:** el servidor en el que había que comprobarlo (vibox) se apagó el 2026-12-26 y no vuelve. La
+  comprobación (`grep memory /sys/fs/cgroup/cgroup.controllers` + `docker stats` con cifras reales) pasa a la lista
+  de **`DEPLOYMENT.md`** para el próximo servidor. Lo de abajo es el historial.
 - **Hallado en:** sesión 27. **Nuevo** respecto a `SECURITY_CHECKLIST.md`, que ya cubre lo de los contenedores
   **no-root** (§ tabla de prioridades, ítem 3) pero no esto.
 - **Dos cosas distintas:**
@@ -1515,7 +1526,11 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   panel; sólo `opportunity` lo rechaza en el comando desde antes) y `listArchived` sigue sin `LIMIT` — dos cosas que
   sólo importan cuando el volumen crezca, anotadas aquí para no descubrirlas dos veces.
 
-### F-37 · Entrar por la red local: el login rechazaba el origen (y las apps de vibox sólo se alcanzaban por el tailnet) ✅ RESUELTO (2026-09-27) · ⬜ queda el interruptor de Twenty/n8n/Zammad
+### F-37 · Entrar por la red local: el login rechazaba el origen (y las apps del servidor sólo se alcanzaban por el tailnet) ✅ RESUELTO (2026-09-27) · ❌ el interruptor de Twenty/n8n/Zammad (2026-12-27)
+
+- **⚑ Cierre (2026-12-27):** lo que quedaba era una acción en el servidor casero, que se apagó el 2026-12-26. Se
+  descarta: en un VPS con IP pública el acceso «por la LAN» no existe y la pregunta es otra (qué se expone y cómo).
+  El código (`BETTER_AUTH_ALLOWED_HOSTS`) sigue y sirve para cualquier máquina.
 
 - **Hallado en:** el owner («el otro día intenté entrar en Control Tower desde la IP de la red local y me dijo que el
   origen no era permitido, que sólo puedo entrar desde la tailnet. Lo mismo para Twenty y todas las apps que tenga

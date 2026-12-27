@@ -1,11 +1,11 @@
 /**
- * Limpieza puntual del destrozo que dejó la migración de servidor (Raspberry Pi → vibox), M40.
+ * Limpieza puntual del destrozo que dejó la migración de servidor (Raspberry Pi → el siguiente, 2026-09), M40.
  *
  * El código nuevo evita que vuelva a pasar, pero no arregla lo que ya está duplicado: eso hay que limpiarlo
  * una vez, a mano, mirando lo que va a tocar antes de tocarlo. Para eso está esto.
  *
  * Qué pasó: la idempotencia de los syncs vive entera en `external_identities`, una tabla LOCAL de CT. Al
- * levantar CT en vibox con la base vacía (sin restaurar el dump), Notion y GitHub seguían llenos, así que el
+ * levantar CT en el servidor nuevo con la base vacía (sin restaurar el dump), Notion y GitHub seguían llenos, así que el
  * import de Notion creó un asset por página y el sync de GitHub creó OTRO por repo, sin que nada los cruzara.
  * Y como nadie reconciliaba borrados, siguen ahí los repos que ya no existen en GitHub.
  *

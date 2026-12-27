@@ -6,15 +6,17 @@ Guía para Claude Code (claude.ai/code) al trabajar en **Control Tower**. Léela
 
 App web **self-hosted** de gobernanza / puesto de mando que unifica y controla varios sistemas externos sobre un
 modelo propio: **Twenty CRM**, **Notion**, **GitHub** y **Google Drive**. Monorepo **pnpm workspaces**. El objetivo
-final es desplegarla en el servidor del owner, **vibox** (hostname real `fedora`); hasta 2026-09 vivió en una
-Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
+final era desplegarla en un servidor propio. **Hoy no hay servidor (2026-12-27): corre sólo en local, en el Mac.** El
+servidor casero que hubo se apagó el 2026-12-26 y no vuelve; antes hubo una Raspberry Pi. Puede que llegue un **VPS**,
+pero no por ahora: no despliegues ni lo propongas sin que el owner lo pida. La documentación antigua (bitácora,
+historial de hallazgos) todavía nombra esas máquinas: es historia.
 
 ## ⚑ Para retomar una sesión: dónde está el estado
 
 - **`docs/BUILD_LOG.md`** = **fuente de verdad del progreso** (bitácora cronológica, lo más reciente arriba). Léelo
   primero para saber "en qué punto nos quedamos" (su cabecera «⚑ DÓNDE NOS QUEDAMOS» de arriba es la vigente).
   **Estado (2026-12-27):** **plan de transformación 2027 completo** (Colaboraciones · Contratos · MariFer · Inicio ·
-  Calendario, ver abajo), en `dev` = `prod` (`43b774a`) y **sólo en local: sin desplegar a vibox**; lo que queda es
+  Calendario, ver abajo), en `dev` = `prod` y **sólo en local** (no hay servidor); lo que queda es
   meter los datos reales (cliente/servicio de las colaboraciones, contratos, facturas, calendario fiscal) y E-20.
   **Estado anterior (2026-09-27):** roadmap **M01–M18 completo**, Bloque 2
   completo (integraciones + automatización por evento), panel lateral estilo Twenty terminado y probado por el owner,
@@ -24,7 +26,8 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
   **E-8/F-40/F-28** (huella de los barridos · el texto de interfaz sólo desde el diccionario · topes de lista).
   **Lo grande que queda son las automatizaciones**, bloqueadas por HAB-1 (canal de notificación: el owner ya eligió
   **bot de Telegram**, pero pidió NO implementarlo todavía). Lo demás abierto, con su motivo, en la cabecera de
-  `FINDINGS_AND_DEFERRED.md`; tres cosas son **acción del owner en vibox** (F-31, F-37 y la contraseña de Postgres).
+  `FINDINGS_AND_DEFERRED.md`. *(Lo que era «acción del owner en el servidor» —F-31, F-37, contraseña de Postgres— quedó
+  ⏸ en espera de servidor o ❌ descartado el 2026-12-27.)*
 - **`docs/AUDIT_2026-08-30.md`** (técnica) y **`docs/AUDIT_UIUX_2026-08-30.md`** (UI/UX) = fotos críticas con el estado
   de cada hallazgo. **`docs/AUTOMATION_BACKLOG.md`** = catálogo de automatizaciones (HAB-1/HAB-2 son los habilitadores
   que bloquean el resto; hoy **no existe canal de notificación al humano**).
@@ -299,7 +302,7 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
   ⇒ error** (tope de páginas, o página llena sin `pageInfo` en Twenty). Notion usa `onlyIfSoleIdentity: true`: allí
   CT es espejo, no fuente de existencia. Calendar queda fuera: es una caché (de una ventana, desde la Fase 5) y sigue borrando.
 - **Migrar CT de servidor = `pg_dump` + restore COMPLETO**, con `external_identities`. Repoblar desde Notion/GitHub
-  **duplica por diseño** (pasó en la migración a vibox): la idempotencia vive entera en esa tabla local. Igual de
+  **duplica por diseño** (pasó en la migración de servidor de 2026-09): la idempotencia vive entera en esa tabla local. Igual de
   peligroso: `pnpm --filter @ct/db seed` hace `TRUNCATE` de todo, ella incluida — sólo para `demo`. Para arreglar una
   base ya duplicada: `packages/db/src/scripts/cleanup-duplicates.ts` (seco por defecto, `--apply` para escribir).
 - **Si un write-back falla** (F-22), el pull **no sobrescribe** ese registro (una **oportunidad** con un

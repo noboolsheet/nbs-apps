@@ -21,8 +21,9 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > y `mapDbError`, que no reconocía duplicados ni FKs desde drizzle 0.44.
 >
 > **Git:** `dev` = `prod` = `origin/*` en `43b774a`. Verificado: typecheck · lint · unit **242** · integración **249** ·
-> build · e2e J1–J21. **Todo esto corre sólo en local (Mac, `localhost:4270`): no se ha desplegado a vibox.** Al
-> desplegar, el worker aplica `0031`–`0033` solo; antes, `pg_dump` de la database de `nbs-db`.
+> build · e2e J1–J21. **Corre sólo en local (Mac, `localhost:4270`): no hay servidor.** El servidor casero se apagó el
+> 2026-12-26 y no vuelve; puede que llegue un VPS, no por ahora. Cuando se despliegue, el worker aplica `0031`–`0033`
+> solo; antes, la lista de `DEPLOYMENT.md` § «Antes de desplegar en un servidor nuevo».
 >
 > **Pendiente de la owner (datos, no código):**
 > - poner cliente, servicio, punto actual y próxima acción a las 4 colaboraciones activas (hoy están vacías: NBS
@@ -36,7 +37,26 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > **Abierto en el backlog:** E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
-> implementar todavía**) · acciones del owner en vibox (F-31, F-37, contraseña de Postgres) · E-9a, E-18, A-7/E-11.
+> implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-27 — Ya no hay servidor: fuera las referencias a vibox
+
+El owner apagó vibox (2026-12-26) y no vuelve; puede que haya un **VPS** en el futuro, no por ahora. Se quita como
+servidor actual o destino de despliegue de la documentación viva, el `.env.example`, los comentarios de código y el
+`CLAUDE.md` raíz (de paso, la sección de la «trampa de rutas Mac/vibox» se reduce a la regla que queda: rutas siempre
+desde `$(dirname "$0")`). `nbs-infra` y `hair-color-technology` se limpiaron igual, cada uno con su commit.
+
+- **Cuidado con el VPS:** varias reglas (publicar `prod` en `0.0.0.0`, aceptar HTTP en la LAN) eran ciertas porque
+  aquella máquina no tenía IP pública. No se generalizan: se dejan marcadas como «revisar antes de un VPS», y
+  `DEPLOYMENT.md` tiene ahora la sección **«Antes de desplegar en un servidor nuevo»** con todo lo que estaba
+  pendiente allí.
+- **Backlog (regla de cierre):**
+  - **❌** la parte de Twenty/n8n/Zammad de F-37 y pasar `cleanup-duplicates.ts` en el servidor (F-35): su base se fue
+    con la máquina.
+  - **⏸ en espera de servidor:** F-31 (techo de memoria), E-14 (medir) y la contraseña de Postgres.
+- **Lo que se deja a propósito:** las entradas fechadas de esta bitácora y los historiales de los hallazgos, que
+  cuentan lo que pasó con el nombre que tenía; y las menciones de `alondra`, que ya estaban en pasado (se migró a
+  Cloudflare) y explican por qué su código es como es.
 
 ## 2026-12-27 — Plan de transformación 2027 · Fase 5: Calendario ✅ — plan completo
 

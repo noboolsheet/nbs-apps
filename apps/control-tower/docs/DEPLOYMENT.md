@@ -1,15 +1,34 @@
-# Control Tower — Deployment (self-hosted en **vibox**)
+# Control Tower — Deployment (self-hosted)
 
 Runbook de despliegue (modelo-1 del monorepo). Target: Linux **ARM64**/x64 con Docker + Compose + Caddy.
 Puertos **4270 (dev) / 4272 (prod)**; ruta Caddy `control-tower.noboolsheet.local`.
 
-**Máquina actual: `vibox`** (hostname real `fedora`). Hasta el **2026-09-24** el servidor fue una **Raspberry Pi**;
-lo que aquí se diga «de la Pi» es historia de esa máquina y se señala como tal.
+**⚑ Hoy no hay servidor (2026-12-27).** CT corre sólo en local, en el Mac (`compose.yml`, `localhost:4270`). El
+servidor casero que había se apagó el 2026-12-26 y no vuelve; antes de él hubo una Raspberry Pi (hasta 2026-09-24).
+Puede que más adelante haya un **VPS**, pero no por ahora. Este runbook, los compose `prod`/`demo` y
+`deploy-control-tower.sh` se conservan para ese día: describen cómo se despliega, no algo que esté corriendo.
 
 ## Compatibilidad ARM64
-Todas las imágenes son oficiales multi-arch (funcionaban en la Pi ARM64 y funcionan en vibox):
+Todas las imágenes son oficiales multi-arch (funcionaron en la Pi ARM64 y en el servidor x86_64):
 - `node:24-slim` (web + worker) · `postgres:18` (db, hoy en `nbs-db`) · `caddy` (reverse proxy, ya desplegado en `infrastructure/caddy`).
-El **dominio es portable** (doc 4 §29): Pi → vibox → VPS → cloud sin cambiar el código. La mudanza a vibox lo confirmó.
+El **dominio es portable** (doc 4 §29): Pi → servidor → VPS → cloud sin cambiar el código. La mudanza de 2026-09 lo confirmó.
+
+## Antes de desplegar en un servidor nuevo (p. ej. un VPS)
+
+Hoy no hay servidor. Cuando lo haya, esto va **antes** del primer `deploy-control-tower.sh prod`, porque lo que
+estaba pendiente en el servidor anterior quedó aquí (ver la nota del 2026-12-27 en `FINDINGS_AND_DEFERRED.md`):
+
+1. **Datos:** `pg_dump` completo de la base local (`control-tower-db-dev`) y restore dentro de la database
+   `control_tower` de `nbs-db`, **con** `external_identities` (§ «Mover Control Tower a otro servidor»). Nunca
+   repoblar desde los orígenes. El worker aplica solo las migraciones que falten.
+2. **Exposición:** un VPS tiene IP pública, así que `0.0.0.0` es internet. Ata el 4272 a la IP de Tailscale (o a
+   loopback detrás de Caddy), cierra el resto con firewall y pasa la **Parte II** de `SECURITY_CHECKLIST.md`.
+3. **Contraseña de Postgres:** no la de por defecto (`SECURITY_CHECKLIST.md`, ítem 2; el deploy avisa).
+4. **Login:** `BETTER_AUTH_URL` con la URL real y `BETTER_AUTH_ALLOWED_HOSTS` sólo con los hosts por los que se vaya a
+   entrar.
+5. **Techo de memoria (F-31):** `grep memory /sys/fs/cgroup/cgroup.controllers` y `docker stats` con cifras reales;
+   ajustar `CONTROL_TOWER_MEM_*` a la máquina.
+6. **Rendimiento (E-14):** correr `scripts/measure-perf.sh` una vez y anotar el resultado.
 
 ## Gate previo a producción (IMP-010)
 ```
@@ -62,7 +81,7 @@ docker compose --env-file ../../envs/.env.prod -f control-tower.docker-compose.p
 ## Conectar integraciones (Twenty / Notion / GitHub / Google Drive)
 Los secretos van en **`apps/control-tower/.env.<perfil>`** (gitignored) y los **lee el worker** al ejecutar un job
 de sync (ver plantilla en `.env.example`). **No hay un `.env` a secas: hay uno por perfil** — `.env.dev` en el Mac,
-`.env.prod`/`.env.demo` en vibox—, y es el nombre que leen tanto `compose.yml` (local) como
+`.env.prod`/`.env.demo` en el servidor, cuando lo haya—, y es el nombre que leen tanto `compose.yml` (local) como
 `deploy-control-tower.sh <perfil>`:
 - **Twenty** (self-hosted): `TWENTY_API_KEY` se crea en Twenty → Settings → APIs. Las dos URLs dependen de dónde
   corra Twenty, y **no son la misma**: `TWENTY_API_URL` la usa el contenedor del worker, `TWENTY_CRM_URL` la usa tu
@@ -99,9 +118,14 @@ Luego en la UI `/automation/integrations`: **Connect** el proveedor → **Sync n
 ## Por dónde se entra: tailnet, red local y Caddy (prod)
 
 **El contenedor ya escucha en las tres.** `CONTROL_TOWER_APP_IFACE="${DOCKER_IFACE}"` (= `0.0.0.0`) en
-`nbs-apps/envs/.env.prod`, y vibox no tiene IP pública ni puertos abiertos en el router, así que el 4272 se
-alcanza desde la LAN de casa y desde el tailnet, y **no** desde internet. Caddy, además, sirve
-`https://control-tower.noboolsheet.local` en 80/443 de todas las interfaces.
+`nbs-apps/envs/.env.prod`. En el servidor casero eso era LAN de casa + tailnet, y **no** internet, porque no tenía IP
+pública ni puertos abiertos. Caddy, además, sirve `https://control-tower.noboolsheet.local` en 80/443 de todas las
+interfaces.
+
+> **⚠ En un VPS con IP pública, `0.0.0.0` es internet** (y Caddy en 80/443 también). Antes de desplegar allí: ata el
+> 4272 a la IP de Tailscale (`CONTROL_TOWER_APP_IFACE=<IP-TAILSCALE>`) o a loopback detrás de Caddy, cierra el resto
+> con firewall, y revisa `SECURITY_CHECKLIST.md` **Parte II (público)** entera: lo de esta sección se escribió para
+> una red sin entrada desde fuera.
 
 Lo que fallaba (owner 2026-09-27: «entré desde la IP de la red local y me dijo que el origen no era
 permitido») **no era la red: era el login**. Better Auth valida el `Origin` de las peticiones de auth contra
@@ -123,12 +147,12 @@ BETTER_AUTH_ALLOWED_HOSTS=control-tower.noboolsheet.local,192.168.*.*:4272,100.*
   Caddy y pon `BETTER_AUTH_URL=https://control-tower.noboolsheet.local`.
 - Detrás de Caddy el esquema real llega en `X-Forwarded-Proto`; la app se fía de esa cabecera **sólo** cuando
   hay `BETTER_AUTH_ALLOWED_HOSTS` (el host que traiga tiene que pasar igualmente por la allowlist).
-- Para que el nombre de Caddy funcione desde la LAN tiene que **resolver a la IP de vibox** (router, Pi-hole o
+- Para que el nombre de Caddy funcione desde la LAN tiene que **resolver a la IP del servidor** (router, Pi-hole o
   `/etc/hosts`) y el dispositivo tiene que confiar en la CA interna de Caddy o aceptar el aviso del
-  certificado. Las demás apps de vibox (Twenty, n8n, Zammad) sólo tienen esta vía: ver
+  certificado. Las demás apps del servidor (Twenty, n8n, Zammad) sólo tienen esta vía: ver
   `nbs-infra/docs/PORTS.md`.
 
-## Configuración de integraciones en la DB del Pi (Drive/Notion)
+## Configuración de integraciones en la DB (Drive/Notion)
 Twenty, GitHub y Calendar se configuran **solo con `.env`** (no usan `integrations.configuration`). **Drive**
 (`folderId`) y **Notion** (`databases`) guardan su config en la fila de `integrations` (jsonb no sensible).
 
@@ -145,7 +169,7 @@ configuración. Alternativa: migrar la DB local con `pg_dump`/`restore` (trae in
 
 **La única forma correcta de migrar CT es restaurar el backup entero**, con la tabla `external_identities`
 incluida. Levantar CT con la base vacía y «volver a sincronizar» **duplica los datos por diseño**, y pasó de
-verdad en la migración Raspberry Pi → vibox (2026-09-24).
+verdad en la migración de la Raspberry Pi al siguiente servidor (2026-09-24).
 
 Por qué: la idempotencia de los syncs vive en `external_identities`, que mapea
 `(proveedor, tipo, id externo) → id interno`. Es una tabla **local de CT**: Notion, GitHub y Twenty no saben
@@ -316,19 +340,19 @@ al levantar los contenedores Docker avisa —*«Your kernel does not support mem
 not mounted. Limitation discarded.»*—, **descarta el límite** y arranca igual: nada falla, pero no hay techo (una fuga
 se lleva la máquina entera) y `docker stats` devuelve `0B` para todo, así que tampoco se puede medir por contenedor.
 
-Comprobación en vibox (un comando, sin reiniciar nada):
+Comprobación en el servidor, cuando lo haya (un comando, sin reiniciar nada):
 
 ```sh
 grep memory /sys/fs/cgroup/cgroup.controllers                 # debe aparecer "memory"
 docker stats --no-stream control-tower-web.prod control-tower-worker.prod   # cifras reales, no 0B / 0B
 ```
 
-En **Fedora** esto viene activo (cgroup v2), así que lo esperable es que salga bien. **El caso de la Raspberry Pi**
-(la máquina hasta el 2026-09-24) era la excepción: Raspberry Pi OS traía `cgroup_disable=memory` desde el device tree
-y había que contrarrestarlo añadiendo `cgroup_enable=memory cgroup_memory=1` a `/boot/firmware/cmdline.txt` y
-reiniciar. **Eso no aplica en vibox** — ese fichero es de Raspberry Pi OS.
+En una distribución moderna con **cgroup v2** (Fedora, Debian 12+, Ubuntu 22.04+, lo normal en un VPS) viene activo,
+así que lo esperable es que salga bien. **La Raspberry Pi** (la máquina hasta el 2026-09-24) era la excepción:
+Raspberry Pi OS traía `cgroup_disable=memory` y había que añadir `cgroup_enable=memory cgroup_memory=1` a
+`/boot/firmware/cmdline.txt` y reiniciar. Eso sólo aplica a Raspberry Pi OS.
 
 > Nota: los contenedores **sí pueden usar swap** (no se pone `memswap_limit`). La razón original era de la Pi (swap en
 > zram, comprimido y en RAM, con la raíz en SSD: swapear salía barato y hacía de colchón ante un pico, mientras que
-> prohibirlo sólo adelantaba el OOM). Al medir en vibox, revisar si sigue siendo la decisión correcta allí.
-> Los valores por defecto (768m/512m) están medidos **en local** y sin confirmar en vibox.
+> prohibirlo sólo adelantaba el OOM). Al medir en el próximo servidor, revisar si sigue siendo la decisión correcta.
+> Los valores por defecto (768m/512m) están medidos **en local** y sin confirmar en ningún servidor.

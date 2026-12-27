@@ -32,8 +32,11 @@ de despliegue**. El mismo código produce contenedores distintos:
 | `prod` | **reales** | `0.0.0.0` → LAN de casa y tailnet | yo |
 | `demo` | ficticios | `0.0.0.0`, y Caddy lo publica por su nombre de contenedor | cualquiera con el enlace |
 
-vibox no tiene IP pública ni puertos abiertos, así que `0.0.0.0` significa "la LAN
-de casa y el tailnet", no internet. Lo público sale por el túnel de Cloudflare
+**Hoy no hay servidor: todo corre en el Mac.** La tabla describe cómo se despliega
+cuando lo haya. En el servidor casero que había (apagado el 2026-12-26) `0.0.0.0`
+significaba "la LAN de casa y el tailnet", porque no tenía IP pública. **En un VPS con
+IP pública, `0.0.0.0` es internet:** antes de desplegar allí, ata `prod` a la IP de
+Tailscale o ciérralo con firewall. Lo público sale por el túnel de Cloudflare
 (ver `nbs-infra`), que sólo enruta contenedores del perfil `demo`.
 
 ⚠ **Que el puerto se alcance no basta para entrar.** Una app con login valida el

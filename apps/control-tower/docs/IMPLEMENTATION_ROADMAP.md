@@ -155,11 +155,11 @@ Capture→Review→Approve→Link · Decision Draft→Review→Approved · Creat
 | M15 | Google Drive adapter | ✅ completado y **PROBADO EN VIVO** (Bloque 2 · Fase 4: service account + carpeta recursiva) |
 | M16 | Audit + System Health | ✅ completado (audit+change events, Activity timeline, System Health; 69/69) |
 | M17 | Security + testing | ✅ completado (CSRF/rate-limit/headers; e2e journeys 5/5 + hardening) |
-| M18 | Deployment | ✅ completado (backup/restore drill verde; compose prod validado; runbook). Se hizo sobre la **Raspberry Pi**; desde 2026-09-24 el servidor es **vibox** y lo que queda de esa migración está en F-31 (techo de memoria) y F-37 (acceso por la red local) |
+| M18 | Deployment | ✅ completado (backup/restore drill verde; compose prod validado; runbook). Se hizo sobre la **Raspberry Pi**; luego hubo otro servidor casero, apagado el 2026-12-26. **Hoy no hay servidor**: CT corre en local y el runbook queda para un posible VPS futuro |
 
 > **Después del MVP (2026-12-27):** el **plan de transformación 2027** (`TRANSFORMATION_PLAN_2027.md`, ADR-011) está
 > completo: M47 Colaboraciones (`0031`), M48 Contratos (`0032`), M49 MariFer (`0033`), Inicio rehecho y Calendario
 > (sin migraciones). Desde aquí, el progreso se sigue en ese plan y en `BUILD_LOG.md`, no en esta tabla.
 
 **🎉 MVP COMPLETO (18/18).** Ver el resumen de cierre en [`BUILD_LOG.md`](./BUILD_LOG.md). Pendiente de infra/creds:
-pull real de integraciones + `docker compose up` de producción en la Pi (ver [`DEPLOYMENT.md`](./DEPLOYMENT.md)).
+pull real de integraciones + `docker compose up` de producción (hoy no hay servidor; ver [`DEPLOYMENT.md`](./DEPLOYMENT.md)).

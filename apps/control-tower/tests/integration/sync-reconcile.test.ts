@@ -21,7 +21,7 @@ import {
 
 /**
  * M40 — reconciliación de borrados: lo que desaparece del origen se archiva, lo que vuelve se restaura, y el
- * sync deja de crear duplicados cuando la base de CT arranca vacía (el incidente de la migración a vibox).
+ * sync deja de crear duplicados cuando la base de CT arranca vacía (el incidente de la migración de servidor de 2026-09).
  */
 const db = getDb();
 const ROLLBACK = new Error('__rollback__');

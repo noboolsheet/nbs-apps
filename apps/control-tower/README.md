@@ -1,7 +1,7 @@
 # Control Tower
 
 Capa web de **control, agregación, contexto y gobierno** de la empresa (Twenty CRM, Notion, Git,
-Drive, Calendar, n8n, el servidor **vibox**). No reemplaza esas herramientas ni duplica su contenido:
+Drive, Calendar, n8n). No reemplaza esas herramientas ni duplica su contenido:
 responde *"¿qué está pasando, qué requiere atención, qué he decidido y dónde está la info canónica?"*.
 
 > 📚 **Por dónde empezar:** [`docs/BUILD_LOG.md`](./docs/BUILD_LOG.md) es la **fuente de verdad del progreso** (lo
@@ -28,7 +28,8 @@ Integra **Twenty** (el CRM manda: CT sólo mueve la etapa de una oportunidad), *
 
 TypeScript · Node 24 · Next.js (App Router) · Drizzle · PostgreSQL 18 · Better Auth · worker Node +
 jobs en Postgres · Transactional Outbox · Tailwind · Zod · Vitest · pnpm · Docker + Compose · Caddy.
-Self-hosted en **vibox** (Fedora x86_64); hasta 2026-09 vivió en una Raspberry Pi (ARM64).
+Self-hosted. **Hoy corre sólo en local, en el Mac**: el servidor que había se apagó el 2026-12-26 y el siguiente,
+si llega, será un VPS (no por ahora).
 
 ## Estructura
 
@@ -74,7 +75,10 @@ de arriba; el e2e levanta el build standalone en un puerto aparte y limpia lo qu
 
 Health: `GET /api/health` (liveness) · `GET /api/health/db` (readiness).
 
-## Despliegue (vibox)
+## Despliegue (cuando haya servidor)
+
+Hoy no hay ninguno; esto es cómo se hace. ⚠ En un VPS con IP pública revisa antes los puertos: ver
+[`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) § «Por dónde se entra».
 
 Un fichero de secretos **por perfil** (`.env.dev`, `.env.prod`, `.env.demo`), no un `.env` único:
 

@@ -36,7 +36,7 @@ Sirvieron de entrada para construir el MVP. Los comentarios del código los cita
 | `DECISIONS_FROZEN.md` | Decisiones congeladas del modelo base. |
 | `NOTION_INFORMATION_ARCHITECTURE.md` | Contrato del espejo a Notion (propiedad por campo, IDs de las DBs). |
 | `IMPLEMENTATION_ROADMAP.md` | Plan de 18 milestones (referencia del recorrido de construcción). |
-| `DEPLOYMENT.md` | Cómo desplegar (local y **vibox**), y por dónde se entra (tailnet, red local, Caddy). |
+| `DEPLOYMENT.md` | Cómo desplegar (local y, cuando lo haya, servidor), y por dónde se entra (tailnet, red local, Caddy). |
 | `SECURITY.md` | Reglas de seguridad (sólo referencias, nunca secretos). |
 | `SECURITY_CHECKLIST.md` | Checklist de seguridad por dominios (Parte I self-hosted + Parte II gate de lanzamiento público). |
 | `INFORMATION_ORGANIZATION.md` | Cómo organizar la info en Drive/Notion (las fuentes de estructura libre). |
