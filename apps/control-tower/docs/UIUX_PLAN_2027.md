@@ -5,7 +5,7 @@
 > | Fase | Estado |
 > |---|---|
 > | 0 · Correcciones inmediatas | ✅ 2026-12-27 (F-44, los 13 puntos). Migración M50. Datos pendientes de la owner: zona horaria `Europe/Rome` y el reutilizable «alondra» duplicado |
-> | 1 · Sistema de diseño | 🚧 en curso: ✅ 1.1 tokens (escala de superficies, índigo, violeta, `scripts/check-contrast.mjs`) |
+> | 1 · Sistema de diseño | 🚧 en curso: ✅ 1.1 tokens (escala de superficies, índigo, violeta, `scripts/check-contrast.mjs`) · ✅ 1.2 tipografía y radios · ✅ 1.3 Lucide |
 > | 2 · Navegación y búsqueda | ⬜ pendiente |
 > | 3 · Tablas, formularios y fichas | ⬜ pendiente |
 > | 4 · Inicio y Tareas | ⬜ pendiente |
@@ -98,6 +98,9 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
    - Un script en `scripts/` comprueba el contraste AA de cada par de texto.
 2. **Tipografía y medidas.** Inter (o Geist) con `next/font`. Escala de 26/20/16/14/13/12, con 30–36 para las
    métricas. Radios de 8 (botones) y 12 (tarjetas); filas de 44 px, o de 36 en modo compacto.
+   - *Hecho (2026-12-27).* Inter ya estaba servida con `next/font`. La escala son utilidades (`text-title`,
+     `text-section`, `text-block`, `text-meta`, `text-metric`) y ya la usan los 36 `h1`, las secciones de Inicio y
+     las cifras de las métricas. **La altura de fila (44/36) va con la densidad de `DataTable`, en la fase 3.**
 3. **Dependencia:** `lucide-react`. Es la única nueva.
 4. **Primitivas.**
    - Se amplían: `button` (primary, secondary, ghost, icon, destructive y link, con estado de carga), `card`,

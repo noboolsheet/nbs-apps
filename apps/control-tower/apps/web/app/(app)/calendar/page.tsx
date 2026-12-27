@@ -61,7 +61,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('nav.calendar')}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('nav.calendar')}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Link className="rounded-md border border-line px-2 py-1 hover:bg-surface-muted" href={href(view, prev)} aria-label={t('calendar.prev')}>
             ←
@@ -143,7 +143,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           {weeks[0]!.map((day, i) => {
             const list = byDay.get(day) ?? [];
             return (
-              <section key={day} className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
+              <section key={day} className="flex flex-col gap-1.5 rounded-lg border bg-surface border-line p-2">
                 <h2 className={`text-xs font-medium uppercase ${day === today ? 'text-fg' : 'text-fg-muted'}`}>
                   {weekdayNames[i]} <span className="tabular-nums">{formatDate(day)}</span>
                 </h2>

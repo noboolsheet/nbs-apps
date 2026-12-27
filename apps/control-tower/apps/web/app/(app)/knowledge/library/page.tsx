@@ -25,7 +25,7 @@ export default async function LibraryPage() {
         <Link className="hover:underline" href="/knowledge">{t('nav.knowledge')}</Link> / {t('knowledge.libraryTitle')}
       </nav>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('knowledge.libraryCardTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span></h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('knowledge.libraryCardTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span></h1>
         <NewRecordButton entity="knowledge_item" />
       </div>
       {rows.length === 0 ? (

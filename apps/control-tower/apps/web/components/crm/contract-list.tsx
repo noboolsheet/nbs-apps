@@ -15,7 +15,7 @@ export function ContractList({ rows }: { rows: ContractRow[] }) {
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((c) => (
-        <li key={c.id} className="flex flex-col gap-2 rounded-lg border border-line px-4 py-3 text-sm">
+        <li key={c.id} className="flex flex-col gap-2 rounded-lg border bg-surface border-line px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <RecordLink entity="contract" id={c.id} className="font-medium underline-offset-2 hover:underline">
               {c.title}

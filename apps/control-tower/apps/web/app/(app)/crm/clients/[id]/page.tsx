@@ -94,7 +94,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
         <Link className="hover:underline" href="/crm/clients">{t('home.metricClients')}</Link> / {client.name}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{client.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{client.name}</h1>
         <StatusBadge status={client.status} />
         <ClientStatusControl id={client.id} current={client.status} />
         <SourceBadge source={identity?.provider ?? 'NATIVE'} url={crmUrl} linkLabel={t('crm.openInCrm')} />
@@ -134,7 +134,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                 <div>Web: {client.websiteUrl ?? '—'}</div>
                 <div>Contactos: {contacts.length} · Oportunidades: {opportunities.length}</div>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
-                  <section className="rounded-lg border border-line p-3">
+                  <section className="rounded-lg border bg-surface border-line p-3">
                     <h2 className="text-sm font-semibold text-fg">{t('crm.liveContracts')}</h2>
                     {liveContracts.length === 0 ? (
                       <p className="mt-1">{t('crm.liveContractsEmpty')}</p>
@@ -149,7 +149,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                       </ul>
                     )}
                   </section>
-                  <section className="rounded-lg border border-line p-3">
+                  <section className="rounded-lg border bg-surface border-line p-3">
                     <h2 className="text-sm font-semibold text-fg">{t('crm.activeCollaborations')}</h2>
                     {activeProjects.length === 0 ? (
                       <p className="mt-1">{t('crm.activeCollaborationsEmpty')}</p>

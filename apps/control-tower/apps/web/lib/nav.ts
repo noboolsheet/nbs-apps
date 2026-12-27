@@ -1,3 +1,16 @@
+import {
+  BookOpen,
+  Briefcase,
+  CalendarDays,
+  FolderKanban,
+  GalleryVerticalEnd,
+  House,
+  Settings,
+  Users,
+  Wallet,
+  Workflow,
+  type LucideIcon,
+} from 'lucide-react';
 import { t, type MessageKey } from './i18n';
 
 /**
@@ -8,19 +21,20 @@ import { t, type MessageKey } from './i18n';
  * «Inicio» que llevaban a Integraciones, Automatizaciones y Biblioteca (F-44). Ahora el nombre de una página fija sale
  * de aquí y el DOM sólo se lee en las fichas con id, cuyo título es un dato.
  */
-export type NavSection = { key: MessageKey; href: string };
+/** `icon`: Lucide (plan UI/UX, fase 1). El menú no es sólo texto, y la barra contraída de la fase 2 lo necesita. */
+export type NavSection = { key: MessageKey; href: string; icon: LucideIcon };
 
 export const NAV_SECTIONS: NavSection[] = [
-  { key: 'nav.home', href: '/' },
-  { key: 'nav.calendar', href: '/calendar' },
-  { key: 'nav.business', href: '/business' },
-  { key: 'nav.crm', href: '/crm' },
-  { key: 'nav.projects', href: '/projects' },
-  { key: 'nav.knowledge', href: '/knowledge' },
-  { key: 'nav.portfolio', href: '/portfolio' },
-  { key: 'nav.payments', href: '/marifer' },
-  { key: 'nav.automation', href: '/automation' },
-  { key: 'nav.settings', href: '/settings' },
+  { key: 'nav.home', href: '/', icon: House },
+  { key: 'nav.calendar', href: '/calendar', icon: CalendarDays },
+  { key: 'nav.business', href: '/business', icon: Briefcase },
+  { key: 'nav.crm', href: '/crm', icon: Users },
+  { key: 'nav.projects', href: '/projects', icon: FolderKanban },
+  { key: 'nav.knowledge', href: '/knowledge', icon: BookOpen },
+  { key: 'nav.portfolio', href: '/portfolio', icon: GalleryVerticalEnd },
+  { key: 'nav.payments', href: '/marifer', icon: Wallet },
+  { key: 'nav.automation', href: '/automation', icon: Workflow },
+  { key: 'nav.settings', href: '/settings', icon: Settings },
 ];
 
 /** Nombre de cada página fija que no es una sección del menú (subpáginas). Misma clave que su `<h1>`. */

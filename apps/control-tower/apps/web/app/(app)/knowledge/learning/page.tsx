@@ -21,7 +21,7 @@ export default async function LearningPage() {
       </nav>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('knowledge.learningPathTitle')} <span className="font-normal text-fg-subtle">({items.length})</span></h1>
+          <h1 className="text-title font-semibold tracking-tight">{t('knowledge.learningPathTitle')} <span className="font-normal text-fg-subtle">({items.length})</span></h1>
         </div>
         <NewRecordButton entity="learning" />
       </div>

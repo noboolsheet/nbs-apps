@@ -79,7 +79,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
         <Link className="hover:underline" href="/crm/opportunities">{t('crm.opportunitiesTitle')}</Link> / {opp.name}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{opp.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{opp.name}</h1>
         <StatusBadge status={opp.status} />
         <SourceBadge source={identity?.provider ?? 'NATIVE'} url={crmUrl} linkLabel={t('crm.openInCrm')} />
         {archived && (

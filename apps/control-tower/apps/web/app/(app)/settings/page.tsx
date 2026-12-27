@@ -44,7 +44,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('nav.settings')}</h1>
+      <h1 className="text-title font-semibold tracking-tight">{t('nav.settings')}</h1>
 
       {/* Tu perfil va primero: es lo más personal y lo que más se toca. Sólo el NOMBRE es editable: el email es la
           credencial de acceso y cambiarlo pide su propio flujo con verificación (pendiente, ver E-9). */}
@@ -147,7 +147,7 @@ export default async function SettingsPage() {
       {/* F-44: los borrados definitivos, al final y aparte. Antes «Purgar ahora» iba pegado a cada política de
           retención y borraba al primer clic; ahora enseña antes cuánto y pide confirmar. Sólo la propietaria. */}
       {canManage && (
-        <section className="flex flex-col gap-1 rounded-lg border border-danger-border p-4">
+        <section className="flex flex-col gap-1 rounded-lg border bg-surface border-danger-border p-4">
           <h2 className="text-sm font-medium uppercase tracking-wide text-danger">{t('settings.dangerZone')}</h2>
           <p className="text-xs text-fg-muted">{t('settings.dangerZoneHint')}</p>
           <div className="flex flex-col divide-y divide-line">

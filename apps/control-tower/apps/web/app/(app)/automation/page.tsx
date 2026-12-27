@@ -44,7 +44,7 @@ export default async function AutomationPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('nav.automation')}</h1>
+      <h1 className="text-title font-semibold tracking-tight">{t('nav.automation')}</h1>
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {SECTIONS.map((s) => (

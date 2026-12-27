@@ -39,14 +39,14 @@ export default async function IntegrationsPage() {
       <nav className="text-sm text-fg-muted">
         <Link className="hover:underline" href="/automation">{t('nav.automation')}</Link> / {t('home.integrations')}
       </nav>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('home.integrations')}</h1>
+      <h1 className="text-title font-semibold tracking-tight">{t('home.integrations')}</h1>
 
       {rows.length === 0 ? (
         <EmptyState title={t('automation.connectedEmpty')} />
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-col gap-2 rounded-lg border border-line px-3 py-2 text-sm">
+            <li key={r.id} className="flex flex-col gap-2 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="font-medium">{r.displayName}</span>
                 <div className="flex items-center gap-3">

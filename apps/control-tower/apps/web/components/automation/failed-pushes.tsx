@@ -58,7 +58,7 @@ export function FailedPushes({ rows }: { rows: FailedPush[] }) {
     <div className="flex flex-col gap-2">
       {error && <p className="text-sm text-danger">{error}</p>}
       {rows.map((r) => (
-        <div key={r.id} className="flex flex-col gap-1 rounded-lg border border-danger-border px-3 py-2 text-sm">
+        <div key={r.id} className="flex flex-col gap-1 rounded-lg border bg-surface border-danger-border px-3 py-2 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{r.eventType}</span>

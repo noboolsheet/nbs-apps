@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { updateUser } from '@/lib/auth-client';
 import { Avatar } from '@/components/ui/avatar';
@@ -76,16 +77,7 @@ export function ProfilePhoto({ user }: { user: { name: string; image?: string | 
           title={t('settings.changePhoto')}
           className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-fg shadow-sm transition-colors hover:bg-surface-muted disabled:opacity-50"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path
-              d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="12" cy="13" r="4" stroke="currentColor" strokeWidth="2" />
-          </svg>
+          <Camera size={16} aria-hidden />
         </button>
         <input ref={inputRef} type="file" accept="image/*" hidden onChange={onPick} />
       </div>

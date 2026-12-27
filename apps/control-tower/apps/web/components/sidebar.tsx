@@ -44,10 +44,12 @@ export function Sidebar({
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded px-2 py-1.5 text-sm ${
-                active ? 'bg-accent-soft font-medium text-accent-soft-fg' : 'text-fg-muted hover:bg-surface-muted'
+              aria-current={active ? 'page' : undefined}
+              className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm ${
+                active ? 'bg-accent-soft font-medium text-accent-soft-fg' : 'text-fg-muted hover:bg-surface-muted hover:text-fg'
               }`}
             >
+              <item.icon size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />
               {t(item.key)}
             </Link>
           );

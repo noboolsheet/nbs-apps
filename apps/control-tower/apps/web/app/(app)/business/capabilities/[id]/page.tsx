@@ -34,7 +34,7 @@ export default async function CapabilityDetailPage({ params }: { params: Promise
         <Link className="hover:underline" href="/business/capabilities">{t('business.capabilitiesTitle')}</Link> / {capability.name}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{capability.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{capability.name}</h1>
         <StatusBadge status={capability.maturity} />
       </div>
 

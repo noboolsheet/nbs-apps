@@ -159,7 +159,7 @@ export default async function OpportunitiesPage() {
       <nav className="text-sm text-fg-muted">
         <Link className="hover:underline" href="/crm">{t('nav.crm')}</Link> / {t('crm.opportunitiesTitle')}
       </nav>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('crm.opportunitiesTitle')}</h1>
+      <h1 className="text-title font-semibold tracking-tight">{t('crm.opportunitiesTitle')}</h1>
 
       <Tabs
         tabs={[

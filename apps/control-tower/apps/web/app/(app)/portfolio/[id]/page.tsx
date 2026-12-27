@@ -31,7 +31,7 @@ export default async function PortfolioDetailPage({ params }: { params: Promise<
         <Link className="hover:underline" href="/portfolio">{t('nav.portfolio')}</Link> / {item.name}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{item.name}</h1>
         <StatusBadge status={item.status} />
         <span className="text-sm text-fg-muted">{enumLabel(item.type)}</span>
       </div>

@@ -44,7 +44,7 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('login.controlTower')}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('login.controlTower')}</h1>
         <p className="text-sm text-fg-muted">
           {mode === 'signin' ? t('login.signIn') : t('login.createAccount')}
         </p>

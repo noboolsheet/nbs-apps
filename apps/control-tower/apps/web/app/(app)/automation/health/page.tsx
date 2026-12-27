@@ -51,7 +51,7 @@ export default async function SystemHealthPage() {
       <nav className="text-sm text-fg-muted">
         <Link className="hover:underline" href="/automation">{t('nav.automation')}</Link> / {t('home.systemHealth')}
       </nav>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('home.systemHealth')}</h1>
+      <h1 className="text-title font-semibold tracking-tight">{t('home.systemHealth')}</h1>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label={t('automation.database')}>

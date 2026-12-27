@@ -18,7 +18,7 @@ import { formatDate, formatDateTime, formatMoney } from '@/lib/i18n/format';
 export const dynamic = 'force-dynamic';
 
 /** Título de BLOQUE (3.er nivel): negrita a tamaño de texto, sin mayúsculas. Debajo de una `Section`. */
-const BLOCK_TITLE = 'text-sm font-semibold text-fg';
+const BLOCK_TITLE = 'text-block font-semibold text-fg';
 
 /**
  * SECCIÓN de Inicio (2.º nivel): título grande con una línea debajo que la separa de lo anterior, y una acción
@@ -28,7 +28,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   return (
     <section className="flex flex-col gap-5">
       <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
-        <h2 className="text-lg font-semibold tracking-tight text-fg">{title}</h2>
+        <h2 className="text-section font-semibold tracking-tight text-fg">{title}</h2>
         {action}
       </div>
       {children}
@@ -41,7 +41,7 @@ export default async function HomePage() {
   if (!ctx?.org) {
     return (
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('nav.home')}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('nav.home')}</h1>
         <p className="text-warning">{t('home.noOrg')}</p>
       </div>
     );
@@ -51,7 +51,7 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col gap-10">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('nav.home')}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('nav.home')}</h1>
       </div>
 
       {/* JERARQUÍA (owner 2026-12-27: «no queda claro cuáles son las diferentes secciones»). Tres niveles y sólo tres:
@@ -95,7 +95,7 @@ export default async function HomePage() {
                   <li key={`${a.kind}-${i}`}>
                     <Link
                       href={a.href}
-                      className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-surface-muted/40 ${
+                      className={`flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-muted/40 ${
                         a.severity === 'high'
                           ? 'border-danger-border'
                           : 'border-warning-border'
@@ -121,7 +121,7 @@ export default async function HomePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {d.decisionsInReview.map((dec) => (
-                  <li key={dec.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                  <li key={dec.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
                     {/* `decision` es panel-only en el registro: su ficha ES el panel lateral, así que se entra con
                         `RecordLink` (abre el drawer sobre Home) en vez de navegar a una página que no existe. */}
                     <RecordLink entity="decision" id={dec.id} className="min-w-0 truncate hover:underline">
@@ -140,7 +140,7 @@ export default async function HomePage() {
             <h3 className={BLOCK_TITLE}>{t('home.systemHealth')}</h3>
             <Link
               href="/automation/health"
-              className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm hover:bg-surface-muted ${
+              className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-muted ${
                 d.systemHealth.db ? 'border-line' : 'border-danger-border'
               }`}
             >
@@ -195,7 +195,7 @@ export default async function HomePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {d.overdue.map((task) => (
-                  <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger-border px-3 py-2 text-sm">
+                  <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-surface border-danger-border px-3 py-2 text-sm">
                     <span className="min-w-0">
                       <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
                       <span className="ml-2 text-xs text-danger">{task.dueDate}</span>
@@ -219,7 +219,7 @@ export default async function HomePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {d.todaysWork.map((task) => (
-                  <li key={task.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                  <li key={task.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
                     <span className="min-w-0">
                       <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
                       <TaskProject task={task} />
@@ -260,7 +260,7 @@ export default async function HomePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {d.todaysEvents.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                  <li key={e.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
                     <span className="min-w-0 truncate">
                       {e.href ? (
                         <a className="hover:underline" href={e.href} target="_blank" rel="noreferrer noopener">
@@ -373,7 +373,7 @@ function MoneyStrip({ finance, pending }: { finance: FinanceSummary; pending: Mo
     <section className="flex flex-col gap-2">
       <h3 className={BLOCK_TITLE}>{t('home.moneyTitle')}</h3>
       {currencies.length === 0 ? (
-        <Link href="/marifer" className="rounded-lg border border-line px-3 py-2 text-sm text-fg-muted hover:bg-surface-muted">
+        <Link href="/marifer" className="rounded-lg border bg-surface border-line px-3 py-2 text-sm text-fg-muted hover:bg-surface-muted">
           {t('home.moneyEmpty')}
         </Link>
       ) : (
@@ -382,7 +382,7 @@ function MoneyStrip({ finance, pending }: { finance: FinanceSummary; pending: Mo
             const c = finance.byCurrency.find((r) => r.currencyCode === currency);
             const out = pending.find((r) => r.currencyCode === currency && r.direction === 'OUT');
             return (
-              <div key={currency} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-lg border border-line px-3 py-2 text-sm">
+              <div key={currency} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
                 <Link className="hover:underline" href="/marifer">
                   <span className="text-fg-muted">{t('home.moneyInvoiced', { year: String(finance.year) })}: </span>
                   <span className="font-medium tabular-nums">{formatMoney(c?.invoiced ?? 0, currency)}</span>
@@ -465,7 +465,7 @@ function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: st
             const late = p.nextActionDate != null && p.nextActionDate < today;
             const who = [p.clientName, p.serviceName].filter(Boolean).join(' · ');
             return (
-              <li key={p.id} className="flex flex-col gap-1.5 rounded-lg border border-line px-3 py-2.5 text-sm">
+              <li key={p.id} className="flex flex-col gap-1.5 rounded-lg border bg-surface border-line px-3 py-2.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <Link className="min-w-0 truncate font-medium underline-offset-2 hover:underline" href={`/projects/${p.id}`}>
                     {p.name}
@@ -528,7 +528,7 @@ function AgendaRow({ item }: { item: AgendaItem }) {
       </RecordLink>
     );
   return (
-    <li className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+    <li className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
       <span className="min-w-0">
         {item.kind !== 'task' && (
           <span className="mr-2 rounded bg-surface-muted px-1.5 py-0.5 text-xs text-fg-muted">{t(`home.agendaKind.${item.kind}` as MessageKey)}</span>

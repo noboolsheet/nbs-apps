@@ -80,7 +80,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
         {task.title}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{task.title}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{task.title}</h1>
         <StatusBadge status={task.status} />
       </div>
 

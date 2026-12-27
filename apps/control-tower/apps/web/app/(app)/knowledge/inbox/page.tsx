@@ -43,10 +43,10 @@ export default async function InboxPage() {
       <nav className="text-sm text-fg-muted">
         <Link className="hover:underline" href="/knowledge">{t('nav.knowledge')}</Link> / {t('knowledge.inbox')}
       </nav>
-      <h1 className="text-2xl font-semibold tracking-tight">{t('knowledge.inboxTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span></h1>
+      <h1 className="text-title font-semibold tracking-tight">{t('knowledge.inboxTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span></h1>
       <CaptureForm />
 
-      <section className="flex flex-col gap-2 rounded-lg border border-line p-4">
+      <section className="flex flex-col gap-2 rounded-lg border bg-surface border-line p-4">
         <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('knowledge.captureChannelsTitle')}</h2>
         <p className="text-xs text-fg-muted">{t('knowledge.captureChannelsHint')}</p>
         <InboxChannels channels={channels} canManage={canManage} />

@@ -21,6 +21,15 @@ distingan, un **índigo de marca** y un **violeta de automatización**.
 temas y que el oscuro por sistema y el forzado no se separen (están escritos dos veces en el CSS). Sale con error si
 algo falla. **Pásalo cada vez que toques un color.**
 
+**Tipografía y medidas** (fase 1.2): utilidades `text-title` (26 px, el `h1` de cada página), `text-section` (20,
+el `h2` de `Section`), `text-block` (16, los títulos de bloque), `text-meta` (13) y `text-metric` (32, las cifras de
+las métricas, con `tabular-nums`). Los controles (botones e inputs) llevan **radio de 8 px** (`rounded-lg`) y las
+tarjetas **12 px** (`rounded-xl`, en `cardCls`).
+
+**Iconos** (fase 1.3): **Lucide** (`lucide-react`), a 16 px y con `aria-hidden` cuando acompañan a un texto. Las
+secciones del menú declaran el suyo en `lib/nav.ts` (`icon`, obligatorio por tipo). No vuelvas a dibujar un SVG a
+mano: el buscador, el menú de usuario, la foto de perfil y el `Spinner` ya usan Lucide.
+
 **Dónde poner qué:** en una vista nueva, el contenedor que se apoya en la página va en `bg-surface` (o `Card`), lo que
 flota encima en `bg-surface-overlay` y nada pinta `bg-canvas` salvo el `body`.
 

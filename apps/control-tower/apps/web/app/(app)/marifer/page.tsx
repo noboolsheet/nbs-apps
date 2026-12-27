@@ -104,7 +104,7 @@ export default async function MariFerPage({ searchParams }: { searchParams: Prom
           {upcoming.length === 0 ? (
             <p className="text-sm text-fg-muted">{t('marifer.upcomingFiscalEmpty')}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-line rounded-lg border border-line text-sm">
+            <ul className="flex flex-col divide-y divide-line rounded-lg border bg-surface border-line text-sm">
               {upcoming.map((o) => (
                 <li key={o.id} className="flex items-baseline gap-3 px-3 py-2">
                   <span className="w-24 shrink-0 tabular-nums text-fg-muted">{formatDate(o.dueDate)}</span>
@@ -124,7 +124,7 @@ export default async function MariFerPage({ searchParams }: { searchParams: Prom
           {pending.length === 0 ? (
             <p className="text-sm text-fg-muted">{t('marifer.openInvoicesEmpty')}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-line rounded-lg border border-line text-sm">
+            <ul className="flex flex-col divide-y divide-line rounded-lg border bg-surface border-line text-sm">
               {pending.slice(0, 8).map((i) => (
                 <li key={i.id} className="flex items-baseline gap-3 px-3 py-2">
                   <RecordLink entity="invoice" id={i.id} className="w-20 shrink-0 font-medium underline-offset-2 hover:underline">
@@ -205,7 +205,7 @@ function CurrencySummary({ c, year, pct }: { c: FinanceCurrencySummary; year: nu
   const tile = (label: string, value: string, opts?: { hint?: string; sub?: string; tone?: 'warning' | 'danger' }) => (
     <div
       className={`flex flex-col gap-1 rounded-lg border px-4 py-3 ${
-        opts?.tone === 'warning' ? 'border-warning-border bg-warning-soft text-warning-soft-fg' : 'border-line'
+        opts?.tone === 'warning' ? 'border-warning-border bg-warning-soft text-warning-soft-fg' : 'border-line bg-surface'
       }`}
       title={opts?.hint}
     >

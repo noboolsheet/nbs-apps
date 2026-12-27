@@ -52,7 +52,7 @@ export default async function StrategicAreaDetailPage({ params }: { params: Prom
         <Link className="hover:underline" href="/business/strategic-areas">{t('business.areasTitle')}</Link> / {area.name}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{area.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{area.name}</h1>
         <StatusBadge status={area.status} />
       </div>
 

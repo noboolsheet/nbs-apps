@@ -152,11 +152,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <Link className="hover:underline" href="/projects">{t('nav.projects')}</Link> / {project.name}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{project.name}</h1>
         <StatusBadge status={project.status} />
         <HealthBadge health={project.health} />
         <ProgressBar value={project.progress} />
-        <RecordLink entity="project" id={project.id} className="ml-auto rounded-lg border border-line px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-muted">
+        <RecordLink entity="project" id={project.id} className="ml-auto rounded-lg border bg-surface border-line px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-muted">
           {t('common.edit')}
         </RecordLink>
       </div>

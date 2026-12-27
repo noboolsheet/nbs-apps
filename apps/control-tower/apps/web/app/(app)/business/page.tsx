@@ -23,16 +23,16 @@ export default async function BusinessOverviewPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('nav.business')}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('nav.business')}</h1>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {CARDS.map((c) => (
           <Link
             key={c.key}
             href={c.href}
-            className="rounded-lg border border-line p-4 hover:bg-surface-muted/40"
+            className="rounded-lg border bg-surface border-line p-4 hover:bg-surface-muted/40"
           >
-            <div className="text-2xl font-semibold">{overview[c.key]}</div>
+            <div className="text-metric font-semibold tabular-nums">{overview[c.key]}</div>
             <div className="text-sm text-fg-muted">{c.label}</div>
           </Link>
         ))}

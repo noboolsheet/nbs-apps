@@ -5,7 +5,7 @@ import { Card, cardCls } from './card';
 export function MetricCard({ label, value, href }: { label: string; value: number; href?: string }) {
   const inner = (
     <>
-      <div className="text-2xl font-semibold">{value}</div>
+      <div className="text-metric font-semibold tabular-nums">{value}</div>
       <div className="text-sm text-fg-muted">{label}</div>
     </>
   );

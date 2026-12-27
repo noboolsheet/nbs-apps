@@ -42,7 +42,7 @@ export default async function KnowledgeItemDetailPage({ params }: { params: Prom
         <Link className="hover:underline" href="/knowledge/library">{t('knowledge.libraryTitle')}</Link> / {item.title}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{item.title}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{item.title}</h1>
         <StatusBadge status={item.status} />
         <span className="text-sm text-fg-muted">{enumLabel(item.knowledgeType)}</span>
       </div>

@@ -37,7 +37,7 @@ export default async function ProcessesPage() {
         <Link className="hover:underline" href="/business">{t('nav.business')}</Link> / {t('business.processesTitle')}
       </nav>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-title font-semibold tracking-tight">
           {t('business.processesTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span>
         </h1>
         <NewRecordButton entity="knowledge_item" preset="knowledgeType:PROCESS" label={t('business.newProcess')} />

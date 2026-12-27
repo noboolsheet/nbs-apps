@@ -30,7 +30,7 @@ export default async function AutomationsListPage() {
         / Automatizaciones
       </nav>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('automation.listTitle')}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('automation.listTitle')}</h1>
         <p className="text-sm text-fg-muted">{t('automation.listHint')}</p>
       </div>
 
@@ -51,7 +51,7 @@ export default async function AutomationsListPage() {
                   <li key={r.key}>
                     <AutomationLink
                       automationKey={r.key}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm hover:bg-surface-muted"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm hover:bg-surface-muted"
                     >
                       <span className="font-medium">{r.title}</span>
                       <span className="flex items-center gap-3">

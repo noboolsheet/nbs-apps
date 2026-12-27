@@ -33,7 +33,7 @@ export default async function DecisionDetailPage({ params }: { params: Promise<{
         <Link className="hover:underline" href="/knowledge/decisions">{t('decisions.title')}</Link> / {decision.title}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{decision.title}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{decision.title}</h1>
         <StatusBadge status={decision.status} />
       </div>
 

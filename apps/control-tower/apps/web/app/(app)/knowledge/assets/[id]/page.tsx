@@ -40,7 +40,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
         <Link className="hover:underline" href="/knowledge/assets">{t('assets.title')}</Link> / {asset.name}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{asset.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{asset.name}</h1>
         <StatusBadge status={asset.status} />
         <span className="text-sm text-fg-muted">{asset.assetType}</span>
       </div>

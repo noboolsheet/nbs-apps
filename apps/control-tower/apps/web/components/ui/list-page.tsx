@@ -55,7 +55,7 @@ export function ListPage({
         </nav>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-title font-semibold tracking-tight">
           {title}
           {count !== undefined && <span className="font-normal text-fg-subtle"> ({count})</span>}
         </h1>

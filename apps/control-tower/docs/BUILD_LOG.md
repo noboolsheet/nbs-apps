@@ -44,6 +44,19 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-27 — UI/UX fase 1.2–1.3: escala tipográfica, radios e iconos Lucide
+
+- **Tipografía:** utilidades nuevas `text-title`/`text-section`/`text-block`/`text-meta`/`text-metric` en `@theme`.
+  Las usan los 36 `h1` (de 24 a 26 px), las secciones y bloques de Inicio y las cifras de las métricas, que van con
+  `tabular-nums`.
+- **Radios:** 8 px en botones e inputs y 12 px en tarjetas (`cardCls`).
+- **Superficie de tarjeta:** 30 contenedores con borde no tenían fondo propio. En claro se perdían contra el lienzo
+  (visto en la captura de CRM). Ahora llevan `bg-surface`.
+- **Lucide** (`lucide-react`, la única dependencia nueva del plan):
+  - icono en cada sección del menú, declarado en `lib/nav.ts`; la sección activa lleva además `aria-current`;
+  - los SVG dibujados a mano del buscador, el menú de usuario y la foto de perfil, y el `Spinner`, pasan a Lucide.
+- **Verificación:** typecheck · lint · unit · build. Revisado con capturas en oscuro y en claro.
+
 ## 2026-12-27 — UI/UX fase 1.1: paleta 2027 (escala de superficies, índigo, violeta) y script de contraste
 
 - **Tokens** (`globals.css`): lienzo, barra lateral, tarjeta, lo que flota y hover son ya cinco niveles distintos

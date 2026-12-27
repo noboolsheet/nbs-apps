@@ -37,7 +37,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       </nav>
 
       <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{service.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{service.name}</h1>
         <StatusBadge status={service.status} />
       </div>
 

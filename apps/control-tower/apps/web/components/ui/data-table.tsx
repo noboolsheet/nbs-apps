@@ -361,7 +361,7 @@ export function DataTable({
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-line">
+      <div className="overflow-x-auto rounded-lg border bg-surface border-line">
         <table className={`w-full border-collapse text-sm ${fixedLayout ? 'table-fixed min-w-[880px]' : ''}`}>
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-fg-muted">

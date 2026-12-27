@@ -33,7 +33,7 @@ export default async function LearningDetailPage({ params }: { params: Promise<{
         <Link className="hover:underline" href="/knowledge/learning">{t('knowledge.learningPathTitle')}</Link> / {item.title}
       </nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{item.title}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{item.title}</h1>
         <StatusBadge status={item.status} />
         <span className="rounded bg-neutral-soft px-2 py-0.5 text-xs">{item.kind}</span>
       </div>

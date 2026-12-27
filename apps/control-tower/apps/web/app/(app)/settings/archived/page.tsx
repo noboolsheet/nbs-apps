@@ -44,7 +44,7 @@ export default async function ArchivedPage() {
         <Link className="hover:underline" href="/settings">{t('nav.settings')}</Link> / {t('settings.archivedTitle')}
       </nav>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('settings.archivedTitle')}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{t('settings.archivedTitle')}</h1>
         <p className="text-sm text-fg-muted">{t('settings.archivedHint')}</p>
       </div>
 

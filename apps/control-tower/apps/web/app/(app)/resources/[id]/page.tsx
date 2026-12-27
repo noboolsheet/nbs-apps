@@ -37,7 +37,7 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
     <div className="flex max-w-3xl flex-col gap-6">
       <nav className="text-sm text-fg-muted">Activos / {resource.name}</nav>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{resource.name}</h1>
+        <h1 className="text-title font-semibold tracking-tight">{resource.name}</h1>
         <StatusBadge status={resource.status} />
         <span className="rounded bg-neutral-soft px-2 py-0.5 text-xs">{resource.type}</span>
       </div>
