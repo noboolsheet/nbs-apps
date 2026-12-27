@@ -15,6 +15,8 @@ export const dynamic = 'force-dynamic';
 // Zonas horarias y monedas más habituales (lista curada; ampliable). El valor IANA es también la etiqueta.
 const TIMEZONES = [
   'UTC',
+  // F-44: la owner vive en Italia; Madrid y Roma comparten huso, pero el valor debe decir dónde se trabaja.
+  'Europe/Rome',
   'Europe/Madrid',
   'Europe/London',
   'Europe/Berlin',

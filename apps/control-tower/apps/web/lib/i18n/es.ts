@@ -358,6 +358,7 @@ export const es = {
   'select.useCustom': 'Usar «{value}»',
   'select.searchOrType': 'Buscar o escribir…',
   'select.filter': 'Filtrar…',
+  'search.version': 'v{v}',
   'select.choose': 'Seleccionar {field}…',
   'select.clear': 'Quitar selección',
   'select.noResults': 'Sin resultados',

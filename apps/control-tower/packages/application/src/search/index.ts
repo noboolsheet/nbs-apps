@@ -36,6 +36,11 @@ export interface SearchHit {
   /** `null` si el registro no tiene título: el relleno visible («(sin título)») lo pone la interfaz. */
   title: string | null;
   href: string;
+  /**
+   * Contexto para distinguir homónimos (F-44: salían dos reutilizables «alondra» idénticos). Viajan **códigos**
+   * (tipo, estado, proveedor de origen) y la versión tal cual; la interfaz los traduce y compone la línea.
+   */
+  meta: { kind: string | null; status: string | null; version: string | null; provider: string | null };
 }
 export interface SearchGroup {
   type: string;
@@ -66,12 +71,19 @@ interface SearchTarget {
    * que es el mecanismo del drawer global.
    */
   href: (id: string) => string;
+  /** Subtipo (código) que distingue registros de la misma entidad: tipo de reutilizable, de conocimiento… */
+  kind?: AnyPgColumn;
+  /** Estado o etapa (código). */
+  status?: AnyPgColumn;
+  version?: AnyPgColumn;
+  /** `internal_type` en `external_identities`, para saber de qué proveedor vino (Twenty, Notion, GitHub…). */
+  internalType?: string;
 }
 
 const PER_TYPE_LIMIT = 5;
 
 const TARGETS: SearchTarget[] = [
-  { type: 'client', label: 'Clients', table: clients, orgCol: clients.organizationId, idCol: clients.id, vectorCol: clients.searchVector, archivedCol: clients.archivedAt, title: sql`${clients.name}`, href: (id) => `/crm/clients/${id}` },
+  { type: 'client', label: 'Clients', table: clients, orgCol: clients.organizationId, idCol: clients.id, vectorCol: clients.searchVector, archivedCol: clients.archivedAt, title: sql`${clients.name}`, href: (id) => `/crm/clients/${id}`, status: clients.status, internalType: 'client' },
   {
     type: 'contact',
     label: 'Contacts',
@@ -82,23 +94,24 @@ const TARGETS: SearchTarget[] = [
     archivedCol: contacts.archivedAt,
     title: sql`trim(coalesce(${contacts.firstName}, '') || ' ' || coalesce(${contacts.lastName}, ''))`,
     href: (id) => `/crm/contacts/${id}`,
+    internalType: 'contact',
   },
-  { type: 'opportunity', label: 'Opportunities', table: opportunities, orgCol: opportunities.organizationId, idCol: opportunities.id, vectorCol: opportunities.searchVector, archivedCol: opportunities.archivedAt, title: sql`${opportunities.name}`, href: (id) => `/crm/opportunities/${id}` },
-  { type: 'project', label: 'Projects', table: projects, orgCol: projects.organizationId, idCol: projects.id, vectorCol: projects.searchVector, archivedCol: projects.archivedAt, title: sql`${projects.name}`, href: (id) => `/projects/${id}` },
-  { type: 'task', label: 'Tasks', table: tasks, orgCol: tasks.organizationId, idCol: tasks.id, vectorCol: tasks.searchVector, archivedCol: tasks.archivedAt, title: sql`${tasks.title}`, href: (id) => `/tasks/${id}` },
-  { type: 'decision', label: 'Decisions', table: decisions, orgCol: decisions.organizationId, idCol: decisions.id, vectorCol: decisions.searchVector, archivedCol: decisions.archivedAt, title: sql`${decisions.title}`, href: (id) => `/knowledge/decisions/${id}` },
-  { type: 'knowledge', label: 'Knowledge', table: knowledgeItems, orgCol: knowledgeItems.organizationId, idCol: knowledgeItems.id, vectorCol: knowledgeItems.searchVector, archivedCol: knowledgeItems.archivedAt, title: sql`${knowledgeItems.title}`, href: (id) => `/knowledge/library/${id}` },
-  { type: 'asset', label: 'Assets', table: assets, orgCol: assets.organizationId, idCol: assets.id, vectorCol: assets.searchVector, archivedCol: assets.archivedAt, title: sql`${assets.name}`, href: (id) => `/knowledge/assets/${id}` },
-  { type: 'service', label: 'Services', table: services, orgCol: services.organizationId, idCol: services.id, vectorCol: services.searchVector, archivedCol: services.archivedAt, title: sql`${services.name}`, href: (id) => `/business/services/${id}` },
-  { type: 'capability', label: 'Capabilities', table: capabilities, orgCol: capabilities.organizationId, idCol: capabilities.id, vectorCol: capabilities.searchVector, archivedCol: capabilities.archivedAt, title: sql`${capabilities.name}`, href: (id) => `/business/capabilities/${id}` },
-  { type: 'portfolio', label: 'Portfolio', table: portfolioItems, orgCol: portfolioItems.organizationId, idCol: portfolioItems.id, vectorCol: portfolioItems.searchVector, archivedCol: portfolioItems.archivedAt, title: sql`${portfolioItems.name}`, href: (id) => `/portfolio/${id}` },
+  { type: 'opportunity', label: 'Opportunities', table: opportunities, orgCol: opportunities.organizationId, idCol: opportunities.id, vectorCol: opportunities.searchVector, archivedCol: opportunities.archivedAt, title: sql`${opportunities.name}`, href: (id) => `/crm/opportunities/${id}`, status: opportunities.stage, internalType: 'opportunity' },
+  { type: 'project', label: 'Projects', table: projects, orgCol: projects.organizationId, idCol: projects.id, vectorCol: projects.searchVector, archivedCol: projects.archivedAt, title: sql`${projects.name}`, href: (id) => `/projects/${id}`, status: projects.status, internalType: 'project' },
+  { type: 'task', label: 'Tasks', table: tasks, orgCol: tasks.organizationId, idCol: tasks.id, vectorCol: tasks.searchVector, archivedCol: tasks.archivedAt, title: sql`${tasks.title}`, href: (id) => `/tasks/${id}`, status: tasks.status, internalType: 'task' },
+  { type: 'decision', label: 'Decisions', table: decisions, orgCol: decisions.organizationId, idCol: decisions.id, vectorCol: decisions.searchVector, archivedCol: decisions.archivedAt, title: sql`${decisions.title}`, href: (id) => `/knowledge/decisions/${id}`, status: decisions.status, internalType: 'decision' },
+  { type: 'knowledge', label: 'Knowledge', table: knowledgeItems, orgCol: knowledgeItems.organizationId, idCol: knowledgeItems.id, vectorCol: knowledgeItems.searchVector, archivedCol: knowledgeItems.archivedAt, title: sql`${knowledgeItems.title}`, href: (id) => `/knowledge/library/${id}`, kind: knowledgeItems.knowledgeType, status: knowledgeItems.status, internalType: 'knowledge_item' },
+  { type: 'asset', label: 'Assets', table: assets, orgCol: assets.organizationId, idCol: assets.id, vectorCol: assets.searchVector, archivedCol: assets.archivedAt, title: sql`${assets.name}`, href: (id) => `/knowledge/assets/${id}`, kind: assets.assetType, status: assets.status, version: assets.version, internalType: 'asset' },
+  { type: 'service', label: 'Services', table: services, orgCol: services.organizationId, idCol: services.id, vectorCol: services.searchVector, archivedCol: services.archivedAt, title: sql`${services.name}`, href: (id) => `/business/services/${id}`, status: services.status, internalType: 'service' },
+  { type: 'capability', label: 'Capabilities', table: capabilities, orgCol: capabilities.organizationId, idCol: capabilities.id, vectorCol: capabilities.searchVector, archivedCol: capabilities.archivedAt, title: sql`${capabilities.name}`, href: (id) => `/business/capabilities/${id}`, status: capabilities.status, internalType: 'capability' },
+  { type: 'portfolio', label: 'Portfolio', table: portfolioItems, orgCol: portfolioItems.organizationId, idCol: portfolioItems.id, vectorCol: portfolioItems.searchVector, archivedCol: portfolioItems.archivedAt, title: sql`${portfolioItems.name}`, href: (id) => `/portfolio/${id}`, kind: portfolioItems.type, status: portfolioItems.status },
   // Estas cuatro FALTABAN (2026-09-01): tenían su `search_vector` y su índice GIN desde el principio —el coste
   // ya estaba pagado en cada escritura— pero nadie las añadió aquí, así que la búsqueda «universal» ignoraba en
   // silencio 4 de las 15 entidades indexadas. Lo reportó el owner al no encontrar un recurso de «Por revisar».
-  { type: 'review_item', label: 'Por revisar', table: reviewItems, orgCol: reviewItems.organizationId, idCol: reviewItems.id, vectorCol: reviewItems.searchVector, archivedCol: reviewItems.archivedAt, title: sql`${reviewItems.title}`, href: (id) => `/knowledge/review?rec=review_item:${id}` },
-  { type: 'learning_item', label: 'Aprendizaje', table: learningItems, orgCol: learningItems.organizationId, idCol: learningItems.id, vectorCol: learningItems.searchVector, archivedCol: learningItems.archivedAt, title: sql`${learningItems.title}`, href: (id) => `/knowledge/learning/${id}` },
-  { type: 'resource', label: 'Recursos', table: resources, orgCol: resources.organizationId, idCol: resources.id, vectorCol: resources.searchVector, archivedCol: resources.archivedAt, title: sql`${resources.name}`, href: (id) => `/resources/${id}` },
-  { type: 'payment', label: 'MariFer', table: payments, orgCol: payments.organizationId, idCol: payments.id, vectorCol: payments.searchVector, archivedCol: payments.archivedAt, title: sql`${payments.concept}`, href: (id) => `/marifer?tab=movimientos&rec=payment:${id}` },
+  { type: 'review_item', label: 'Por revisar', table: reviewItems, orgCol: reviewItems.organizationId, idCol: reviewItems.id, vectorCol: reviewItems.searchVector, archivedCol: reviewItems.archivedAt, title: sql`${reviewItems.title}`, href: (id) => `/knowledge/review?rec=review_item:${id}`, status: reviewItems.status },
+  { type: 'learning_item', label: 'Aprendizaje', table: learningItems, orgCol: learningItems.organizationId, idCol: learningItems.id, vectorCol: learningItems.searchVector, archivedCol: learningItems.archivedAt, title: sql`${learningItems.title}`, href: (id) => `/knowledge/learning/${id}`, kind: learningItems.kind, status: learningItems.status, internalType: 'learning_item' },
+  { type: 'resource', label: 'Recursos', table: resources, orgCol: resources.organizationId, idCol: resources.id, vectorCol: resources.searchVector, archivedCol: resources.archivedAt, title: sql`${resources.name}`, href: (id) => `/resources/${id}`, kind: resources.type, status: resources.status, internalType: 'resource' },
+  { type: 'payment', label: 'MariFer', table: payments, orgCol: payments.organizationId, idCol: payments.id, vectorCol: payments.searchVector, archivedCol: payments.archivedAt, title: sql`${payments.concept}`, href: (id) => `/marifer?tab=movimientos&rec=payment:${id}`, kind: payments.category, status: payments.status },
 ];
 
 /** Tipos que cubre la búsqueda. Expuesto para que un test pueda atarlo al esquema (ver `search.test.ts`). */
@@ -126,7 +139,17 @@ export async function globalSearch(
     TARGETS.map(async (cfg) => {
       const rank = sql<number>`ts_rank(${cfg.vectorCol}, websearch_to_tsquery('simple', ${q}))`;
       const rows = await db
-        .select({ id: cfg.idCol, title: cfg.title, rank })
+        .select({
+          id: cfg.idCol,
+          title: cfg.title,
+          rank,
+          kind: cfg.kind ? sql<string | null>`${cfg.kind}` : sql<null>`null`,
+          status: cfg.status ? sql<string | null>`${cfg.status}` : sql<null>`null`,
+          version: cfg.version ? sql<string | null>`${cfg.version}` : sql<null>`null`,
+          provider: cfg.internalType
+            ? sql<string | null>`(select ei.provider from external_identities ei where ei.internal_id = ${cfg.idCol} and ei.internal_type = ${cfg.internalType} limit 1)`
+            : sql<null>`null`,
+        })
         .from(cfg.table)
         .where(
           and(
@@ -150,6 +173,12 @@ export async function globalSearch(
           // Sin relleno en español aquí (F-40): un registro sin título viaja como `null` y el texto lo pone la vista.
           title: (r.title as string) || null,
           href: cfg.href(r.id as string),
+          meta: {
+            kind: (r.kind as string | null) || null,
+            status: (r.status as string | null) || null,
+            version: (r.version as string | null) || null,
+            provider: (r.provider as string | null) || null,
+          },
         }));
       return { type: cfg.type, label: cfg.label, items };
     }),

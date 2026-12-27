@@ -3,12 +3,32 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { t, type MessageKey } from '@/lib/i18n';
+import { PROVIDER_LABEL } from '@ct/domain';
+import { enumLabel } from '@/lib/labels';
 
 interface Hit {
   type: string;
   id: string;
   title: string | null;
   href: string;
+  meta?: { kind: string | null; status: string | null; version: string | null; provider: string | null };
+}
+
+/**
+ * Línea de contexto bajo el título: subtipo · estado · versión · origen («Plantilla · Activo · v2 · GitHub»). Con ella
+ * se distinguen dos registros que se llaman igual (F-44: dos reutilizables «alondra» sin nada más).
+ */
+function hitContext(it: Hit): string {
+  const m = it.meta;
+  if (!m) return '';
+  return [
+    m.kind ? enumLabel(m.kind) : null,
+    m.status ? enumLabel(m.status) : null,
+    m.version ? t('search.version', { v: m.version }) : null,
+    m.provider ? (PROVIDER_LABEL[m.provider] ?? m.provider) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 interface Group {
   type: string;
@@ -161,7 +181,8 @@ export function GlobalSearch() {
                       onClick={() => go(it.href)}
                       className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-neutral-soft"
                     >
-                      {it.title ?? t('common.untitled')}
+                      <span className="block truncate">{it.title ?? t('common.untitled')}</span>
+                      {hitContext(it) && <span className="block truncate text-xs text-fg-subtle">{hitContext(it)}</span>}
                     </button>
                   ))}
                 </div>

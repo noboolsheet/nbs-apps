@@ -19,7 +19,8 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
 > encargó la owner. Sus correcciones inmediatas están en **F-44**, y lo que deja fuera (con el selector de ámbito ❌), en
-> **E-21**.
+> **E-21**. **F-44 quedó cerrado el mismo día** (los 12 puntos). Quedan dos datos para la owner: elegir `Europe/Rome`
+> y archivar el reutilizable «alondra» duplicado.
 
 > **⚑ Nota (2026-12-27): ya no hay servidor.** El servidor casero (vibox) se **apagó el 2026-12-26 y no vuelve**; CT
 > corre sólo en local, en el Mac. Puede que haya un **VPS** en el futuro, no por ahora (owner). Lo que estaba
@@ -1671,7 +1672,7 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Nota:** lo que sí es CT-only y NO está en duda: `closed_at`/`archived_at` (contabilidad de la máquina de estados)
   y las **tareas de preventa** (`tasks.opportunity_id`), que nunca han ido a Twenty.
 
-### F-44 · Correcciones inmediatas del análisis UI/UX de 2026-12-27 🟡 ABIERTO (fase 0 de `UIUX_PLAN_2027.md`)
+### F-44 · Correcciones inmediatas del análisis UI/UX de 2026-12-27 ✅ RESUELTO (2026-12-27, fase 0 de `UIUX_PLAN_2027.md`)
 
 - **De dónde sale:** el análisis heurístico de la interfaz que encargó la owner (`~/Downloads/Analisis UI_UX.docx`),
   contrastado con el código en `89bc391`. El detalle de cada punto y dónde se arregla está en la tabla de la fase 0
@@ -1735,8 +1736,16 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
         `NewRecordButton` y el título del panel en creación.
       - **Guarda:** un test exige uno por cada entidad creable.
       - **Lo que ya estaba:** los botones contextuales ya tenían su texto. Procesos dice «Nuevo proceso».
-  11. Falta `Europe/Rome` en la lista de zonas horarias.
-  12. El buscador no distingue registros con el mismo nombre.
+  11. ~~Falta `Europe/Rome` en la lista de zonas horarias.~~ ✅ 2026-12-27 (código). Ya está en la lista de Ajustes.
+      **Pendiente de la owner (dato):** la organización sigue en `Europe/Madrid`. Es el mismo huso que Roma, así que no
+      cambia ninguna hora, pero conviene elegir Roma en Ajustes › Organización.
+  12. ~~El buscador no distingue registros con el mismo nombre.~~ ✅ 2026-12-27.
+      - **Qué trae cada resultado:** `meta` con códigos (subtipo, estado, versión y proveedor de origen, este último
+        sacado de `external_identities`). La vista compone una segunda línea, por ejemplo «Repositorio · Activo ·
+        GitHub». Lo prueba `search.test.ts`.
+      - **⚠ Hallazgo:** los dos «alondra» reales son **el mismo repositorio duplicado**: uno entró por Notion y otro
+        por GitHub, con la misma `repository_url`. El buscador ya los distingue, pero lo que hay que hacer es que la
+        owner archive uno de los dos. No se borró nada.
 
 ### E-21 · Lo que el plan de rediseño UI/UX deja fuera 🟢 DIFERIDO (2026-12-27)
 

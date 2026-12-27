@@ -14,6 +14,7 @@ import {
   createLearningItem,
   createResource,
   createPayment,
+  createAsset,
   archiveRecords,
   type OrgContext,
 } from '@ct/application';
@@ -152,6 +153,23 @@ describe('global search (FTS)', () => {
       expect(tipos).toContain('learning_item');
       expect(tipos).toContain('resource');
       expect(tipos).toContain('payment');
+    });
+  });
+
+  it('trae contexto para distinguir dos registros que se llaman igual (F-44)', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      await createAsset(tx, ctx, { name: 'alondra', assetType: 'TEMPLATE', status: 'ACTIVE', version: '2' });
+      await createAsset(tx, ctx, { name: 'alondra', assetType: 'REPOSITORY' });
+      const res = await globalSearch(tx, ctx, 'alondra');
+      const metas = res.groups.find((g) => g.type === 'asset')!.items.map((i) => i.meta);
+      expect(metas).toHaveLength(2);
+      expect(metas).toEqual(
+        expect.arrayContaining([
+          { kind: 'TEMPLATE', status: 'ACTIVE', version: '2', provider: null },
+          { kind: 'REPOSITORY', status: 'DRAFT', version: null, provider: null },
+        ]),
+      );
     });
   });
 

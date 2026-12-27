@@ -35,12 +35,26 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > - ~~pulsar **Sync now** en Google Calendar~~ ✅ 2026-12-27: hecho; la caché tiene ya los dos calendarios en la ventana
 >   nueva. Y el **sync diario vuelve a estar encendido en local** (`SYNC_DAILY_HOUR=7`, ver entrada de hoy).
 >
-> **Siguiente trabajo de código: plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), empezando por la fase 0 (F-44).
+> **Plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`): **fase 0 cerrada** (F-44, migración M50, 2026-12-27). Siguiente:
+> **fase 1**, el sistema de diseño. Datos para la owner: zona horaria `Europe/Rome` en Ajustes y archivar el
+> reutilizable «alondra» duplicado (entró por Notion y por GitHub).
 >
-> **Abierto en el backlog:** F-44 · E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
+> **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-27 — UI/UX fase 0.12–0.13: zona horaria y contexto en el buscador · **fase 0 cerrada** (F-44)
+
+- **Zona horaria.** Se añade `Europe/Rome` a la lista de Ajustes. El valor de la organización no se ha cambiado: lo
+  elige la owner. Es el mismo huso que Madrid.
+- **Buscador.** Cada resultado trae `meta` en códigos (subtipo, estado, versión y origen) y la vista enseña una línea
+  de contexto. Test nuevo en `search.test.ts`.
+  - **Hallazgo:** los dos «alondra» son el **mismo repositorio duplicado**, uno entrado por Notion y otro por GitHub.
+    Queda para la owner: archivar uno.
+- **Verificación:** typecheck · lint · unit 248 · integración 249 · build.
+- **Con esto la fase 0 del plan UI/UX está completa.** Siguiente: fase 1, el sistema de diseño (tokens, Inter,
+  Lucide y primitivas).
 
 ## 2026-12-27 — UI/UX fase 0.9–0.11: estado de guardado, selectores y botones de crear (F-44.8–10)
 
