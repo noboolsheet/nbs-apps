@@ -5,7 +5,7 @@
 > | Fase | Estado |
 > |---|---|
 > | 0 · Base | ✅ 2026-12-27: 224 unit, 223 integration, build y e2e en verde antes de tocar nada; `pg_dump` en `backups/control-tower-20261227-antes-colaboraciones.sql.gz` |
-> | 1 · Colaboraciones | ✅ 2026-12-27: migración M47, lista única con cliente, servicio y próxima acción, ficha con el bloque de la colaboración, renombrado en la interfaz y `Service` hacia Notion. **Pendiente de la owner:** lanzar el sync de Notion (para archivar lo borrado allí), crear la propiedad `Service` (texto) en la base Colaboraciones y asignar cliente y servicio a cada colaboración activa desde el panel |
+> | 1 · Colaboraciones | ✅ 2026-12-27: migración M47, lista única con cliente, servicio y próxima acción, ficha con el bloque de la colaboración, renombrado en la interfaz y `Service` hacia Notion. **Pendiente de la owner:** lanzar el sync de Notion (para archivar lo borrado allí), ~~crear la propiedad `Service`~~ (ya existía como **relación** a Services: el push se corrigió el 2026-12-27 para escribirla así) y asignar cliente y servicio a cada colaboración activa desde el panel |
 > | 2 · Contratos y ficha de cliente | ✅ 2026-12-27: migración M48 (`contracts` + `projects.contract_id`), panel, pestaña «Contratos» y resumen «en vigor / colaboraciones activas» en la ficha del cliente, contrato enlazado en la ficha de la colaboración y journey J19 |
 > | 3 · MariFer | ✅ 2026-12-27: migración M49 (`invoices`, `fiscal_obligations`, `payments` con categoría, factura y colaboración), sección `/marifer` con Resumen · Facturas · Movimientos · Calendario fiscal, reserva del 30 % sobre lo facturado (también en Inicio), facturación en las fichas de cliente y colaboración, `/payments` → `/marifer` y journey J20 |
 > | 4 · Inicio | ⬜ |

@@ -25,6 +25,10 @@ export function writeUrl(url: string | null | undefined): Json {
 export function writeNumber(n: number | null | undefined): Json {
   return { number: typeof n === 'number' ? n : null };
 }
+/** Relación a otras páginas de Notion por su id (lista vacía = sin relación). */
+export function writeRelation(pageIds: readonly string[]): Json {
+  return { relation: pageIds.map((id) => ({ id })) };
+}
 
 // --- Lectura (JSON de propiedad Notion → valor plano) ---
 function asObj(v: unknown): Json | undefined {

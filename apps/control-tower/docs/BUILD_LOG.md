@@ -5,6 +5,24 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — Notion: `Service` es una relación, y el push ya no tropieza con un tipo distinto ✅
+
+La owner lanzó el sync de Notion y las cuatro colaboraciones con servicio fallaron con `HTTP 400 «Service is expected
+to be relation»`. En la base Colaboraciones la propiedad `Service` **ya existía como relación** a Services, y la
+Fase 1 la mandaba como texto. El guardia de `pushRow` solo comprobaba que la propiedad existiera, no su tipo.
+
+- **Nuevo `kind: 'relation'`** en `sync-notion-entity.ts`, con `relationTo` y `writeRelation` en
+  `@ct/integrations`. El valor es el **id interno** del relacionado, y `pushRow` lo traduce a su página de Notion
+  por `external_identities`. Sin servicio deja la relación vacía. Con un servicio que aún no tiene página no la
+  toca, para no borrarla, y el siguiente sync la pone.
+- `projectSpec`: `Service` pasa a `relation` → `service`.
+- **Guardia de tipo**: una propiedad solo se escribe si su tipo en Notion es el que CT escribe (`NOTION_TYPE`). Si
+  no, se omite, y `mismatchedProps` deja **un** aviso por sync en `skipped` (el run sale «con advertencias»). Así no
+  hay un 400 por cada fila. Test unitario en `sync-notion-entity.test.ts`.
+- Docs: `NOTION_INFORMATION_ARCHITECTURE.md` §4.7, ADR-011, plan, guía.
+
+Verificado: typecheck · lint · `pnpm test` (**237**) · `pnpm test:integration` (**246**) · build.
+
 ## 2026-12-27 — Plan de transformación 2027 · Fase 3: MariFer sustituye a Pagos ✅
 
 La owner es autónoma en Italia, en régimen forfettario, y quiere controlar su situación desde CT: **lo facturado,

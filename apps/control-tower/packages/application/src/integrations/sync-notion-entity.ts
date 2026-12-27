@@ -8,6 +8,7 @@ import {
   writeDate,
   writeUrl,
   writeNumber,
+  writeRelation,
 } from '@ct/integrations';
 import { type OrgContext } from '../auth/index';
 import { resolveInternalId, upsertIdentity, getExternalIdentityFor, dropIdentity } from './identity';
@@ -28,12 +29,42 @@ import { errMsg, type SyncSkip } from './sync-common';
  */
 const P = 'NOTION';
 
-export type NotionFieldKind = 'text' | 'select' | 'date' | 'number' | 'url';
+export type NotionFieldKind = 'text' | 'select' | 'date' | 'number' | 'url' | 'relation';
 
 export interface NotionFieldMap<Row> {
   prop: string; // nombre exacto de la propiedad en Notion
   kind: NotionFieldKind;
-  value: (row: Row) => string | number | null | undefined; // CT → valor a escribir
+  /** CT → valor a escribir. En `relation`, el **id interno** del registro relacionado (o null = sin relación). */
+  value: (row: Row) => string | number | null | undefined;
+  /**
+   * Sólo en `relation`: tipo interno del registro relacionado (p. ej. `'service'`). Su página de Notion se resuelve
+   * por `external_identities`, así que el relacionado tiene que espejarse a Notion él también.
+   */
+  relationTo?: string;
+}
+
+/** Tipo de propiedad de Notion que acepta cada `kind` (lo que devuelve `retrieveDatabase`). */
+const NOTION_TYPE: Record<NotionFieldKind, string> = {
+  text: 'rich_text',
+  select: 'select',
+  date: 'date',
+  number: 'number',
+  url: 'url',
+  relation: 'relation',
+};
+
+/**
+ * Propiedades del spec cuyo TIPO en Notion no es el que CT escribe (p. ej. `Service` creada como relación cuando el
+ * spec la mandaba como texto, 2026-12-27). Se omiten en el push —igual que una que no existe— y se avisan UNA vez por
+ * sync como «saltado», en vez de tumbar cada fila con un 400 de Notion.
+ */
+export function mismatchedProps(
+  fields: readonly { prop: string; kind: NotionFieldKind }[],
+  knownProps: Record<string, string>,
+): { prop: string; expected: string; actual: string }[] {
+  return fields
+    .filter((f) => f.prop in knownProps && knownProps[f.prop] !== NOTION_TYPE[f.kind])
+    .map((f) => ({ prop: f.prop, expected: NOTION_TYPE[f.kind], actual: knownProps[f.prop]! }));
 }
 
 export interface NotionEntitySpec<Row> {
@@ -74,6 +105,9 @@ function buildProp(kind: NotionFieldKind, v: string | number | null | undefined)
       return writeUrl(v == null ? null : String(v));
     case 'number':
       return writeNumber(typeof v === 'number' ? v : v == null ? null : Number(v));
+    case 'relation':
+      // El id ya resuelto a página de Notion lo pone `pushRow`; aquí sólo llega para la forma.
+      return writeRelation(v == null ? [] : [String(v)]);
   }
 }
 
@@ -129,7 +163,14 @@ export async function syncNotionEntity<Row>(
     }
   }
 
-  // 2) PUSH: CT dueño → upsert de cada fila CT en Notion.
+  // 2) PUSH: CT dueño → upsert de cada fila CT en Notion. Antes, el aviso de las propiedades con otro tipo en Notion.
+  for (const m of mismatchedProps(spec.fields, info.propertyTypes)) {
+    summary.skipped.push({
+      entity: `${T}(schema)`,
+      externalId: m.prop,
+      error: `La propiedad «${m.prop}» es de tipo ${m.actual} en Notion y CT la escribe como ${m.expected}: se omite.`,
+    });
+  }
   const rows = await spec.list(db, ctx);
   for (const row of rows) {
     try {
@@ -156,9 +197,24 @@ async function pushRow<Row>(
   knownProps: Record<string, string>,
 ): Promise<'created' | 'updated'> {
   const props: Record<string, unknown> = { [titleProp]: writeTitle(spec.title(row)) };
-  // Sólo se escriben las propiedades que EXISTEN en la DB de Notion (tolerante a drift: un campo del spec cuya
-  // propiedad aún no se creó en Notion se omite en vez de romper el push con un 400).
-  for (const f of spec.fields) if (f.prop in knownProps) props[f.prop] = buildProp(f.kind, f.value(row));
+  // Sólo se escriben las propiedades que EXISTEN en la DB de Notion **con el tipo que CT escribe** (tolerante a
+  // drift: una propiedad que falta o que en Notion es de otro tipo se omite en vez de romper el push con un 400).
+  for (const f of spec.fields) {
+    if (knownProps[f.prop] !== NOTION_TYPE[f.kind]) continue;
+    if (f.kind === 'relation') {
+      const internalId = f.value(row);
+      if (internalId == null) {
+        props[f.prop] = writeRelation([]);
+        continue;
+      }
+      // El relacionado aún sin página en Notion (no se ha sincronizado): no se toca la relación, para no borrar la
+      // que hubiera; el siguiente sync la pondrá.
+      const rel = f.relationTo ? await getExternalIdentityFor(db, ctx, P, f.relationTo, String(internalId)) : null;
+      if (rel && rel.missingSince === null) props[f.prop] = writeRelation([rel.externalId]);
+      continue;
+    }
+    props[f.prop] = buildProp(f.kind, f.value(row));
+  }
   const identity = await getExternalIdentityFor(db, ctx, P, spec.internalType, spec.rowId(row));
   if (identity && identity.missingSince === null) {
     await ds.updatePage(identity.externalId, props);

@@ -162,9 +162,10 @@ const projectSpec: NotionEntitySpec<Row<typeof listProjects>> = {
     { prop: 'Target', kind: 'date', value: (p) => isoDate(p.targetDate) },
     // Client es texto en Notion (no hay DB Clients; la verdad es Twenty): empujamos el nombre.
     { prop: 'Client', kind: 'text', value: (p) => p.clientName },
-    // ADR-011: el tipo de la colaboración es su servicio. Texto (como Client): en Notion no hay relación con Services
-    // garantizada, y CT es quien decide qué servicio tiene cada encargo.
-    { prop: 'Service', kind: 'text', value: (p) => p.serviceName },
+    // ADR-011: el tipo de la colaboración es su servicio, y CT es quien lo decide. En Notion la propiedad es una
+    // RELACIÓN a la base Services (que CT ya espeja): se escribe la página del servicio, no su nombre. Con texto,
+    // Notion devolvía 400 «Service is expected to be relation» (owner, 2026-12-27).
+    { prop: 'Service', kind: 'relation', relationTo: 'service', value: (p) => p.serviceId },
   ],
   list: listProjects,
   importFromNotion: (db, ctx, page) =>

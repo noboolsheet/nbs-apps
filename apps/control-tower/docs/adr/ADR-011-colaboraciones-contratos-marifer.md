@@ -30,7 +30,7 @@ global. La owner lo revisó y **lo descartó** para el día a día.
    **«Ámbito»**.
 4. **Dónde vive cada dato:** empresas y personas en **Twenty**; los encargos en **Notion** (la base «Projects»,
    renombrada a «Colaboraciones») y en CT; **qué cliente y qué servicio tiene cada encargo lo decide CT**, que los
-   empuja a Notion como texto (`Client`, `Service`). La entidad «Colaboraciones» que existía en Twenty **se elimina**
+   empuja a Notion (`Client` como texto; `Service` como relación a la base Services, corregido el 2026-12-27). La entidad «Colaboraciones» que existía en Twenty **se elimina**
    allí (chocaba con la base de Notion).
 5. **Los contratos se gestionan desde la ficha del cliente.** No hay una entrada de menú por cliente. Un contrato
    puede cubrir varias colaboraciones: dos cursos bajo un mismo contrato marco siguen siendo dos encargos
@@ -68,6 +68,6 @@ global. La owner lo revisó y **lo descartó** para el día a día.
 - El aislamiento fuerte que pedían los documentos para Management Academy (calendario solo «ocupado», búsquedas
   separadas) **no** se resuelve con espacios. Queda anotado como diferido en `FINDINGS_AND_DEFERRED.md` (E-20).
 - **IET no existe** (se coló en la documentación). HCT y UAI-UTCS no se dan de alta como empresas por ahora.
-- Los campos nuevos de la colaboración son **solo de CT**: no viajan a Notion, salvo el nombre del servicio. Para que
-  `Service` llegue a Notion, la base tiene que tener una propiedad de texto con ese nombre. Si no existe, el push la
-  omite sin error (`pushRow` escribe solo las propiedades que existen).
+- Los campos nuevos de la colaboración son **solo de CT**: no viajan a Notion, salvo el servicio. `Service` es una
+  **relación** a la base Services de Notion. CT escribe la página del servicio, que resuelve por sus identidades. Si
+  la propiedad no existe o es de otro tipo, el push la omite, y en el segundo caso lo avisa en el sync.
