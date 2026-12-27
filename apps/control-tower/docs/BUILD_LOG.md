@@ -5,6 +5,42 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
+## 2026-12-27 — Plan de transformación 2027 · Fase 5: Calendario ✅ — plan completo
+
+**El plan de transformación 2027 queda terminado.** Sin migraciones en esta fase.
+
+- **Sync de Google Calendar con ventana**: `CALENDAR_WINDOW` (31 días atrás, 90 adelante) y `zonedWindowRange`, que
+  calcula cada extremo en su propia fecha. Así un cambio CET↔CEST dentro de la ventana no la desplaza, y lo cubre un
+  test: el 28/03/2027 su medianoche sigue en CET. El worker pide la ventana con `resolveOrgCalendarWindow` y ya no
+  pide solo el día. La reconciliación no cambia: lo que no viene en el pull se borra, así que la caché sigue la
+  ventana sola. Inicio sigue leyendo solo los de hoy.
+- **`listCalendarRange(desde, hasta)`** (`context/calendar.ts`): una proyección. Junta los eventos de la caché, las
+  tareas con fecha, los vencimientos fiscales, los fines de contrato (en vigor, firmado o vencido) y los cobros de
+  facturas emitidas.
+  - Cada cosa lleva su **día local** en la zona de la organización. Un evento a las 00:30 de Roma cae en su día,
+    aunque en UTC sea el anterior.
+  - Lleva también `done` (hecho, pagado, cancelado o cobrado) y datos, no texto (F-40).
+  - Dentro del día, primero lo que pide algo (fiscal, cobro, contrato, tarea) y después los eventos por hora.
+  - También devuelve la ventana cargada, para avisar si se mira fuera de ella.
+- **`/calendar`**:
+  - vista **mensual** (rejilla lunes→domingo, máximo 4 por casilla y «+N más») y **semanal** (7 columnas con
+    contexto), con `?view=` y `?date=`;
+  - navegación ←/Hoy/→ y leyenda de colores, que siempre van con su etiqueta;
+  - cada cosa abre su ficha o panel, y el evento abre Google Calendar; lo hecho sale tachado;
+  - un clic en un día abre su semana.
+
+  Los cálculos de la rejilla son puros, en `lib/calendar-grid.ts`, con test: semanas desde el lunes, meses de 4 a 6
+  filas, `addMonths` sin saltarse febrero y validación de la fecha de la URL.
+- Menú: **Calendario** justo después de Inicio.
+
+**Tests**:
+- unitarios: +5 (ventana con cambio de hora y rejilla);
+- integración: `calendar.test.ts`, que comprueba las cinco fuentes, el día local de los eventos alrededor de
+  medianoche, el orden, el contexto y lo que queda fuera de rango;
+- **e2e J21**: mes, semana, fecha inválida y la factura del J20 en su día.
+
+Verificado: typecheck · lint · `pnpm test` (**242**) · `pnpm test:integration` (**249**) · build · e2e (todos OK).
+
 ## 2026-12-27 — Plan de transformación 2027 · Fase 4: Inicio rehecho ✅
 
 Inicio pasa a ser la «vista general» que pidió la owner. Sin migraciones: es una proyección.

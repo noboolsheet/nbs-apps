@@ -57,6 +57,7 @@ function write(list: FrequentEntry[]) {
 /** Rutas que ya tienen su sitio en la navegación principal: no se ofrecen como "más usadas". */
 const NAV_PATHS = new Set([
   '/',
+  '/calendar',
   '/business',
   '/crm',
   '/projects',

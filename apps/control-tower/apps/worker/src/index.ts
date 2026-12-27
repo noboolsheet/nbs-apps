@@ -30,7 +30,7 @@ import {
   syncGit,
   syncDrive,
   syncCalendar,
-  resolveOrgTodayRange,
+  resolveOrgCalendarWindow,
   type JobRegistry,
   type OutboxRegistry,
   type OrgContext,
@@ -209,7 +209,8 @@ const jobRegistry: JobRegistry = {
       log.info('gdrive sync done', { summary, folderId });
       return summary;
     }),
-  // Sync de Google Calendar: eventos del DÍA de hoy → caché calendar_events (referencia read-only para el Home).
+  // Sync de Google Calendar: eventos de la VENTANA (31 días atrás, 90 adelante) → caché calendar_events
+  // (referencia read-only para Inicio y la vista Calendario).
   // Mismo service account que Drive (GOOGLE_SA_KEY_B64), scope calendar.readonly. Calendario en GCAL_CALENDAR_ID
   // (email/ID compartido con la SA). El rango del día se calcula en el timezone de la org.
   'integration.gcalendar.sync': (job) =>
@@ -221,7 +222,8 @@ const jobRegistry: JobRegistry = {
         .filter(Boolean);
       if (calendarIds.length === 0) throw new Error('integration.gcalendar.sync: falta GCAL_CALENDAR_ID');
 
-      const { dayStart, dayEnd } = await resolveOrgTodayRange(db, ctx);
+      // Fase 5: una ventana (31 días atrás, 90 adelante), no sólo hoy: la vista Calendario la necesita entera.
+      const { start: dayStart, end: dayEnd } = await resolveOrgCalendarWindow(db, ctx);
 
       const saB64 = process.env.GOOGLE_SA_KEY_B64;
       const staticToken = process.env.GOOGLE_CALENDAR_TOKEN;

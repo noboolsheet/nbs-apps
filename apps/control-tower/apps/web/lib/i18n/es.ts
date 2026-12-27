@@ -1053,6 +1053,20 @@ export const es = {
 
   // ─── MariFer (M49, ADR-011): sustituye a la sección Pagos ────────────────────────────────────────────
   'nav.payments': 'MariFer',
+  // ─── Calendario (Fase 5, ADR-011) ───────────────────────────────────────────────────────────────────
+  'nav.calendar': 'Calendario',
+  'calendar.prev': 'Anterior',
+  'calendar.next': 'Siguiente',
+  'calendar.today': 'Hoy',
+  'calendar.view.month': 'Mes',
+  'calendar.view.week': 'Semana',
+  'calendar.kind.event': 'Evento (Google Calendar)',
+  'calendar.kind.task': 'Tarea',
+  'calendar.kind.fiscal': 'Vencimiento fiscal',
+  'calendar.kind.contract_end': 'Fin de contrato',
+  'calendar.kind.invoice_due': 'Cobro de factura',
+  'calendar.more': '+{n} más',
+  'calendar.outsideWindow': 'Los eventos de Google Calendar se cargan del {from} al {to}: fuera de esas fechas sólo se ven las de Control Tower.',
   'marifer.subtitle': 'Tu actividad como autónoma: lo facturado, lo cobrado, lo que apartar para impuestos y el calendario fiscal.',
   'marifer.tabSummary': 'Resumen',
   'marifer.tabInvoices': 'Facturas',

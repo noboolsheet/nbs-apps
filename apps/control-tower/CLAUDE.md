@@ -33,8 +33,8 @@ Raspberry Pi, y buena parte de la documentación antigua todavía la nombra.
   `/marifer`, sustituye a Pagos): `invoices` (referencia manual; **lo cobrado se deriva** de `payments.invoice_id`,
   nunca se guarda), `fiscal_obligations` (plantilla del forfettario en `domain/fiscal/forfettario.ts`) y `payments`
   con **categoría que decide la dirección**. Reserva = **30 % de lo facturado** − F24/INPS pagados
-  (`taxReserveSummary`, la misma en Inicio). **Inicio** rehecho (Fase 4, ver abajo). Sigue: Calendario. Lo que se deja fuera: **E-20**.
-- **Secciones de la app:** Inicio · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · Automatización ·
+  (`taxReserveSummary`, la misma en Inicio). **Inicio** rehecho (Fase 4, ver abajo) y **Calendario** (Fase 5): **plan completo**. Lo que se deja fuera: **E-20**.
+- **Secciones de la app:** Inicio · **Calendario** · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · Automatización ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
   `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Los movimientos de MariFer (tabla `payments`, migración 0019/m35 + M49) son CT-nativos: cobros (IN, con cliente/contacto y factura) y salidas (OUT, con etiqueta
@@ -293,7 +293,7 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
   (no del bucle, para no archivar lo que sólo falló), y asegúrate de que la entidad está en `ARCHIVABLE`. Guardias
   que no se tocan: **pull vacío ⇒ no se archiva nada** (un token caído devuelve `[]` con HTTP 200) y **pull truncado
   ⇒ error** (tope de páginas, o página llena sin `pageInfo` en Twenty). Notion usa `onlyIfSoleIdentity: true`: allí
-  CT es espejo, no fuente de existencia. Calendar queda fuera: es una caché diaria y sigue borrando.
+  CT es espejo, no fuente de existencia. Calendar queda fuera: es una caché (de una ventana, desde la Fase 5) y sigue borrando.
 - **Migrar CT de servidor = `pg_dump` + restore COMPLETO**, con `external_identities`. Repoblar desde Notion/GitHub
   **duplica por diseño** (pasó en la migración a vibox): la idempotencia vive entera en esa tabla local. Igual de
   peligroso: `pnpm --filter @ct/db seed` hace `TRUNCATE` de todo, ella incluida — sólo para `demo`. Para arreglar una
@@ -313,7 +313,9 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
 - **GitHub / Drive**: sólo pull (referencias; nunca contenido de ficheros). Drive con service-account (`GOOGLE_SA_KEY_B64`);
   el listado es **recursivo** con `configuration.folderId` (recorre subcarpetas, salta las carpetas, indexa ficheros a
   cualquier profundidad).
-- **Google Calendar**: sólo pull, eventos de hoy → caché `calendar_events` (reconcilia borrados). `GCAL_CALENDAR_ID`
+- **Google Calendar**: sólo pull, eventos de una **ventana** (`CALENDAR_WINDOW`: 31 días atrás, 90 adelante, Fase 5)
+  → caché `calendar_events` (reconcilia borrados). La vista **`/calendar`** (`listCalendarRange`) los junta con tareas,
+  vencimientos fiscales, fines de contrato y cobros, cada uno en su día **local**; Inicio sigue leyendo sólo los de hoy. `GCAL_CALENDAR_ID`
   admite varios calendarios por coma. Ver `docs/INFORMATION_ORGANIZATION.md` para la organización de Drive/Notion.
 
 **Push en tiempo real (Fase 5):** `recordAudit` encola `notion.push` en el Outbox **sólo** para actores `USER` (no

@@ -6,9 +6,10 @@ import { orgEq, type OrgContext } from '../auth/index';
 import { errMsg, type SyncSkip } from './sync-common';
 
 /**
- * Sync idempotente de Google Calendar → Control Tower. El worker sólo pide el rango del DÍA de hoy
- * (timeMin/timeMax en el timezone de la org), así que la caché `calendar_events` refleja exactamente los
- * eventos de hoy: se upsertan los del pull y se BORRAN los que ya no vinieron (cancelados/movidos/ayer).
+ * Sync idempotente de Google Calendar → Control Tower. Desde la Fase 5 del plan 2027 el worker pide una **ventana**
+ * (`CALENDAR_WINDOW`: 31 días atrás y 90 adelante, en el timezone de la org), no sólo el día de hoy, para que la
+ * vista Calendario tenga el mes entero y lo que viene. La caché `calendar_events` refleja exactamente esa ventana:
+ * se upsertan los del pull y se BORRAN los que ya no vinieron (cancelados, movidos fuera, o ya fuera de la ventana).
  * Idempotencia vía UNIQUE(organization_id, external_id). Provider fijo GCALENDAR (referencia read-only).
  */
 const P = 'GCALENDAR';
@@ -73,8 +74,8 @@ export async function syncCalendar(
     }
   }
 
-  // Reconciliación: la caché sólo contiene los eventos del pull de hoy. Borra los que ya no aparecen
-  // (eventos cancelados/movidos fuera del día, o los de días anteriores).
+  // Reconciliación: la caché sólo contiene los eventos del pull de la ventana. Borra los que ya no aparecen
+  // (eventos cancelados, movidos fuera de la ventana, o los que la ventana ya dejó atrás).
   const deleted = await db
     .delete(calendarEvents)
     .where(
@@ -140,6 +141,45 @@ function tzOffsetMs(date: Date, tz: string): number {
     Number(parts.second),
   );
   return asUtc - date.getTime();
+}
+
+/**
+ * Ventana del sync de calendario (Fase 5): **31 días atrás** (el mes que se está viendo conserva sus días pasados) y
+ * **90 adelante** (lo que viene). Más allá no hace falta: un evento a seis meses no pide nada hoy, y cada día que
+ * pasa la ventana se mueve sola.
+ */
+export const CALENDAR_WINDOW = { pastDays: 31, futureDays: 90 } as const;
+
+/** Rango `[medianoche de hoy − pastDays, medianoche de hoy + futureDays + 1)` en la zona IANA, como instantes UTC. */
+export function zonedWindowRange(
+  now: Date,
+  tz: string | null | undefined,
+  pastDays: number,
+  futureDays: number,
+): { start: Date; end: Date; today: string } {
+  const zone = tz || 'UTC';
+  const { today } = zonedDayRange(now, zone);
+  const shift = (days: number) => {
+    const d = new Date(`${today}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    // Cada extremo se calcula en su propia fecha: así un cambio de hora (CET↔CEST) dentro de la ventana no la desplaza.
+    return zonedWallToUtc(`${d.toISOString().slice(0, 10)}T00:00:00`, zone);
+  };
+  return { start: shift(-pastDays), end: shift(futureDays + 1), today };
+}
+
+/** La ventana del sync para la organización (su timezone de Ajustes). */
+export async function resolveOrgCalendarWindow(
+  db: Database,
+  ctx: OrgContext,
+  now: Date = new Date(),
+): Promise<{ start: Date; end: Date; today: string }> {
+  const [orgRow] = await db
+    .select({ settings: organizations.settings })
+    .from(organizations)
+    .where(eq(organizations.id, ctx.organizationId));
+  const tz = (orgRow?.settings as { timezone?: string } | null)?.timezone;
+  return zonedWindowRange(now, tz, CALENDAR_WINDOW.pastDays, CALENDAR_WINDOW.futureDays);
 }
 
 /** Lee el timezone de la org (organizations.settings.timezone) y devuelve el rango de hoy. */

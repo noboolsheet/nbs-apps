@@ -13,6 +13,8 @@ import { FrequentLinks } from './frequent-links';
  */
 const NAV: { label: string; href: string; enabled: boolean }[] = [
   { label: t('nav.home'), href: '/', enabled: true },
+  // Fase 5 (ADR-011): todo lo que tiene fecha —Google Calendar, tareas, fiscal, contratos, cobros— en una vista.
+  { label: t('nav.calendar'), href: '/calendar', enabled: true },
   { label: t('nav.business'), href: '/business', enabled: true },
   { label: t('nav.crm'), href: '/crm', enabled: true },
   { label: t('nav.projects'), href: '/projects', enabled: true },

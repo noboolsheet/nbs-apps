@@ -45,6 +45,12 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
     contrato** y los **cobros de facturas**, más cuántas tareas hay sin fecha;
   - los eventos del día. Nada se repite: si algo tiene su lista aquí, no tiene además un contador ni un
   aviso.
+- **Calendario** — mes o semana, con todo lo que tiene fecha en un solo sitio:
+  - los **eventos de Google Calendar**, de un mes atrás a tres meses adelante;
+  - y de Control Tower: **tareas**, **vencimientos fiscales**, **fines de contrato** y **cobros de facturas**.
+
+  Cada cosa abre su ficha o su panel; un evento abre Google Calendar. Lo hecho o pagado se ve tachado. Cada tipo
+  tiene su color, con la leyenda arriba. Un clic en un día abre su semana.
 - **Business** — gobernanza: áreas estratégicas, capacidades, servicios, objetivos (goals) y **Procesos (SOP)**.
 - **CRM** — clientes, contactos y oportunidades (pipeline de ventas). Se alimenta de Twenty. **La ficha de cada
   cliente** es donde se gestiona tu relación con él: sus **contratos** (pestaña propia), sus colaboraciones, sus
@@ -121,7 +127,7 @@ Qué información maneja CT, quién es su dueño, de dónde viene y qué hacer p
 | **Learning Path** | Knowledge › Learning Path | **Control Tower** | nativo → espejo a Notion (solo push) | Créalo **en CT**: título, tipo (curso/habilidad/tema/roadmap), estado, sector, link directo y progreso. |
 | **Reutilizables (repos/plantillas)** | Conocimiento › Reutilizables, y pestaña **Reutilizables** de cada proyecto | **GitHub** (los repos) / CT (plantillas) | repo de GitHub → pull; además espejo a Notion | Los repos se importan de GitHub (referencia + enlace, nunca el código). Un mismo reutilizable puede **enlazarse a varios proyectos** desde la pestaña «Reutilizables»: es una referencia al catálogo, así que **desenlazarlo no lo borra**. No confundir con la pestaña «Recursos», que son los accesos/apps del proyecto (*resources*). |
 | **Documents** | Knowledge › Documents | **Google Drive** | file de Drive → pull (recursivo) | Sube el fichero a la carpeta de Drive configurada **o a cualquier subcarpeta**; se importa (las carpetas no, solo los ficheros). CT guarda referencia + enlace; "Abrir" siempre redirige a Drive. |
-| **Eventos de hoy** | Home › Today's Events | **Google Calendar** | eventos del día → pull (referencia read-only) | Créalos/edítalos **en Google Calendar**; el Home muestra los de **hoy** (hora o "Todo el día") con enlace al evento, **agregando todos los calendarios configurados**. La lista avanza sola cada día. |
+| **Eventos de calendario** | Home › eventos del día · **Calendario** | **Google Calendar** | eventos de **un mes atrás a tres meses adelante** → pull (referencia read-only) | Créalos y edítalos **en Google Calendar**. El Home muestra los de **hoy** (con hora o «Todo el día»). El **Calendario** los muestra en vista de mes o de semana, junto a tus tareas, vencimientos fiscales, fines de contrato y cobros. Siempre llevan enlace al evento y **juntan todos los calendarios configurados**. La ventana avanza sola cada día. Fuera de ella no se cargan eventos de Google, y el Calendario lo avisa. |
 | **Recursos (resources)** | pestaña Recursos de Cliente/Proyecto | **Control Tower** | nativo → espejo a Notion (solo push) | Créalo **en CT** desde la pestaña Recursos: al crearlo ahí **hereda el proyecto (o el cliente)** y no hay que elegirlo a mano. Si es de un proyecto, el **cliente no se pide** en ningún momento: se copia del cliente del proyecto (y si el proyecto es personal, no hay cliente). El proyecto se ve en «Contexto», de solo lectura. SÓLO referencias; «credential location» es un puntero, nunca el secreto. |
 | **Facturas** | MariFer › Facturas · ficha del cliente › **Facturación** · ficha de la colaboración › **Facturas** | **Control Tower** (referencia manual; la factura de verdad está en tu programa de facturación) | nativo → no se sincroniza | Regístrala con «Nuevo»: **número** (no se puede repetir en el mismo año), fecha de emisión, cliente, colaboración y contrato si los tiene, **base imponible**, **bollo** (los 2 € que repercutes) y el enlace a la factura. El **total** (base + bollo) lo calcula CT. Creada desde la ficha de una colaboración, coge su cliente. **Lo cobrado no se escribe**: sale de los cobros que le enlaces, así que la factura pasa sola a *Cobrada en parte* o *Pagado*. Una factura con cobros no se anula ni cambia de cliente (desenlaza antes los cobros). Su **base imponible** es lo que cuenta para la reserva del 30 %, y una anulada no cuenta. |
 | **Movimientos** (antes «Pagos») | MariFer › Movimientos | **Control Tower** | nativo (no se sincroniza) | Cada movimiento tiene **categoría**, y la categoría decide si entra o sale: *Ingreso* entra; *Gasto*, *Impuesto (F24)*, *INPS* y *Bollo* salen; con *Otro* eliges tú. Un **cobro** se enlaza a su **factura** (solo ofrece las de su cliente, y si no pusiste cliente, coge el de la factura). Lo cobrado nunca puede pasar del total de la factura. Importe y moneda (**euros por defecto**), fecha prevista y estado **pendiente/pagado**, que cambias desde la propia lista. Los F24 e INPS **pagados** en el año se restan de la reserva. |
@@ -435,8 +441,9 @@ dato que Control Tower empuja a Twenty es la **etapa** de una oportunidad.
 - **¿Dónde veo los recursos de un cliente?** En la ficha del **Cliente** (o del **Proyecto**), pestaña **Recursos**: incluye
   los suyos y los de sus proyectos.
 - **No veo mis eventos en el Home.** Comparte tu(s) calendario(s) con el email de la cuenta de servicio de Google (permiso
-  "Ver todos los detalles"), conéctalo en Automation › Integraciones y pulsa **Sync now**. El Home muestra solo los de
-  **hoy**; es solo lectura (para editarlos, ve a Google Calendar).
+  "Ver todos los detalles"), conéctalo en Automation › Integraciones y pulsa **Sync now**. El Home muestra los de
+  **hoy**, y el **Calendario** los de un mes atrás a tres meses adelante. Son de solo lectura: para editarlos, ve a
+  Google Calendar.
 - **Tengo varios calendarios: ¿los veo todos?** Sí. Se configuran juntos (sus IDs separados por coma) y el Home **agrega
   los eventos de todos**. Basta con compartir cada uno con el email de la cuenta de servicio.
 - **La app no me deja cambiar un estado.** Es una regla de la máquina de estados: sólo se permiten las transiciones

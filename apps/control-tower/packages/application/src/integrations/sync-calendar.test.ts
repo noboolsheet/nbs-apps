@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zonedDayRange } from './sync-calendar';
+import { zonedDayRange, zonedWindowRange } from './sync-calendar';
 
 describe('zonedDayRange', () => {
   it('UTC: límites del día en curso', () => {
@@ -29,5 +29,20 @@ describe('zonedDayRange', () => {
     const now = new Date('2026-08-13T18:00:00Z');
     const { today } = zonedDayRange(now, null);
     expect(today).toBe('2026-08-13');
+  });
+});
+
+describe('zonedWindowRange (Fase 5: ventana del sync)', () => {
+  it('Europe/Rome: 31 días atrás y 90 adelante, cada extremo con su propio horario (CET/CEST)', () => {
+    const now = new Date('2026-12-27T10:00:00Z');
+    const { start, end, today } = zonedWindowRange(now, 'Europe/Rome', 31, 90);
+    expect(today).toBe('2026-12-27');
+    // 26/11/2026 00:00 en Roma (CET, UTC+1) = 25/11 23:00Z
+    expect(start.toISOString()).toBe('2026-11-25T23:00:00.000Z');
+    // 27/12 + 91 días = 28/03/2027. El cambio a CEST es ese día a las 02:00, así que su medianoche es todavía CET.
+    expect(end.toISOString()).toBe('2027-03-27T23:00:00.000Z');
+    // Con un extremo ya en verano, el offset es el de CEST (UTC+2): 1/04/2027 00:00 → 31/03 22:00Z.
+    const summer = zonedWindowRange(now, 'Europe/Rome', 0, 94);
+    expect(summer.end.toISOString()).toBe('2027-03-31T22:00:00.000Z');
   });
 });

@@ -328,6 +328,13 @@ HOME=$(curl -s -b $JAR "$B/")
 check "$(echo "$HOME" | grep -c 'Próximos 30 días')" "1" "Inicio: agenda de los próximos 30 días (Fase 4)"
 check "$([ "$(echo "$HOME" | grep -o 'Colaboraciones activas' | wc -l)" -ge 1 ] && echo si)" "si" "Inicio: bloque de colaboraciones activas"
 
+echo "J21: Calendario (Fase 5, ADR-011)"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/calendar")" "200" "vista mensual"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/calendar?view=week&date=2027-02-28")" "200" "vista semanal en una fecha concreta"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/calendar?date=no-es-fecha")" "200" "fecha inválida en la URL → hoy, sin romper"
+# La factura J-1 (J20) vence el 31/03/2027: tiene que salir en marzo como cobro.
+check "$([ "$(curl -s -b $JAR "$B/calendar?date=2027-03-15" | grep -o 'Factura J-1' | wc -l)" -ge 1 ] && echo si)" "si" "el cobro de una factura sale en su día"
+
 echo "Hardening:"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/clients" -H 'Origin: http://evil.example' -H 'Content-Type: application/json' -d '{"name":"x"}')" "403" "CSRF: Origin ajeno rechazado (403)"
 check "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/clients" -H 'Content-Type: application/json' -d '{"name":"x"}')" "401" "sin sesión → 401"
