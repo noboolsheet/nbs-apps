@@ -19,8 +19,8 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
 > encargó la owner. Sus correcciones inmediatas están en **F-44**, y lo que deja fuera (con el selector de ámbito ❌), en
-> **E-21**. **F-44 quedó cerrado el mismo día** (los 12 puntos). Quedan dos datos para la owner: elegir `Europe/Rome`
-> y archivar el reutilizable «alondra» duplicado.
+> **E-21**. **F-44 quedó cerrado el mismo día** (los 12 puntos). Queda un dato para la owner: elegir `Europe/Rome`. El
+> «alondra» duplicado se archivó el 2026-12-28.
 
 > **⚑ Nota (2026-12-27): ya no hay servidor.** El servidor casero (vibox) se **apagó el 2026-12-26 y no vuelve**; CT
 > corre sólo en local, en el Mac. Puede que haya un **VPS** en el futuro, no por ahora (owner). Lo que estaba
@@ -1746,6 +1746,11 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
       - **⚠ Hallazgo:** los dos «alondra» reales son **el mismo repositorio duplicado**: uno entró por Notion y otro
         por GitHub, con la misma `repository_url`. El buscador ya los distingue, pero lo que hay que hacer es que la
         owner archive uno de los dos. No se borró nada.
+        **✅ 2026-12-28, archivado a petición de la owner.** El bueno es `60cc2c30…`, que tiene identidad de GitHub y
+        de Notion. El duplicado, `55e2d427…`, venía de una **segunda página de Notion** (`3e7becf2…`). Se archivó con
+        `archiveRecords` en nombre de la owner (queda en `audit_logs`) y no se envió nada a Notion. Como lo archivó
+        una persona y no el sync, la reconciliación no lo restaura. **La página sigue en Notion**: si la owner la
+        borra allí, no pasa nada más.
 
 ### E-21 · Lo que el plan de rediseño UI/UX deja fuera 🟢 DIFERIDO (2026-12-27)
 

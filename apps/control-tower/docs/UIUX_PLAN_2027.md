@@ -4,7 +4,7 @@
 >
 > | Fase | Estado |
 > |---|---|
-> | 0 · Correcciones inmediatas | ✅ 2026-12-27 (F-44, los 13 puntos). Migración M50. Datos pendientes de la owner: zona horaria `Europe/Rome` y el reutilizable «alondra» duplicado |
+> | 0 · Correcciones inmediatas | ✅ 2026-12-27 (F-44, los 13 puntos). Migración M50. Dato pendiente de la owner: zona horaria `Europe/Rome`. El «alondra» duplicado, archivado el 2026-12-28 |
 > | 1 · Sistema de diseño | ✅ 2026-12-28. Paleta y `scripts/check-contrast.mjs` · escala tipográfica y radios · Lucide · primitivas (`Badge`, `confirmDialog`, `toast` con Deshacer, `Tooltip`, ruta de navegación en el shell, `Button` con `icon`/`loading`, `EmptyState` con tres variantes). `sync-status` pasa a la fase 9 |
 > | 2 · Navegación y búsqueda | ⬜ pendiente |
 > | 3 · Tablas, formularios y fichas | ⬜ pendiente |

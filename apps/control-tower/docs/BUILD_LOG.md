@@ -36,8 +36,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 >   nueva. Y el **sync diario vuelve a estar encendido en local** (`SYNC_DAILY_HOUR=7`, ver entrada de hoy).
 >
 > **Plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`): **fase 0 cerrada** (F-44, migración M50, 2026-12-27). Siguiente:
-> **fase 2**, navegación y búsqueda. **Fase 1 cerrada** el 2026-12-28 (paleta, tipografía, Lucide y primitivas). Datos para la owner: zona horaria `Europe/Rome` en Ajustes y archivar el
-> reutilizable «alondra» duplicado (entró por Notion y por GitHub).
+> **fase 2**, navegación y búsqueda. **Fase 1 cerrada** el 2026-12-28 (paleta, tipografía, Lucide y primitivas). Dato para la owner: zona horaria `Europe/Rome` en Ajustes. El «alondra» duplicado se
+> archivó el 2026-12-28 (venía de una segunda página de Notion, que sigue allí).
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
@@ -104,7 +104,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 - **Buscador.** Cada resultado trae `meta` en códigos (subtipo, estado, versión y origen) y la vista enseña una línea
   de contexto. Test nuevo en `search.test.ts`.
   - **Hallazgo:** los dos «alondra» son el **mismo repositorio duplicado**, uno entrado por Notion y otro por GitHub.
-    Queda para la owner: archivar uno.
+    Queda para la owner: archivar uno. *(Corrección del 2026-12-28: el duplicado venía de una **segunda página de
+    Notion**; el original tiene las dos identidades, GitHub y Notion. Archivado ese día, ver F-44.12.)*
 - **Verificación:** typecheck · lint · unit 248 · integración 249 · build.
 - **Con esto la fase 0 del plan UI/UX está completa.** Siguiente: fase 1, el sistema de diseño (tokens, Inter,
   Lucide y primitivas).
