@@ -60,8 +60,9 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   llamaba «Proyectos»). Cada fila dice para quién es, qué **servicio** es (el tipo del encargo), su estado y la
   **próxima acción** con su fecha; se ordena por esa fecha y se filtra por cliente, servicio o estado. Dentro de la
   ficha, arriba del todo, lo que hay que saber de un vistazo: **objetivos**, **punto actual** (con la fecha en que lo
-  escribiste), **próxima acción**, **horas contratadas** e **importe acordado**. Se edita con «Editar». La vista global
-  **Tareas** (`/tasks`) lista TODAS las tareas, indicando a qué colaboración pertenece cada una. Dentro de una tarea
+  escribiste), **próxima acción**, **horas contratadas** e **importe acordado**. Se edita con «Editar». **Tareas** es
+  ahora sección propia del menú (en «Mi espacio»): lista TODAS las tareas, indicando a qué colaboración pertenece cada
+  una, y su número rojo son las **vencidas**. Dentro de una tarea
   puedes añadir **subtareas** (solo de CT).
 - **Knowledge** — **Por revisar** (artículos, vídeos y libros que quieres leer/ver, con su enlace), Library (notas de conocimiento, con **sector** para filtrar por área: Programación, IA, Marketing…),
   **Learning Path** (cursos/habilidades/temas/roadmaps que estás estudiando, con el link directo), Decisions, Assets
@@ -89,19 +90,43 @@ cada **Cliente** o **Proyecto**.
 > Biblioteca) ni las **notas de un registro** (esas cuelgan de un cliente, un proyecto…). El bloc no se espeja a
 > Notion: es un pósit.
 
-> **Tu perfil** es el círculo con tu foto, abajo del todo en la barra lateral: ahí están el tema (claro/oscuro),
-> Ajustes y cerrar sesión. La barra lateral se queda **fija** al hacer scroll.
+> **La barra lateral.** Las secciones van en cinco grupos: **Mi espacio** (Inicio, Calendario, Tareas) · **Actividad**
+> (Negocio, CRM, Colaboraciones, Portafolio) · **Recursos** (Conocimiento) · **Administración** (MariFer) ·
+> **Configuración** (Sistema, Ajustes). Las que tienen páginas dentro llevan una flecha que las **despliega**; la sección
+> en la que estás se abre sola. Un número rojo es algo que pide atención: tareas vencidas o capturas de la Bandeja sin
+> procesar. Abajo, junto a tu foto, el botón de **contraer** la deja sólo con iconos (al pasar por encima dicen su
+> nombre). Lo que despliegas y contraes se recuerda en este navegador. La barra se queda **fija** al hacer scroll.
+>
+> **Tu perfil** es el círculo con tu foto, abajo del todo: ahí están el tema (claro/oscuro), Ajustes y cerrar sesión.
+>
+> **＋ Crear**, junto a la lupa, crea cualquier cosa desde cualquier página: abre el mismo panel que el botón de cada
+> lista, **sin moverte de donde estás**. Lo del CRM no se crea aquí (es de Twenty): el menú ofrece abrir Twenty.
 
-> **Buscar en todo (⌘K / Ctrl+K).** La **lupa** junto al nombre de la app (o el atajo) abre una búsqueda que mira **todas** las secciones a la vez:
+> **Buscar en todo (⌘K / Ctrl+K, o `/`).** La **lupa** junto al nombre de la app (o el atajo) abre una búsqueda que mira **todas** las secciones a la vez:
 > clientes, contactos, oportunidades, proyectos, tareas, decisiones, biblioteca, reutilizables, servicios,
 > capacidades, portafolio, **Por revisar**, **aprendizaje**, **recursos** y **pagos**. Los resultados salen agrupados
 > por tipo y te llevan directamente a la ficha. Busca por palabras completas o por trozos de palabra; también mira
 > dentro de las notas y descripciones, no sólo del título. **No devuelve lo archivado** (está oculto de sus listas,
 > y el resultado te llevaría a una vista donde ya no aparece): para eso, *Ajustes › Archivados*.
+>
+> Además de buscar, **hace cosas**: vacía, enseña tus páginas recientes y lo que más se crea; escribiendo, ofrece
+> también acciones («Ir a Clientes», «Registrar factura»). Cada resultado lleva el icono de su tipo y una segunda línea
+> (tipo · estado · origen) para distinguir dos cosas que se llaman igual. Puedes filtrar por tipo y por origen. Se
+> maneja con el teclado: **↑↓** para moverte, **Enter** para abrir, **⌘Enter** para abrirlo en otra pestaña y **Esc**
+> para cerrar.
 
-> **Más usados.** Al pie del menú aparece un desplegable con accesos directos a las páginas que más visitas (una ficha
-> de proyecto concreta, una lista…). Se aprende solo del uso y se guarda en **este navegador**, así que no se comparte
-> entre equipos ni entra en las copias de seguridad.
+> **Atajos de teclado.** **`?`** los enseña todos. **`/`** busca, **`N`** abre «＋ Crear» y **`G`** seguida de **`H`**,
+> **`C`**, **`P`** o **`T`** va a Inicio, Calendario, Colaboraciones o Tareas. No hacen nada mientras escribes en un
+> campo ni con un panel abierto.
+
+> **Favoritos.** La **estrella** de arriba a la derecha de cada página la fija en *Favoritos*, en la barra lateral; otra
+> vez la estrella, y sale. En la barra, al pasar por encima de un favorito, puedes subirlo, bajarlo o quitarlo. Los
+> favoritos son **tuyos** y se guardan en Control Tower, así que te siguen a cualquier navegador.
+
+> **Recientes** (antes «Más usados»). Al pie del menú aparece un desplegable con accesos directos a las páginas que más
+> visitas (una ficha de proyecto concreta, una lista…). Se aprende solo del uso y se guarda en **este navegador**, así
+> que no se comparte entre equipos ni entra en las copias de seguridad. Lo que quieras tener siempre, fíjalo en
+> Favoritos.
 
 > **Idioma.** La interfaz está en español. Todo su texto vive en un único diccionario, así que añadir otro idioma en el
 > futuro no exige rehacer pantallas. **Lo que tú escribes no se traduce nunca**: nombres, títulos y notas se muestran

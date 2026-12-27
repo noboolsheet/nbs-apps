@@ -5,7 +5,10 @@ import { AutomationPanel } from './automation/automation-panel';
 import { Breadcrumbs } from './ui/breadcrumbs';
 import { ConfirmHost } from './ui/confirm-dialog';
 import { ToastHost } from './ui/toast';
+import { Shortcuts } from './shortcuts';
 import type { QuickNoteRow } from './home/quick-notes';
+import type { NavCounts } from '@/lib/nav';
+import { FavoriteToggle, type FavoriteItem } from './favorites';
 
 /**
  * AppShell (doc 7 §2): barra lateral **fija** + área de contenido. Ya no hay cabecera: la búsqueda es la lupa junto
@@ -14,18 +17,30 @@ import type { QuickNoteRow } from './home/quick-notes';
 export function AppShell({
   user,
   quickNotes,
+  navCounts,
+  favorites,
+  twentyUrl,
   children,
 }: {
   user: { name: string; email: string; image?: string | null };
   quickNotes: QuickNoteRow[] | null;
+  navCounts: NavCounts | null;
+  favorites: FavoriteItem[];
+  twentyUrl: string | null;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-h-screen">
-      <Sidebar user={user} quickNotes={quickNotes} />
+      <Sidebar user={user} quickNotes={quickNotes} counts={navCounts} favorites={favorites} twentyUrl={twentyUrl} />
       <main className="min-w-0 flex-1 p-6">
-        {/* Ruta de navegación (fase 1 del plan UI/UX): sale del mapa de `lib/nav.ts`, ninguna página la declara. */}
-        <Breadcrumbs />
+        {/* Ruta de navegación (fase 1 del plan UI/UX), que sale del mapa de `lib/nav.ts`, y la estrella de favoritos
+            (fase 2). Ninguna página declara ninguna de las dos. */}
+        <div className="flex min-h-8 items-start justify-between gap-2">
+          <Breadcrumbs />
+          <div className="ml-auto">
+            <FavoriteToggle favorites={favorites} />
+          </div>
+        </div>
         {children}
       </main>
       {/* Panel lateral global (crear/editar metadatos), controlado por ?rec=<entidad>:<id|new>. */}
@@ -39,6 +54,7 @@ export function AppShell({
       {/* Confirmaciones y avisos: una sola instancia para toda la app (`confirmDialog()` y `toast()`). */}
       <ConfirmHost />
       <ToastHost />
+      <Shortcuts />
     </div>
   );
 }

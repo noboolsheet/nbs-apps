@@ -198,7 +198,7 @@ export default async function HomePage() {
                   <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-surface border-danger-border px-3 py-2 text-sm">
                     <span className="min-w-0">
                       <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
-                      <span className="ml-2 text-xs text-danger">{task.dueDate}</span>
+                      <span className="ml-2 text-xs text-danger">{formatDate(task.dueDate)}</span>
                       <TaskProject task={task} />
                     </span>
                     <span className="inline-flex items-center gap-2">
@@ -224,7 +224,7 @@ export default async function HomePage() {
                       <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
                       <TaskProject task={task} />
                     </span>
-                    <span className="shrink-0 text-xs text-fg-muted">{task.dueDate}</span>
+                    <span className="shrink-0 text-xs text-fg-muted">{formatDate(task.dueDate)}</span>
                   </li>
                 ))}
               </ul>

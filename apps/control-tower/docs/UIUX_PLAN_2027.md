@@ -6,7 +6,7 @@
 > |---|---|
 > | 0 · Correcciones inmediatas | ✅ 2026-12-27 (F-44, los 13 puntos). Migración M50. Dato pendiente de la owner: zona horaria `Europe/Rome`. El «alondra» duplicado, archivado el 2026-12-28 |
 > | 1 · Sistema de diseño | ✅ 2026-12-28. Paleta y `scripts/check-contrast.mjs` · escala tipográfica y radios · Lucide · primitivas (`Badge`, `confirmDialog`, `toast` con Deshacer, `Tooltip`, ruta de navegación en el shell, `Button` con `icon`/`loading`, `EmptyState` con tres variantes). `sync-status` pasa a la fase 9 |
-> | 2 · Navegación y búsqueda | ⬜ pendiente |
+> | 2 · Navegación y búsqueda | ✅ 2026-12-28. Barra en cinco grupos con subpáginas, contadores y modo contraído · Tareas como sección · Favoritos (M51) y Recientes · «＋ Crear» · paleta ⌘K con acciones y filtros · atajos `?` `/` `N` `G H/C/P/T`. Desvíos, abajo |
 > | 3 · Tablas, formularios y fichas | ⬜ pendiente |
 > | 4 · Inicio y Tareas | ⬜ pendiente |
 > | 5 · Colaboraciones y Calendario | ⬜ pendiente |
@@ -148,6 +148,21 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   - Al abrirla enseña lo reciente, y ofrece acciones: crear X, ir a Y.
   - Cada resultado lleva el icono de su tipo y su línea de contexto, con la coincidencia resaltada.
   - Se maneja con flechas, Enter y Escape; tiene filtro por tipo y fuente; ⌘Enter abre en una pestaña nueva.
+
+**Hecho (2026-12-28).** Lo que se apartó de lo escrito arriba, y por qué:
+- **Favoritos no entran en `REORDERABLE` ni se auditan.** `REORDERABLE` acota sólo por organización y un favorito es
+  de una persona: el orden lo lleva `reorderFavorites`, acotado por organización **y** usuario. Sin `recordAudit`: es
+  una preferencia de interfaz, no un dato del negocio. Basta el permiso `read` (un VIEWER también fija los suyos).
+- **La estrella va en el shell**, junto a la ruta de navegación, no en un `PageHeader` (no existe uno común). El nombre
+  del favorito es el de `lib/nav.ts` o, en una ficha, su `h1`.
+- **«＋ Crear» deja fuera los contratos** (`globalCreate: false`): se crean desde la ficha del cliente, siempre de un
+  cliente (ADR-011). El enlace a Twenty sale del origen de las URLs que ya guardan las identidades
+  (`twentyWebUrl`), porque el contenedor web no recibe los secretos ni la URL del worker.
+- **Nombres cortos en los submenús** (`NAV_SHORT`: Biblioteca, Bandeja, Reutilizables, Guía de uso): los títulos de
+  página no cabían en 240 px.
+- **Los atajos `G`** van a Inicio, Calendario, Colaboraciones (P, de *proyectos*) y Tareas. **No hacen nada** con un
+  diálogo abierto, además de con el foco en un campo.
+- **Contadores:** sólo los dos baratos, tareas vencidas y capturas sin procesar (`getNavCounts`).
 - **Atajos:** `?` (ayuda), `G H/C/P/T`, `N` y `/`. Se desactivan cuando el foco está en un campo.
 
 ## Fase 3: tablas, formularios y fichas

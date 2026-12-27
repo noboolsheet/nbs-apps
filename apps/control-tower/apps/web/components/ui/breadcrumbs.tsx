@@ -41,7 +41,7 @@ export function Breadcrumbs() {
   const crumbs = [...breadcrumbs(usePathname()), ...(extra ? [extra] : [])];
   if (crumbs.length === 0) return null;
   return (
-    <nav aria-label={t('nav.breadcrumb')} className="mb-2">
+    <nav aria-label={t('nav.breadcrumb')} className="mb-2 pt-1">
       <ol className="flex flex-wrap items-center gap-1 text-meta text-fg-muted">
         {crumbs.map((c, i) => (
           <li key={c.href} className="flex items-center gap-1">

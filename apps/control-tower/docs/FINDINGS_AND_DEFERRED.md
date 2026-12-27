@@ -1764,3 +1764,14 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   - **volver a la barra superior**, porque se queda la barra lateral de `89bc391`;
   - **arrastrar en el kanban de oportunidades**, que sigue igual que en B-1;
   - **los skeletons**, retirados el 2026-09-01.
+
+### F-45 · Tres fallos menores vistos en la fase 2 del plan UI/UX ✅ RESUELTO (2026-12-28)
+
+- **El contador de tareas vencidas de Inicio contaba las archivadas.** Su consulta no filtraba `archived_at`. Ahora la
+  condición vive una sola vez (`overdueTaskWhere` en `context/home.ts`) y la usan Inicio y el contador de la barra
+  lateral (`getNavCounts`), así que no pueden volver a discrepar.
+- **Inicio pintaba la fecha de las tareas en crudo** (`2026-12-20`) en «Vencidas» y «Trabajo de hoy». Pasa por
+  `formatDate`.
+- **El anillo de foco global no se podía sobreescribir**: estaba fuera de `@layer` y ganaba a cualquier utilidad de
+  Tailwind. Se movió a `@layer base` (`globals.css`; anotado en `DESIGN_TOKENS.md`).
+

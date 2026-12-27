@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  readFrequent as read,
   registerVisit,
   relabel,
   topFrequent,
   rankFrequent,
+  writeFrequent as write,
   type FrequentEntry,
 } from '@/lib/frequent';
 import { t } from '@/lib/i18n';
@@ -37,29 +39,11 @@ import { isNavSection, sectionOf, staticTitle } from '@/lib/nav';
  * entrada sin contar otra visita. La visita se cuenta a los 1,5 s de permanencia: pasar de largo por una página no
  * la convierte en «más usada».
  */
-const STORAGE_KEY = 'ct.frequentPages.v2';
 const SHOWN = 4;
 /** Permanencia mínima para contar la visita. Pasar de largo no cuenta. */
 const DWELL_MS = 1500;
 /** Cuánto se espera a que la página pinte su `<h1>` antes de rendirse y quedarse con la ruta. */
 const LABEL_WAIT_MS = 8000;
-
-function read(): FrequentEntry[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as FrequentEntry[]) : [];
-  } catch {
-    return []; // localStorage lleno o deshabilitado: la sección simplemente no aparece
-  }
-}
-
-function write(list: FrequentEntry[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    /* sin espacio: no pasa nada, es una comodidad */
-  }
-}
 
 function currentHeading(): string | null {
   return document.querySelector('main h1')?.textContent?.trim() || null;

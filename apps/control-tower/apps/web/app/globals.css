@@ -213,9 +213,14 @@
  * sobreescribirlo con una utilidad Tailwind. Se excluye `tabindex="-1"` (contenedores de diálogo que
  * reciben foco por programa al abrirse: no deben pintar anillo). Las primitivas Button/field declaran
  * además su `focus-visible:` explícito. */
-:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+/* ⚑ Dentro de `@layer base` (2026-12-28): fuera de capa, esta regla ganaba SIEMPRE a las utilidades de Tailwind (que
+ * viven en `@layer utilities`) por mucho `:where()` que llevara, y «cualquier componente puede sobreescribirlo» no era
+ * verdad. Se vio en la paleta ⌘K: su `focus-visible:outline-none` (con la línea índigo como alternativa) no hacía nada. */
+@layer base {
+  :where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 /* Los `input[type=number]` no muestran flechas de incremento: en importes y cantidades sólo estorban y el teclado

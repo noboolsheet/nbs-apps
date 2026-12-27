@@ -5,7 +5,11 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
-> **⚑ DÓNDE NOS QUEDAMOS (2026-12-27).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
+> **⚑ DÓNDE NOS QUEDAMOS (2026-12-28).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
+>
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0, 1 y 2 cerradas**. La 2 (2026-12-28) trajo la barra lateral en
+> grupos, Tareas como sección, Favoritos (M51, migración `0035`), «＋ Crear», la paleta ⌘K con acciones y los atajos de
+> teclado. Sigue la **fase 3** (tablas, formularios y fichas).
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
 > el mismo día:
@@ -43,6 +47,32 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-28 — UI/UX fase 2: navegación y búsqueda · **fase 2 cerrada**
+
+- **Barra lateral** (`lib/nav.ts` → `NAV_GROUPS`, `components/sidebar.tsx`): cinco grupos con rótulo (Mi espacio ·
+  Actividad · Recursos · Administración · Configuración). Las secciones con subpáginas se despliegan (la activa, sola);
+  un test exige que toda subpágina de un nivel esté en el menú. **Tareas** pasa a ser sección propia. Se contrae a
+  iconos (64 px) con tooltip; lo abierto y lo contraído se guardan en `localStorage` (`ct.sidebar.v1`). Contadores
+  rojos de vencidas y capturas sin procesar (`getNavCounts`, `NAV_COUNTS`); con la sección cerrada, el de la subpágina
+  sube a ella. La cabecera (nombre, lupa, «＋ Crear») sale de la zona con scroll para que su menú no se recorte.
+- **Favoritos** (M51, migración `0035`, tabla `favorites`): estrella en el shell, junto a la ruta de navegación;
+  en la barra, subir/bajar/quitar. De la persona, no de la organización (`packages/application/src/favorites/`, API
+  `api/v1/favorites`). «Más usados» se llama ahora **Recientes**.
+- **«＋ Crear»** (`components/create-menu.tsx`): las entidades con `createPath`, agrupadas por sección
+  (`globalCreateGroups`), abren el panel sobre la página actual. Contratos fuera. «Abrir Twenty ↗» si hay URL
+  (`twentyWebUrl`). `DropdownMenu` gana grupos, `align` y `openOn`.
+- **Paleta ⌘K** (`components/global-search.tsx`, lógica pura en `lib/palette.ts` con test): vacía enseña recientes
+  y crear lo más habitual; escribiendo, añade acciones («Ir a…», «Registrar factura»). Icono por tipo, línea de
+  contexto, coincidencia resaltada sin distinguir tildes, `combobox` con `aria-activedescendant`, filtros por tipo y
+  origen, ⌘Enter en otra pestaña.
+- **Atajos** (`lib/shortcuts.ts` + `components/shortcuts.tsx`): `?` ayuda · `/` buscar · `N` crear · `G` y luego
+  `H`/`C`/`P`/`T`. Callan con el foco en un campo o con un diálogo abierto.
+- **F-45:** el contador de vencidas de Inicio contaba archivadas; fechas en crudo en Inicio; el anillo de foco global
+  no se podía sobreescribir (pasa a `@layer base`).
+- Verificado: typecheck · lint · unit **260** · integración **253** · build · e2e J1–J21, y en el navegador (usuario y
+  organización temporales, borrados después): `G T`, `?`, `N` → «Registrar factura» abre el panel sin cambiar de página,
+  paleta con flechas y Enter, y una `n` escrita en el bloc de notas no abre nada.
 
 ## 2026-12-28 — UI/UX fase 1.4: primitivas · **fase 1 cerrada**
 

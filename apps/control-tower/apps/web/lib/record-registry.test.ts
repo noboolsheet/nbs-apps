@@ -3,7 +3,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARCHIVABLE, NOTE_TARGETS } from '@ct/application';
 import { ARCHIVED_STATUS } from '@ct/domain';
-import { RECORDS, auditEntityTarget } from './record-registry';
+import { RECORDS, auditEntityTarget, globalCreateGroups } from './record-registry';
+import { NAV_SECTIONS } from './nav';
+import { t } from './i18n';
 
 /** Todas las vistas y componentes de la app (para las guardas que leen el CÓDIGO, no sólo el registro). */
 function viewFiles(): string[] {
@@ -184,5 +186,19 @@ describe('texto de creación por entidad (F-44)', () => {
       .map((s) => s.entity);
     expect(creatable.length).toBeGreaterThan(10);
     expect(creatable.filter((e) => !tOptional(`create.${e}`))).toEqual([]);
+  });
+});
+
+describe('«＋ Crear» global (plan UI/UX, fase 2)', () => {
+  it('toda entidad que se puede crear sale en algún grupo, salvo las que sólo nacen dentro de su padre', () => {
+    const listed = globalCreateGroups().flatMap((g) => g.entities);
+    const creatable = Object.values(RECORDS).filter((r) => r.createPath && r.globalCreate !== false).map((r) => r.entity);
+    expect(listed.sort()).toEqual(creatable.sort());
+    expect(listed).not.toContain('contract');
+  });
+
+  it('cada grupo es una sección del menú: ninguna entidad cae en una lista sin sección', () => {
+    const sections = new Set(NAV_SECTIONS.map((s) => t(s.key)));
+    expect(globalCreateGroups().filter((g) => !sections.has(g.section))).toEqual([]);
   });
 });

@@ -33,6 +33,7 @@ import {
 import { PORTFOLIO_ITEM_TYPE, PROJECT_PHASE_STATUS } from '@ct/validation';
 import { CURRENCIES } from './currencies';
 import { t, tOptional } from './i18n';
+import { NAV_SECTIONS, sectionOf } from './nav';
 
 /**
  * Registro por entidad para el panel lateral (creación/edición de metadatos, estilo Twenty).
@@ -126,6 +127,11 @@ export interface RecordSpec {
    * del cliente de un recurso de proyecto, que reportó el owner).
    */
   contextCreate?: Record<string, { presetField: string; createPath?: (parentId: string) => string }>;
+  /**
+   * `false` = tiene `createPath` pero **no** sale en «＋ Crear» de la barra lateral, porque sólo tiene sentido
+   * dentro de su padre (un contrato se crea siempre desde la ficha de su cliente, ADR-011).
+   */
+  globalCreate?: false;
 }
 
 const CLIENT_REL = { source: '/api/v1/clients', labelFields: ['name'] };
@@ -638,6 +644,7 @@ export const RECORDS: Record<string, RecordSpec> = {
     label: t('entity.contract'),
     listPath: '/crm/clients',
     createPath: '/api/v1/contracts',
+    globalCreate: false,
     itemPath: (id) => `/api/v1/contracts/${id}`,
     contextCreate: { client: { presetField: 'clientId' } },
     fields: [
@@ -684,3 +691,21 @@ export const RECORDS: Record<string, RecordSpec> = {
     ],
   },
 };
+
+/**
+ * Lo que se puede crear desde «＋ Crear» de la barra lateral (plan UI/UX, fase 2), **agrupado por la sección** de su
+ * lista y en el orden del menú. Sale del registro: toda entidad con `createPath` entra sola, salvo las marcadas
+ * `globalCreate: false`. El CRM no sale porque no se crea en CT (ADR-009): el menú ofrece abrir Twenty.
+ */
+export function globalCreateGroups(): { section: string; entities: string[] }[] {
+  const bySection = new Map<string, string[]>();
+  for (const spec of Object.values(RECORDS)) {
+    if (!spec.createPath || spec.globalCreate === false) continue;
+    const href = sectionOf(spec.listPath)?.href ?? spec.listPath;
+    bySection.set(href, [...(bySection.get(href) ?? []), spec.entity]);
+  }
+  return NAV_SECTIONS.filter((s) => bySection.has(s.href)).map((s) => ({
+    section: t(s.key),
+    entities: bySection.get(s.href)!,
+  }));
+}

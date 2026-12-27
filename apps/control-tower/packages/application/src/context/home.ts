@@ -85,6 +85,56 @@ function todayStr(now: Date, tz?: string | null): string {
   }
 }
 
+// Proyectos cerrados/archivados: sus tareas NO cuentan ni aparecen en Home (trabajo terminado). Requiere
+// leftJoin de `projects` en la query. Las personales o de oportunidad no tienen proyecto (projectId NULL) → se conservan.
+const notInClosedProject = or(
+  isNull(tasks.projectId),
+  and(notInArray(projects.status, [...CLOSED_PROJECT_STATUSES]), isNull(projects.archivedAt)),
+);
+
+/**
+ * Tareas vencidas: activas, sin archivar, con fecha anterior a hoy y fuera de colaboraciones cerradas (incluye
+ * subtareas). **Una sola definición** para la lista de Inicio, su contador y el de la barra lateral: el contador
+ * de Inicio no filtraba las archivadas y podía decir más de las que enseñaba la lista (2026-12-28).
+ */
+function overdueTaskWhere(ctx: OrgContext, today: string) {
+  return and(
+    orgEq(tasks.organizationId, ctx),
+    isNull(tasks.archivedAt),
+    inArray(tasks.status, [...ACTIVE_TASK_STATUSES]),
+    isNotNull(tasks.dueDate),
+    lt(tasks.dueDate, today),
+    notInClosedProject,
+  );
+}
+
+/** Capturas de la bandeja que esperan que alguien las procese. */
+function pendingInboxWhere(ctx: OrgContext) {
+  return and(orgEq(knowledgeInbox.organizationId, ctx), inArray(knowledgeInbox.status, ['NEW', 'PROCESSING']));
+}
+
+async function orgToday(db: Database, ctx: OrgContext, now: Date): Promise<{ tz: string | null; today: string }> {
+  const [orgRow] = await db
+    .select({ settings: organizations.settings })
+    .from(organizations)
+    .where(eq(organizations.id, ctx.organizationId));
+  const tz = (orgRow?.settings as { timezone?: string } | null)?.timezone ?? null;
+  return { tz, today: todayStr(now, tz) };
+}
+
+/**
+ * Contadores de la barra lateral (plan UI/UX, fase 2): sólo lo que pide una acción y sale barato —tareas vencidas y
+ * capturas por procesar—. Dos `count()` por página, con los mismos filtros que Inicio para que las cifras coincidan.
+ */
+export async function getNavCounts(db: Database, ctx: OrgContext): Promise<{ overdueTasks: number; inboxPending: number }> {
+  const { today } = await orgToday(db, ctx, new Date());
+  const [overdueTasks, inboxPending] = await Promise.all([
+    toCount(db.select({ n: count() }).from(tasks).leftJoin(projects, eq(projects.id, tasks.projectId)).where(overdueTaskWhere(ctx, today))),
+    toCount(db.select({ n: count() }).from(knowledgeInbox).where(pendingInboxWhere(ctx))),
+  ]);
+  return { overdueTasks, inboxPending };
+}
+
 async function toCount(query: Promise<{ n: number }[]>): Promise<number> {
   const rows = await query;
   return rows[0]?.n ?? 0;
@@ -92,22 +142,10 @@ async function toCount(query: Promise<{ n: number }[]>): Promise<number> {
 
 export async function getHomeDashboard(db: Database, ctx: OrgContext) {
   const now = new Date();
-  const [orgRow] = await db
-    .select({ settings: organizations.settings })
-    .from(organizations)
-    .where(eq(organizations.id, ctx.organizationId));
-  const tz = (orgRow?.settings as { timezone?: string } | null)?.timezone ?? null;
-  const today = todayStr(now, tz);
+  const { tz, today } = await orgToday(db, ctx, now);
   // Rango del día de hoy en el timezone de la org, para los eventos de calendario (Today's Events).
   const { dayStart, dayEnd } = zonedDayRange(now, tz);
   const timeFmt = new Intl.DateTimeFormat('es-ES', { timeZone: tz || 'UTC', hour: '2-digit', minute: '2-digit', hour12: false });
-
-  // Proyectos cerrados/archivados: sus tareas NO cuentan ni aparecen en Home (trabajo terminado). Requiere
-  // leftJoin de `projects` en la query. Las personales o de oportunidad no tienen proyecto (projectId NULL) → se conservan.
-  const notInClosedProject = or(
-    isNull(tasks.projectId),
-    and(notInArray(projects.status, [...CLOSED_PROJECT_STATUSES]), isNull(projects.archivedAt)),
-  );
 
   // Ventana de «lo que viene»: de mañana a +30 días (Fase 4; antes +7 y sólo tareas). Home mostraba sólo vencidas y
   // HOY, así que una tarea para mañana —o sin fecha— era invisible desde aquí (owner 2026-09-27).
@@ -189,13 +227,13 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       .select({ id: tasks.id, title: tasks.title, status: tasks.status, dueDate: tasks.dueDate, projectId: tasks.projectId })
       .from(tasks)
       .leftJoin(projects, eq(projects.id, tasks.projectId))
-      .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), isNotNull(tasks.dueDate), lt(tasks.dueDate, today), notInClosedProject))
+      .where(overdueTaskWhere(ctx, today))
       .orderBy(tasks.dueDate)
       .limit(25),
     // Contador de vencidas (exacto) para el aviso de Attention Required.
-    toCount(db.select({ n: count() }).from(tasks).leftJoin(projects, eq(projects.id, tasks.projectId)).where(and(orgEq(tasks.organizationId, ctx), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), isNotNull(tasks.dueDate), lt(tasks.dueDate, today), notInClosedProject))),
+    toCount(db.select({ n: count() }).from(tasks).leftJoin(projects, eq(projects.id, tasks.projectId)).where(overdueTaskWhere(ctx, today))),
     toCount(db.select({ n: count() }).from(deliverables).where(and(orgEq(deliverables.organizationId, ctx), eq(deliverables.status, 'REVIEW')))),
-    toCount(db.select({ n: count() }).from(knowledgeInbox).where(and(orgEq(knowledgeInbox.organizationId, ctx), inArray(knowledgeInbox.status, ['NEW', 'PROCESSING'])))),
+    toCount(db.select({ n: count() }).from(knowledgeInbox).where(pendingInboxWhere(ctx))),
     // Decisiones EN REVISIÓN, no «las últimas»: una decisión ya aprobada es lectura y su sitio es su sección; lo que
     // pide algo de ti es lo que está esperando que la cierres (owner 2026-09-27).
     db

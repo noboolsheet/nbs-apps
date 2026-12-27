@@ -81,7 +81,10 @@ listas largas: contador junto al título y `defaultOpen` cuando hay algo que ate
 `globals.css` define una **red de seguridad** con especificidad 0:
 `:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible` pinta
 `outline: 2px solid var(--ring)` con `outline-offset: 2px`. Cubre **todo** lo interactivo (incluido lo que se escriba
-en el futuro) y cualquier componente puede sobreescribirlo con una utilidad Tailwind. Se excluye `tabindex="-1"`
+en el futuro) y cualquier componente puede sobreescribirlo con una utilidad Tailwind. **Vive en `@layer base`**
+(desde 2026-12-28): fuera de capa ganaba siempre a las utilidades, que están en `@layer utilities`, y lo de
+«sobreescribirlo» no era cierto. Ejemplo de alternativa válida: el campo de la paleta ⌘K quita el anillo y su foco es
+la línea índigo de debajo (`focus-within:border-primary` en el contenedor). Se excluye `tabindex="-1"`
 porque son los contenedores de diálogo (panel lateral, drawer, ⌘K) que reciben foco por programa al abrirse: no deben
 pintar anillo. Las primitivas `Button` y `fieldCls` declaran además su
 `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring` explícito.

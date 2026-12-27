@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { externalIdentities } from '@ct/db/schema';
 import { ownedFields, PROVIDER_LABEL } from '@ct/domain';
@@ -249,4 +249,32 @@ export async function upsertIdentity(
         ...(input.metadata !== undefined ? { metadata: (input.metadata as object) ?? null } : {}),
       },
     });
+}
+
+/**
+ * Dirección web de Twenty para el navegador (p. ej. `http://localhost:3000`), o `null` si todavía no hay ninguna.
+ *
+ * La configura el worker (`TWENTY_CRM_URL`), que es quien tiene los secretos de integración; la web no los recibe y
+ * no debe. Pero cada registro sincronizado guarda en `metadata.url` su enlace absoluto, construido con esa
+ * dirección, así que de ahí sale su origen. La usa «＋ Crear» para ofrecer «Abrir en Twenty» en lo que no se crea en
+ * CT (ADR-009).
+ */
+export async function twentyWebUrl(db: Database, ctx: OrgContext): Promise<string | null> {
+  const [row] = await db
+    .select({ url: sql<string | null>`${externalIdentities.metadata}->>'url'` })
+    .from(externalIdentities)
+    .where(
+      and(
+        orgEq(externalIdentities.organizationId, ctx),
+        eq(externalIdentities.provider, 'TWENTY'),
+        sql`${externalIdentities.metadata}->>'url' is not null`,
+      ),
+    )
+    .orderBy(desc(externalIdentities.updatedAt))
+    .limit(1);
+  try {
+    return row?.url ? new URL(row.url).origin : null;
+  } catch {
+    return null;
+  }
 }

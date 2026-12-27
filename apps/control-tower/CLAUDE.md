@@ -41,7 +41,7 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   nunca se guarda), `fiscal_obligations` (plantilla del forfettario en `domain/fiscal/forfettario.ts`) y `payments`
   con **categoría que decide la dirección**. Reserva = **30 % de lo facturado** − F24/INPS pagados
   (`taxReserveSummary`, la misma en Inicio). **Inicio** rehecho (Fase 4, ver abajo) y **Calendario** (Fase 5): **plan completo**. Lo que se deja fuera: **E-20**.
-- **Secciones de la app:** Inicio · **Calendario** · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · **Sistema** (ruta `/automation`; se llamaba «Automatización» hasta el 2026-12-27) ·
+- **Secciones de la app:** Inicio · **Calendario** · **Tareas** (sección propia desde la fase 2 del plan UI/UX) · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · **Sistema** (ruta `/automation`; se llamaba «Automatización» hasta el 2026-12-27) ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
   `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Los movimientos de MariFer (tabla `payments`, migración 0019/m35 + M49) son CT-nativos: cobros (IN, con cliente/contacto y factura) y salidas (OUT, con etiqueta
@@ -60,6 +60,12 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   nombre de la app con la **lupa** de búsqueda (⌘K sigue), las secciones, un divisor, el **bloc de notas rápidas**,
   «Más usados» y, abajo del todo y fuera de la zona con scroll (si no, su menú sale recortado), el **avatar** con el
   menú de usuario. **No hay cabecera**: el layout `(app)` carga las notas (`listQuickNotes`) y se las pasa al shell.
+- **Navegación (fase 2 UI/UX, 2026-12-28):** el menú sale de **`NAV_GROUPS`** en `lib/nav.ts` (grupos → secciones →
+  `children`); una subpágina nueva de un nivel **tiene que** ir en los `children` de su sección (lo vigila
+  `nav.test.ts`) y, si su título no cabe, en `NAV_SHORT`. Un contador nuevo se declara en `NAV_COUNTS` y se calcula en
+  `getNavCounts` (barato: es una consulta por página). **Favoritos** (tabla `favorites`, M51) son de la persona: se
+  acotan por organización **y** usuario, sin auditoría y fuera de `REORDERABLE`. La paleta ⌘K y «＋ Crear» se nutren
+  del registro (`globalCreateGroups`) y del menú: una entidad nueva con `createPath` aparece sola en los dos.
 - **Huella de las automatizaciones (E-8, M45):** tabla `automation_runs` — una fila por ejecución de cada barrido, con
   lo que hizo. Es lo que el panel de Sistema › Automatizaciones enseña como «última ejecución»; los `sync.*` la siguen sacando de
   la tabla `jobs`, porque ésos sí pasan por la cola.

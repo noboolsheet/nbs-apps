@@ -65,3 +65,25 @@ export function topFrequent(entries: FrequentEntry[], now: number, shown: number
     .filter((e) => e.count > 1)
     .slice(0, shown);
 }
+
+/** Clave de `localStorage` de los recientes. `v2` desde F-44: la v1 guardaba nombres de otra página. */
+const STORAGE_KEY = 'ct.frequentPages.v2';
+
+/** Lee los recientes de este navegador (vacío si `localStorage` no está o falla). La usan la barra y la paleta ⌘K. */
+export function readFrequent(): FrequentEntry[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as FrequentEntry[]) : [];
+  } catch {
+    return []; // localStorage lleno o deshabilitado: los recientes simplemente no aparecen
+  }
+}
+
+export function writeFrequent(list: FrequentEntry[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    /* sin espacio: no pasa nada, es una comodidad */
+  }
+}
+
