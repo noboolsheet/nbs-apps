@@ -75,6 +75,8 @@ claro y oscuro** (el token se voltea solo), así que en clases nuevas **no hace 
   en índigo suave y lleva el número: se ve qué está aplicado sin abrirlo. Escape lo cierra aunque el foco se pierda.
   Desde la fase 5 admite `trigger` (contenido propio del botón, con `label` como nombre accesible), `className`/`style`
   para colocarlo (los eventos de la cuadrícula horaria van `absolute`) y `panelClassName` para el ancho.
+- **`view-switch.tsx`** (fase 6): `<ViewSwitch label active views />`, los botones unidos que cambian de vista una
+  lista (`?view=`): Colaboraciones, Clientes y Oportunidades. Cada botón es un enlace; el activo, `aria-current`.
 - **Calendario** (fase 5): colores por tipo en `lib/calendar-kinds.ts` (borde `KIND_CLS` + relleno suave `KIND_FILL`
   en la cuadrícula), siempre con su etiqueta en la leyenda y en el popover. Hoy va en `primary`; la hora actual, en
   `danger`. Ojo: un módulo `'use client'` no puede exportar constantes al servidor, por eso viven fuera del componente.

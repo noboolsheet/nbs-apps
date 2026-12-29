@@ -7,10 +7,9 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
 > **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 5 cerradas** (la 5, Colaboraciones y Calendario, el
-> 2026-12-29; los indicadores de Inicio, confirmados). La 2 (2026-12-28) trajo la barra lateral en grupos,
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 6 cerradas** (la 6, CRM y Negocio, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
 > Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
-> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 6** (CRM y Negocio). El
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 7** (Conocimiento y Documentos). El
 > worker local se recreó el 2026-12-29 y la cola está al día.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
@@ -49,6 +48,23 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-29 — UI/UX fase 6: CRM y Negocio · **fase 6 cerrada**
+
+- **Tipo de servicio** (M53, `0037_m53_service_type.sql`): de texto libre a `SERVICE_TYPE` (Consultoría · Desarrollo
+  · Automatización · Marketing, elegido por la owner). La migración tradujo los cinco servicios y añade el CHECK; el
+  panel lo ofrece como desplegable; la importación de Notion lo lee con `parseServiceType` (con test). Fuera la
+  columna `slug` de Servicios.
+- **`/crm` = resumen comercial**: en juego, cierres a 30 días, clientes, contactos, embudo por fase y próximos cierres.
+- **Clientes**: vistas General · Comercial · Operativa · Financiera (`lib/crm-summary.ts`, con test). **Contactos** con
+  avatar, cargo y correo enlazable. **Oportunidades**: tablero o tabla (`?view=table`) con filtros; los importes ya
+  salen con `formatMoney`.
+- **Negocio**: tablero de objetivos (por área, prioridad y fecha) y servicios con sus colaboraciones vivas.
+- `ViewSwitch` común (Colaboraciones, Clientes, Oportunidades).
+- **F-47**: fuera diez rutas de navegación escritas a mano; `vitest.config.ts` recoge `components/**/*.test.ts` (la
+  guarda de `confirm()` no corría) y guarda nueva de `<nav>` sin `aria-label`.
+- Verificado: typecheck · lint · unit **289** · integración **255** · build · e2e, migración aplicada en local, y en
+  el navegador (claro y oscuro, organización temporal borrada).
 
 ## 2026-12-29 — UI/UX fase 5: Colaboraciones y Calendario · **fase 5 cerrada**
 

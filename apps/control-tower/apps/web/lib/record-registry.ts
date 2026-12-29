@@ -1,6 +1,7 @@
 import {
   selectableStatus,
   CLIENT_STATUS,
+  SERVICE_TYPE,
   OPPORTUNITY_STAGE,
   PAYMENT_DIRECTION,
   PAYMENT_STATUS,
@@ -458,7 +459,7 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'name', label: t('field.name'), type: 'text', required: true },
       { name: 'status', label: t('field.status'), type: 'select', options: SERVICE_STATUS, commitPath: (id) => `/api/v1/services/${id}/status` },
       { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'serviceType', group: 'details', label: t('field.kind'), type: 'text' },
+      { name: 'serviceType', group: 'details', label: t('field.kind'), type: 'select', options: SERVICE_TYPE },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },

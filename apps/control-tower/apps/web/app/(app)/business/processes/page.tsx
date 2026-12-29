@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { listKnowledgeItems } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -33,9 +32,6 @@ export default async function ProcessesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/business">{t('nav.business')}</Link> / {t('business.processesTitle')}
-      </nav>
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-title font-semibold tracking-tight">
           {t('business.processesTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span>

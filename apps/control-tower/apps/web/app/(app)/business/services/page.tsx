@@ -30,8 +30,14 @@ export default async function ServicesPage() {
       ),
     },
     { header: t('field.status'), value: (r) => enumLabel(r.status), facet: true, cell: (r) => <StatusBadge status={r.status} /> },
-    { header: t('field.kind'), value: (r) => r.serviceType, facet: true, cell: (r) => r.serviceType ?? '—' },
-    { header: t('business.slugLabel'), cell: (r) => <code className="text-xs text-fg-muted">{r.slug}</code> },
+    // Tipo (M53): cuatro valores fijos, traducidos. El `slug` ya no sale (fase 6 del plan UI/UX): es un identificador
+    // interno que no ayudaba a nada en la lista.
+    {
+      header: t('field.kind'),
+      value: (r) => (r.serviceType ? enumLabel(r.serviceType) : null),
+      facet: true,
+      cell: (r) => (r.serviceType ? enumLabel(r.serviceType) : '—'),
+    },
   ];
 
   return (

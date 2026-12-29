@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { LIST_LIMIT, listInbox, listInboxChannels } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -40,9 +39,6 @@ export default async function InboxPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/knowledge">{t('nav.knowledge')}</Link> / {t('knowledge.inbox')}
-      </nav>
       <h1 className="text-title font-semibold tracking-tight">{t('knowledge.inboxTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span></h1>
       <CaptureForm />
 

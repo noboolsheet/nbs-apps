@@ -3,6 +3,7 @@ import {
   CAPABILITY_STATUS,
   CAPABILITY_MATURITY,
   SERVICE_STATUS,
+  SERVICE_TYPE,
   LIFECYCLE_STATUS,
   PRIORITY,
 } from '@ct/domain';
@@ -54,7 +55,7 @@ export const createServiceSchema = z.object({
     .optional(),
   description: optionalText,
   status: z.enum(SERVICE_STATUS).default('IDEA'),
-  serviceType: z.string().trim().max(100).optional(),
+  serviceType: z.enum(SERVICE_TYPE).nullish(),
   notes: optionalText,
 });
 export type CreateServiceInput = z.infer<typeof createServiceSchema>;
@@ -65,7 +66,7 @@ export const updateServiceStatusSchema = z.object({ status: z.enum(SERVICE_STATU
 export const updateServiceSchema = z.object({
   name: name.optional(),
   description: optionalText.nullish(),
-  serviceType: z.string().trim().max(100).nullish(),
+  serviceType: z.enum(SERVICE_TYPE).nullish(),
   notes: optionalText.nullish(),
 });
 export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;

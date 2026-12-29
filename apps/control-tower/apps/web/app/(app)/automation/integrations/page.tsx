@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { listIntegrations, latestSyncRunByProvider } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -36,9 +35,6 @@ export default async function IntegrationsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/automation">{t('nav.automation')}</Link> / {t('home.integrations')}
-      </nav>
       <h1 className="text-title font-semibold tracking-tight">{t('home.integrations')}</h1>
 
       {rows.length === 0 ? (

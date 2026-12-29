@@ -72,6 +72,11 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   `getNavCounts` (barato: es una consulta por página). **Favoritos** (tabla `favorites`, M51) son de la persona: se
   acotan por organización **y** usuario, sin auditoría y fuera de `REORDERABLE`. La paleta ⌘K y «＋ Crear» se nutren
   del registro (`globalCreateGroups`) y del menú: una entidad nueva con `createPath` aparece sola en los dos.
+- **CRM y Negocio (fase 6 UI/UX, 2026-12-29):** `/crm` es el resumen comercial y Clientes tiene vistas `?view=`
+  (General · Comercial · Operativa · Financiera) cuyas cifras se **derivan** en `lib/crm-summary.ts` —nada se guarda—.
+  El **tipo de servicio** es un enum cerrado (`SERVICE_TYPE`, M53: Consultoría · Desarrollo · Automatización ·
+  Marketing) y lo que llega de Notion pasa por `parseServiceType`. **Una página no escribe su ruta de navegación**
+  (la pinta el shell) y un `<nav>` de página lleva `aria-label`: lo vigila `components/ui/breadcrumbs.test.ts`.
 - **Tablas y panel (fase 3 UI/UX, 2026-12-29):** toda lista sale por `RecordTable` → `DataTable`, que trae la barra
   común (buscar · Filtrar · Ordenar · Agrupar · Columnas · densidad · Vistas) desde `TOOLBAR_MIN_ROWS` (6) filas, el
   menú contextual por fila y el encabezado fijo; la lógica pura vive en `lib/table-view.ts`. **Agrupar** usa las

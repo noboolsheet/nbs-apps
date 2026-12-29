@@ -1,3 +1,4 @@
+import { parseServiceType } from '@ct/domain';
 import type { Database } from '@ct/db';
 import {
   type NotionDataSource,
@@ -124,7 +125,7 @@ const serviceSpec: NotionEntitySpec<Row<typeof listServices>> = {
       name: readTitle(page) ?? '(sin nombre)',
       description: readRichText(page, 'Description'),
       status: readSelect(page, 'Status'),
-      serviceType: readRichText(page, 'Type'),
+      serviceType: parseServiceType(readRichText(page, 'Type')),
       notes: readRichText(page, 'Notes'),
     }),
 };

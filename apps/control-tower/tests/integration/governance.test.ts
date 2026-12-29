@@ -58,11 +58,11 @@ describe('governance use cases', () => {
       const updated = await updateService(tx, ctx, svc.id, {
         name: 'Diseño de producto',
         description: 'UX/UI end to end',
-        serviceType: 'Consultoría',
+        serviceType: 'CONSULTING',
       });
       expect(updated.name).toBe('Diseño de producto');
       expect(updated.description).toBe('UX/UI end to end');
-      expect(updated.serviceType).toBe('Consultoría');
+      expect(updated.serviceType).toBe('CONSULTING');
       expect(updated.status).toBe(svc.status); // el estado no cambia por esta vía
     });
   });

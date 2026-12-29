@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { LIST_LIMIT, listArchived } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -40,9 +39,6 @@ export default async function ArchivedPage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/settings">{t('nav.settings')}</Link> / {t('settings.archivedTitle')}
-      </nav>
       <div>
         <h1 className="text-title font-semibold tracking-tight">{t('settings.archivedTitle')}</h1>
         <p className="text-sm text-fg-muted">{t('settings.archivedHint')}</p>

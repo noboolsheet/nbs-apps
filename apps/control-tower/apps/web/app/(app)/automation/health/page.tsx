@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { getSystemHealth, listFailedOutbox, listRecentJobs, listLogArchives } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -48,9 +47,6 @@ export default async function SystemHealthPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/automation">{t('nav.automation')}</Link> / {t('home.systemHealth')}
-      </nav>
       <h1 className="text-title font-semibold tracking-tight">{t('home.systemHealth')}</h1>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">

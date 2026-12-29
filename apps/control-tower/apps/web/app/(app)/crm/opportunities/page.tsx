@@ -14,8 +14,9 @@ import { RecordLink } from '@/components/ui/record-link';
 import { OpportunityBoard } from '@/components/crm/opportunity-board';
 import { OPPORTUNITY_COLUMNS } from '@/lib/opportunity-columns';
 import { enumLabel } from '@/lib/labels';
-import { t } from '@/lib/i18n';
-import { formatDate } from '@/lib/i18n/format';
+import { t, type MessageKey } from '@/lib/i18n';
+import { ViewSwitch } from '@/components/ui/view-switch';
+import { formatDate, formatMoney } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,11 @@ function fmtDate(d: Date | string | null): string {
   return formatDate(d);
 }
 
-export default async function OpportunitiesPage() {
+/** Vistas de las activas (fase 6 del plan UI/UX): el tablero de siempre, o una tabla con filtros por etapa y cliente. */
+const OPP_VIEWS = ['board', 'table'] as const;
+
+export default async function OpportunitiesPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const view = (await searchParams).view === 'table' ? 'table' : 'board';
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
@@ -45,15 +50,15 @@ export default async function OpportunitiesPage() {
    */
   const counterpart = (o: { clientId: string | null; companyName: string | null }) =>
     o.clientId ? (clientById.get(o.clientId) ?? '—') : (o.companyName ?? t('crm.noClient'));
-  const money = (v: string | null, cur: string | null) => (v ? `${v} ${cur ?? ''}`.trim() : '—');
+  const money = (v: string | null, cur: string | null) => (v ? formatMoney(Number(v), cur ?? 'EUR') : '—');
 
   // ─── Vista ACTIVAS: el Kanban de 4 columnas ──────────────────────────────────────────────────────────
   const activas: ReactNode =
     rows.length === 0 ? (
       <EmptyState title={t('crm.opportunitiesEmpty')} hint={t('crm.opportunitiesFromTwentyHint')} />
     ) : (
-      // E-12/B-1: el tablero es un componente cliente para poder ARRASTRAR las cards entre columnas; el
-      // contenido de cada card se sigue renderizando en el servidor y se le pasa como `content`.
+      // Sin arrastrar (owner 2026-09-02: una columna agrupa varias etapas, así que soltar una tarjeta tenía que
+      // adivinar cuál). La etapa se cambia con el desplegable de cada tarjeta.
       <OpportunityBoard
         columns={OPPORTUNITY_COLUMNS}
         cards={rows.map((o) => ({
@@ -67,7 +72,7 @@ export default async function OpportunitiesPage() {
               </RecordLink>
               <div className="text-xs text-fg-muted">
                 {counterpart(o)}
-                {o.estimatedValue ? ` · ${o.estimatedValue} ${o.currencyCode ?? ''}` : ''}
+                {o.estimatedValue ? ` · ${money(o.estimatedValue, o.currencyCode)}` : ''}
               </div>
               {o.expectedCloseDate && (
                 <div className="text-xs text-fg-subtle">
@@ -92,6 +97,46 @@ export default async function OpportunitiesPage() {
         }))}
       />
     );
+
+  // ─── Vista TABLA de las activas: las mismas oportunidades con filtros (etapa, cliente, columna) ────────────
+  const columnOf = new Map(OPPORTUNITY_COLUMNS.flatMap((c) => c.stages.map((s) => [s, c.key] as const)));
+  const tableColumns: Column<(typeof rows)[number]>[] = [
+    {
+      header: t('entity.opportunity'),
+      value: (o) => o.name,
+      cell: (o) => (
+        <RecordLink entity="opportunity" id={o.id} className="font-medium underline-offset-2 hover:underline">
+          {o.name}
+        </RecordLink>
+      ),
+    },
+    { header: t('entity.client'), className: 'w-48', value: (o) => counterpart(o), facet: true, cell: (o) => <span className="text-fg-muted">{counterpart(o)}</span> },
+    { header: t('crm.colBoardColumn'), className: 'w-40', value: (o) => columnOf.get(o.stage) ?? null, facet: true, cell: (o) => <span className="text-xs text-fg-muted">{columnOf.get(o.stage) ?? '—'}</span> },
+    { header: t('field.stage'), className: 'w-48', value: (o) => enumLabel(o.stage), facet: true, cell: (o) => <OpportunityStageControl id={o.id} current={o.stage} /> },
+    { header: t('crm.amount'), className: 'w-32 text-right', value: (o) => Number(o.estimatedValue ?? 0), cell: (o) => <span className="tabular-nums text-fg-muted">{money(o.estimatedValue, o.currencyCode)}</span> },
+    { header: t('crm.expectedClose'), className: 'w-32', value: (o) => o.expectedCloseDate, cell: (o) => <span className="text-xs text-fg-muted">{fmtDate(o.expectedCloseDate)}</span> },
+    {
+      header: t('crm.openInTwenty'),
+      className: 'w-36 whitespace-nowrap',
+      cell: (o) =>
+        urlByOpp.get(o.id) ? (
+          <a href={urlByOpp.get(o.id)!} target="_blank" rel="noopener noreferrer" className="text-xs text-link underline-offset-2 hover:underline">
+            {t('crm.openInTwenty')} ↗
+          </a>
+        ) : (
+          <SourceBadge source={providerByOpp.get(o.id) ?? 'NATIVE'} />
+        ),
+    },
+  ];
+  const tabla: ReactNode = (
+    <RecordTable
+      columns={tableColumns}
+      rows={rows}
+      getKey={(o) => o.id}
+      truncatedAt={LIST_LIMIT}
+      empty={{ title: t('crm.opportunitiesEmpty'), hint: t('crm.opportunitiesFromTwentyHint') }}
+    />
+  );
 
   // ─── Vista ARCHIVADAS: lista de oportunidades cerradas y retiradas del tablero (restaurables) ─────────
   // Columnas tipadas (antes eran cabeceras sueltas con las celdas ya pintadas): así la lista de archivadas tiene
@@ -156,20 +201,28 @@ export default async function OpportunitiesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/crm">{t('nav.crm')}</Link> / {t('crm.opportunitiesTitle')}
-      </nav>
       <h1 className="text-title font-semibold tracking-tight">{t('crm.opportunitiesTitle')}</h1>
 
       <Tabs
         tabs={[
-          { label: `${t('filter.active')} (${rows.length})`, content: activas },
+          { label: `${t('filter.active')} (${rows.length})`, content: view === 'table' ? tabla : activas },
           { label: `${t('settings.archivedTitle')} (${archived.length})`, content: archivadas },
         ]}
         actions={
-          <Link href="/crm/opportunities/tasks" className="text-sm text-link underline-offset-2 hover:underline">
-            {t('crm.viewTasksLink')}
-          </Link>
+          <span className="flex items-center gap-4">
+            <ViewSwitch
+              label={t('projects.viewLabel')}
+              active={view}
+              views={OPP_VIEWS.map((v) => ({
+                key: v,
+                label: t(`crm.oppView.${v}` as MessageKey),
+                href: v === 'board' ? '/crm/opportunities' : '/crm/opportunities?view=table',
+              }))}
+            />
+            <Link href="/crm/opportunities/tasks" className="text-sm text-link underline-offset-2 hover:underline">
+              {t('crm.viewTasksLink')}
+            </Link>
+          </span>
         }
       />
     </div>

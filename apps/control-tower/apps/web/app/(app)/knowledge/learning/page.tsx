@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { listLearningItems } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -16,9 +15,6 @@ export default async function LearningPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/knowledge">{t('nav.knowledge')}</Link> / {t('knowledge.learningPathTitle')}
-      </nav>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-title font-semibold tracking-tight">{t('knowledge.learningPathTitle')} <span className="font-normal text-fg-subtle">({items.length})</span></h1>

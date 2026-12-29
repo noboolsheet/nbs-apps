@@ -183,7 +183,7 @@ CT entity: `services`.
 | Name | title | CT→Notion | `name` |
 | Description | rich_text | CT→Notion | `description` |
 | Status | select | CT→Notion | `status` (IDEA/DESIGNING/READY/ACTIVE/PAUSED/RETIRED) |
-| Type | rich_text/select | CT→Notion | `service_type` |
+| Type | rich_text/select | CT→Notion | `service_type` — desde M53 (2026-12-29) uno de `CONSULTING` · `DEVELOPMENT` · `AUTOMATION` · `MARKETING`; al importar una página nueva se lee con `parseServiceType` (código, español o los valores antiguos) y lo que no encaje queda vacío |
 | Capabilities | relation→Capabilities | CT→Notion | (N:M) |
 | Notes | rich_text | CT→Notion | `notes` |
 

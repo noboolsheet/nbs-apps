@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { listAutomations, type AutomationRow } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -23,12 +22,6 @@ export default async function AutomationsListPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <nav className="text-sm text-fg-muted">
-        <Link className="hover:underline" href="/automation">
-          {t('nav.automation')}
-        </Link>{' '}
-        / Automatizaciones
-      </nav>
       <div>
         <h1 className="text-title font-semibold tracking-tight">{t('automation.listTitle')}</h1>
         <p className="text-sm text-fg-muted">{t('automation.listHint')}</p>

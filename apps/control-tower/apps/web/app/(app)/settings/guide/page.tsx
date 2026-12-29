@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import guideMd from '@/content/user-guide.md';
 import { Markdown } from '@/components/markdown';
 import { t } from '@/lib/i18n';
@@ -13,12 +12,6 @@ export const metadata = { title: t('settings.guideTitleLong') };
 export default function GuidePage() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <nav className="text-sm text-fg-muted">
-        <Link href="/settings" className="hover:underline">
-          {t('nav.settings')}
-        </Link>{' '}
-        › Guía de uso
-      </nav>
       <article>
         <Markdown source={guideMd} />
       </article>

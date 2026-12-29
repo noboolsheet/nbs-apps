@@ -16,6 +16,7 @@ import { enumLabel } from '@/lib/labels';
 import { t, type MessageKey } from '@/lib/i18n';
 import { CollabCard } from '@/components/projects/collab-card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ViewSwitch } from '@/components/ui/view-switch';
 import { PROJECT_VIEWS, boardColumns, buildTimeline, parseProjectView, type ProjectView } from '@/lib/project-views';
 import { formatDate } from '@/lib/i18n/format';
 
@@ -120,18 +121,11 @@ export default async function ProjectsPage({
   ];
 
   const switcher = (
-    <span className="inline-flex overflow-hidden rounded-lg border border-line text-sm" role="group" aria-label={t('projects.viewLabel')}>
-      {PROJECT_VIEWS.map((v) => (
-        <Link
-          key={v}
-          href={qs({ view: v })}
-          aria-current={v === view ? 'page' : undefined}
-          className={`px-2.5 py-1 ${v === view ? 'bg-surface-muted font-medium text-fg' : 'text-fg-muted hover:bg-surface-muted'}`}
-        >
-          {t(`projects.view.${v}` as MessageKey)}
-        </Link>
-      ))}
-    </span>
+    <ViewSwitch
+      label={t('projects.viewLabel')}
+      active={view}
+      views={PROJECT_VIEWS.map((v) => ({ key: v, label: t(`projects.view.${v}` as MessageKey), href: qs({ view: v }) }))}
+    />
   );
   const tasksLink = (
     <Link className="text-sm text-link underline-offset-2 hover:underline" href="/tasks">

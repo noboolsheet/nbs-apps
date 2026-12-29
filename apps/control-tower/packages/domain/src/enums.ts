@@ -10,6 +10,11 @@ export const MEMBER_ROLES = ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'] as const; // 
 export const CAPABILITY_STATUS = ['PLANNED', 'DEVELOPING', 'AVAILABLE', 'RETIRED'] as const; // §10
 export const CAPABILITY_MATURITY = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'] as const; // §10
 export const SERVICE_STATUS = ['IDEA', 'DESIGNING', 'READY', 'ACTIVE', 'PAUSED', 'RETIRED'] as const; // §11
+/**
+ * Tipo de servicio (M53, owner 2026-12-29, fase 6 del plan UI/UX). Era texto libre y mezclaba inglés y español
+ * («Consulting», «Consulting & Building», «Building», «Automatizar Procesos»); la owner eligió cuatro fijos.
+ */
+export const SERVICE_TYPE = ['CONSULTING', 'DEVELOPMENT', 'AUTOMATION', 'MARKETING'] as const;
 
 // CRM (ADR-002): pipeline de dominio; `status` derivado OPEN/WON/LOST. 13 estados alineados **1:1 con Twenty**
 // (owner 2026-09-02): el pull/push traduce por identidad, así que el enum de CT es el de Twenty en su mismo orden.
@@ -151,6 +156,32 @@ export type MemberRole = (typeof MEMBER_ROLES)[number];
 export type CapabilityStatus = (typeof CAPABILITY_STATUS)[number];
 export type CapabilityMaturity = (typeof CAPABILITY_MATURITY)[number];
 export type ServiceStatus = (typeof SERVICE_STATUS)[number];
+export type ServiceType = (typeof SERVICE_TYPE)[number];
+
+/**
+ * Lee un tipo de servicio escrito a mano (la propiedad «Type» de Notion, que es texto): el código, su nombre en
+ * español o los valores antiguos. Lo que no reconoce es `null` —el servicio se importa igual, sin tipo—, porque
+ * fallar por esto dejaría la página de Notion sin importar.
+ */
+export function parseServiceType(text: string | null | undefined): ServiceType | null {
+  const v = (text ?? '').trim().toLowerCase();
+  if (!v) return null;
+  const map: Record<string, ServiceType> = {
+    consulting: 'CONSULTING',
+    'consultoría': 'CONSULTING',
+    consultoria: 'CONSULTING',
+    development: 'DEVELOPMENT',
+    desarrollo: 'DEVELOPMENT',
+    building: 'DEVELOPMENT',
+    'consulting & building': 'DEVELOPMENT',
+    automation: 'AUTOMATION',
+    'automatización': 'AUTOMATION',
+    automatizacion: 'AUTOMATION',
+    'automatizar procesos': 'AUTOMATION',
+    marketing: 'MARKETING',
+  };
+  return map[v] ?? null;
+}
 export type OpportunityStage = (typeof OPPORTUNITY_STAGE)[number];
 export type OpportunityStatus = (typeof OPPORTUNITY_STATUS)[number];
 export type ProjectStatus = (typeof PROJECT_STATUS)[number];

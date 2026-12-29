@@ -52,8 +52,18 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   en lista). La leyenda de arriba es también un **filtro**: pulsa un tipo para esconderlo o volver a verlo. Al pulsar
   cualquier cosa se abre una tarjeta con lo que es, de dónde viene, cuándo, y el enlace para abrirla (su panel, o
   Google Calendar si es un evento). Lo hecho o pagado se ve tachado. Un clic en un día abre ese día.
-- **Business** — gobernanza: áreas estratégicas, capacidades, servicios, objetivos (goals) y **Procesos (SOP)**.
-- **CRM** — clientes, contactos y oportunidades (pipeline de ventas). Se alimenta de Twenty. **La ficha de cada
+- **Negocio** — gobernanza: áreas estratégicas, capacidades, servicios, objetivos y **Procesos (SOP)**. Su portada es
+  un **tablero**: los **objetivos** abiertos por área (los urgentes y con la fecha más cercana primero; en rojo si la
+  fecha ya pasó) y los **servicios** con su tipo y cuántas colaboraciones vivas tiene cada uno. Arriba, accesos a
+  áreas, capacidades y procesos con su número. El **tipo de servicio** es uno de cuatro: Consultoría, Desarrollo,
+  Automatización o Marketing.
+- **CRM** — clientes, contactos y oportunidades (pipeline de ventas). Se alimenta de Twenty. Su portada es el
+  **resumen comercial**: lo que hay **en juego** (oportunidades abiertas y su importe), lo que debería **cerrarse en
+  30 días** (en rojo si la fecha ya pasó), el **embudo** por fase del tablero y cuántos clientes y contactos tienes.
+  **Clientes** tiene cuatro vistas: **General** (quiénes son), **Comercial** (oportunidades abiertas, importe y
+  próximo cierre), **Operativa** (colaboraciones vivas y la próxima acción más cercana) y **Financiera** (facturado
+  este año, cobrado, pendiente y vencido). Los **contactos** llevan su avatar con iniciales y el cargo. Las
+  **oportunidades** se ven en el tablero de siempre o en **tabla**, con filtros por cliente, fase y etapa. **La ficha de cada
   cliente** es donde se gestiona tu relación con él: sus **contratos** (pestaña propia), sus colaboraciones, sus
   recursos y documentos, y un resumen con lo que está en vigor y lo que está en marcha.
 - **Colaboraciones** — **todos tus encargos en una sola lista**, sea cual sea el trabajo o el cliente (antes se

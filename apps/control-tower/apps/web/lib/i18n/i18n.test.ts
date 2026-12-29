@@ -93,7 +93,7 @@ describe('i18n', () => {
     // limpieza de "claves sin usar" se las llevaría y la UI mostraría la clave cruda.
     const bases = [
       'table.archived', 'table.restoredToast', 'table.confirmDelete', 'table.confirmPurge', 'table.selected',
-      'table.filterMatches', 'home.indOverdue', 'home.indInvoices', 'home.indInvoicesOverdue', 'home.agendaMore',
+      'table.filterMatches', 'home.indOverdue', 'home.indInvoices', 'home.indInvoicesOverdue', 'home.agendaMore', 'business.liveCollabs', 'business.goalsDone', 'crm.sumOpenCount',
     ];
     for (const base of bases) {
       for (const form of ['one', 'other']) {

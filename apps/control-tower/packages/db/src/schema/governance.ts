@@ -12,7 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { pk, createdAt, updatedAt, archivedAt, inValues, searchVector } from './_shared';
 import { organizations } from './organizations';
-import { CAPABILITY_STATUS, CAPABILITY_MATURITY, SERVICE_STATUS } from './enums';
+import { CAPABILITY_STATUS, CAPABILITY_MATURITY, SERVICE_STATUS, SERVICE_TYPE } from './enums';
 
 // doc 5 §8 — strategic_areas
 export const strategicAreas = pgTable(
@@ -114,6 +114,7 @@ export const services = pgTable(
     index('services_org_idx').on(t.organizationId),
     index('services_search_idx').using('gin', t.searchVector),
     inValues('services_status_check', t.status, SERVICE_STATUS),
+    inValues('services_service_type_check', t.serviceType, SERVICE_TYPE),
   ],
 );
 

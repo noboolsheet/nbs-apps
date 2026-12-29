@@ -1783,6 +1783,18 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **El anillo de foco global no se podía sobreescribir**: estaba fuera de `@layer` y ganaba a cualquier utilidad de
   Tailwind. Se movió a `@layer base` (`globals.css`; anotado en `DESIGN_TOKENS.md`).
 
+### F-47 · Nueve páginas pintaban la ruta de navegación dos veces, y dos guardas de test no corrían nunca ✅ RESUELTO (2026-12-29)
+
+- **Hallado en:** las capturas de la fase 6 del plan UI/UX (Negocio › Procesos salía con «Negocio» arriba y
+  «Negocio / Procesos (SOP)» debajo).
+- **Qué pasaba:** desde la fase 1 la ruta la pinta el shell desde `lib/nav.ts`, pero nueve páginas (Procesos,
+  Biblioteca, Aprendizaje, Bandeja, Integraciones, Automatizaciones, Estado del sistema, Archivados y Guía) y
+  Oportunidades seguían con su `<nav>` escrito a mano. Y la guarda de `confirm()` de la fase 1 no se ejecutaba:
+  `vitest.config.ts` sólo recogía `components/**/*.test.tsx` y ella es `.test.ts`.
+- **Cómo se resolvió:** fuera las diez rutas a mano; `vitest.config.ts` recoge también `components/**/*.test.ts` (la
+  guarda de `confirm()` corre y pasa); y una guarda nueva, `components/ui/breadcrumbs.test.ts`, falla si una página
+  pinta un `<nav>` sin `aria-label` (los legítimos —indicadores de Inicio, resumen del CRM— lo llevan).
+
 ### F-46 · Los tests de la cola de trabajos se llevaban los syncs reales de la base de dev ✅ RESUELTO (2026-12-29)
 
 - **Qué pasaba:** `processNextJob` reclama el primer PENDING **de toda la tabla** (es lo correcto para el worker), y

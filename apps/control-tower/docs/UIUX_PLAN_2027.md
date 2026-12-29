@@ -10,7 +10,7 @@
 > | 3 · Tablas, formularios y fichas | ✅ 2026-12-29. Barra común en `DataTable` (filtrar, ordenar, agrupar, columnas, densidad, vistas), etiquetas de lo aplicado, encabezado fijo, alcance de la selección y menú contextual · vistas guardadas (M52) · panel en grupos, 560 px, barra fija y errores por campo. Las pestañas de la ficha, en la fase 5 (como estaba escrito). Desvíos, abajo |
 > | 4 · Inicio y Tareas | ✅ 2026-12-29. Saludo y fecha · cuatro indicadores · trabajo de hoy (65 %) y agenda (35 %) en el primer pantallazo · sistema en una línea si va bien · «Sin planificación» y «＋ Definir próxima acción» · Tareas con siete vistas y entrada rápida. los indicadores, confirmados por la owner |
 > | 5 · Colaboraciones y Calendario | ✅ 2026-12-29. Colaboraciones en tabla · tablero · tarjetas · cronograma; ficha en ocho pestañas con «＋ Definir / Cambiar la próxima acción»; Calendario con Semana y Día en cuadrícula horaria (solapes, franja de día completo, línea de la hora), Agenda, leyenda que filtra y popover por cosa |
-> | 6 · CRM y Negocio | ⬜ pendiente |
+> | 6 · CRM y Negocio | ✅ 2026-12-29. Resumen comercial en `/crm` · Clientes en vistas General/Comercial/Operativa/Financiera · contactos con avatar · Oportunidades en tablero o tabla · Negocio como tablero de objetivos y servicios · tipo de servicio en cuatro valores fijos (M53) y fuera el `slug` |
 > | 7 · Conocimiento y Documentos | ⬜ pendiente |
 > | 8 · MariFer | ⬜ pendiente |
 > | 9 · Sistema y Ajustes | ⬜ pendiente |
@@ -194,6 +194,22 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   está en el panel: sale de la tabla en la fase 6.
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
+
+## Fase 6 — hecho (2026-12-29)
+
+Lo que se apartó de la tabla de abajo, y por qué:
+- **Tipo de servicio:** la owner eligió **cuatro valores fijos** (Consultoría · Desarrollo · Automatización ·
+  Marketing). M53 tradujo los cinco que había: «Consulting» → Consultoría, «Consulting & Building» → Desarrollo,
+  «Building» (Presencia digital) → Marketing, «Automatizar Procesos» → Automatización. Lo que llega de Notion se lee
+  con `parseServiceType`; lo que no encaja queda vacío en vez de romper la importación.
+- **Vistas de Clientes:** predefinidas (`?view=`), no vistas guardadas de `saved_views`: son las cuatro del plan y
+  cambian las **columnas**, no los filtros. Las tres no generales se **derivan** de oportunidades, colaboraciones y
+  facturas (`lib/crm-summary.ts`); ninguna cifra se guarda, y ningún dato del CRM que sirva para decidir (E-19) entra.
+- **Resumen comercial:** el embudo usa las columnas del tablero sin la de cerradas (una abierta nunca está ahí). La
+  barra mide el importe; si no hay importes, el número.
+- **Negocio:** objetivos abiertos agrupados por área y servicios con sus colaboraciones vivas. Sin áreas, los
+  objetivos salen en «Sin área estratégica» (así está hoy la base de la owner).
+- **Fuera de la fase:** F-47 (rutas de navegación duplicadas en nueve páginas y dos guardas de test que no corrían).
 
 ## Fase 5 — hecho (2026-12-29)
 
