@@ -17,6 +17,7 @@ import {
   Briefcase,
   Building2,
   Clock,
+  FileText,
   FolderKanban,
   GalleryVerticalEnd,
   GraduationCap,
@@ -79,6 +80,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   learning_item: GraduationCap,
   resource: Server,
   payment: Wallet,
+  document: FileText,
 };
 
 /**

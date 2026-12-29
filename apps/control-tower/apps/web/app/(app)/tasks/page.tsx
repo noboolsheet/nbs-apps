@@ -298,10 +298,12 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           // Vencidas: TODAS las activas con fecha pasada (incl. subtareas y tareas de oportunidad), en caja roja.
           return (
             <section key={key} className="flex flex-col gap-2 rounded-lg border border-danger-border bg-danger-soft p-3">
-              <div className="flex items-baseline gap-2">
-                <h2 className="text-block font-semibold text-danger">{BUCKET_LABEL.OVERDUE.label}</h2>
-                <span className="text-xs text-fg-subtle">({overdue.length})</span>
-                <span className="text-xs text-fg-subtle">{t('tasks.blockedHint')}</span>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                {/* Sobre el fondo rojo suave, el par de tokens pensado para él (con `text-danger`/`fg-subtle` no
+                    llegaba a 4,5:1). */}
+                <h2 className="text-block font-semibold text-danger-soft-fg">{BUCKET_LABEL.OVERDUE.label}</h2>
+                <span className="text-xs text-danger-soft-fg">({overdue.length})</span>
+                <span className="text-xs text-danger-soft-fg">{t('tasks.blockedHint')}</span>
               </div>
               <RecordTable
                 columns={overdueColumns}

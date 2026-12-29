@@ -77,6 +77,14 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   El **tipo de servicio** es un enum cerrado (`SERVICE_TYPE`, M53: Consultoría · Desarrollo · Automatización ·
   Marketing) y lo que llega de Notion pasa por `parseServiceType`. **Una página no escribe su ruta de navegación**
   (la pinta el shell) y un `<nav>` de página lleva `aria-label`: lo vigila `components/ui/breadcrumbs.test.ts`.
+- **Validación y responsive (fase 11 UI/UX, 2026-12-30; el plan UI/UX está COMPLETO):** `node scripts/uiux-validate.mjs
+  '<cookie>' <carpeta> [a11y|objectives|all]` pasa axe (WCAG 2.2 AA) por todas las secciones en claro/oscuro/móvil/
+  tablet, comprueba el foco de los diálogos y mide los diez objetivos del §20 (`scripts/uiux-objectives.mjs`). Se dejó a
+  **cero incidencias**: pásalo al tocar el shell, una primitiva o un color, y **sólo contra una organización de
+  prueba** (crea una tarea). Por debajo de `lg` (1024 px) la barra lateral es un **menú superpuesto** (`inert` cerrada)
+  y `components/mobile-nav.tsx` pinta la barra inferior (Inicio · Agenda · Tareas · Capturar · Buscar · Menú); sigue
+  sin haber barra superior. **Nada del shell usa `useSearchParams`**: su `Suspense` partía el HTML y rompía 24
+  comprobaciones del e2e (que cuenta líneas). ⌘K busca también **documentos** por nombre (`SEARCH_NAME_ONLY_TYPES`).
 - **Portafolio (fase 10 UI/UX, 2026-12-29, addendum de ADR-001):** **publicable** (`visibility`) es un permiso y
   **publicado** (`status`) un hecho; el servidor exige la comprobación de confidencialidad para lo primero y lo primero
   para lo segundo (`portfolioBlocker` en `@ct/domain/portfolio`). Portada y comprobación en `portfolio_items` (**M55**);
@@ -117,7 +125,7 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   canales y promoción a la Biblioteca).
 - **⚑ Plan de rediseño UI/UX (2026-12-27):** `docs/UIUX_PLAN_2027.md`, sacado del análisis heurístico que encargó la
   owner. Sigue la barra lateral sin cabecera, no hay selector de ámbito y se adoptan la paleta índigo y Lucide. La fase 0
-  es **F-44**; lo que deja fuera, **E-21**. **Fases 0 y 1 cerradas** (2026-12-28): paleta con escala de superficies
+  es **F-44**; lo que deja fuera, **E-21**. **Plan COMPLETO el 2026-12-30** (fases 0–11). **Fases 0 y 1 cerradas** (2026-12-28): paleta con escala de superficies
   (`scripts/check-contrast.mjs`), Lucide y primitivas nuevas (ver `docs/DESIGN_TOKENS.md`).
 - **`docs/FINDINGS_AND_DEFERRED.md`** = backlog vivo (hallazgos `F-*` y diferidos `E-*`, con estado 🔴/🟡/🟢).
 - **`docs/adr/`** + **`docs/DECISIONS_FROZEN.md`** = decisiones de arquitectura (por qué es como es). Hay **ADR-001..011**

@@ -108,7 +108,6 @@ export default async function CalendarPage({
             <li key={k}>
               <Link
                 href={href({ hide: next })}
-                aria-pressed={!off}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${
                   off ? 'border-line text-fg-subtle line-through' : 'border-line bg-surface text-fg'
                 }`}
@@ -116,6 +115,8 @@ export default async function CalendarPage({
                 <span aria-hidden className={`h-3 border-l-4 ${KIND_CLS[k]}`} />
                 {t(`calendar.kind.${k}` as MessageKey)}
                 <span className="tabular-nums text-fg-subtle">{countByKind.get(k) ?? 0}</span>
+                {/* Un enlace no admite `aria-pressed`: el estado se dice con texto (el tachado sólo se ve). */}
+                <span className="sr-only">{off ? t('calendar.kindOff') : t('calendar.kindOn')}</span>
               </Link>
             </li>
           );

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronRight, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { NAV_COUNTS, NAV_GROUPS, navLabel, type NavCounts, type NavSection } from '@/lib/nav';
 import { VisitTracker } from './frequent-links';
@@ -13,6 +13,7 @@ import { UserMenu } from './user-menu';
 import { QuickNotes, type QuickNoteRow } from './home/quick-notes';
 import { Tooltip } from './ui/tooltip';
 import { FavoriteLinks, type FavoriteItem } from './favorites';
+import { OPEN_NAV_EVENT, type OpenNavDetail } from './mobile-nav';
 
 /**
  * Navegación principal. Las secciones, sus grupos y sus subpáginas viven en `lib/nav.ts`, que comparte con
@@ -30,7 +31,13 @@ import { FavoriteLinks, type FavoriteItem } from './favorites';
  *   preferencia de este navegador, como los recientes.
  * - **Contadores** sólo donde piden una acción y salen baratos (`NAV_COUNTS`): tareas vencidas y capturas por
  *   procesar. Si la sección está plegada, su número sube a la sección.
+ *
+ * **Fase 11 (responsive):** por debajo de `lg` (1024 px) la barra no ocupa sitio: es un **menú superpuesto** que se
+ * abre desde la barra inferior (`MobileNav`) y se cierra con Escape, el fondo, la ✕ o al navegar. Cerrada, es
+ * `inert`, así que ni el Tab ni un lector de pantalla entran en ella. Ahí nunca va contraída: la contracción es una
+ * preferencia del escritorio.
  */
+const DESKTOP_QUERY = '(min-width: 1024px)';
 const PREFS_KEY = 'ct.sidebar.v1';
 type Prefs = { collapsed: boolean; open: string[] };
 
@@ -104,7 +111,8 @@ function SectionRow({ section, pathname, collapsed, prefs, update, counts }: Row
       href={section.href}
       aria-current={pathname === section.href ? 'page' : undefined}
       aria-label={collapsed ? label : undefined}
-      className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm ${
+      // `min-h-8`: objetivo táctil de 32 px (WCAG 2.2, 2.5.8 pide 24; fase 11 del plan UI/UX).
+      className={`flex min-h-8 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm ${
         collapsed ? 'justify-center' : ''
       } ${active ? 'bg-accent-soft font-medium text-accent-soft-fg' : 'text-fg-muted hover:bg-surface-muted hover:text-fg'}`}
     >
@@ -140,7 +148,7 @@ function SectionRow({ section, pathname, collapsed, prefs, update, counts }: Row
                   : [...prefs.open, section.href],
               })
             }
-            className="ml-0.5 shrink-0 rounded-lg p-1 text-fg-subtle hover:bg-surface-muted hover:text-fg"
+            className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-muted hover:text-fg"
           >
             <ChevronRight
               size={14}
@@ -160,7 +168,7 @@ function SectionRow({ section, pathname, collapsed, prefs, update, counts }: Row
                 <Link
                   href={href}
                   aria-current={pathname === href ? 'page' : undefined}
-                  className={`flex items-center gap-2 rounded-lg px-2 py-1 text-sm ${
+                  className={`flex min-h-7 items-center gap-2 rounded-lg px-2 py-1 text-sm ${
                     here
                       ? 'font-medium text-accent-soft-fg'
                       : 'text-fg-muted hover:bg-surface-muted hover:text-fg'
@@ -198,85 +206,157 @@ export function Sidebar({
     setPrefs(p);
     writePrefs(p);
   };
-  const collapsed = prefs.collapsed;
+  // En el servidor se supone escritorio; en móvil la barra está fuera de la pantalla y el cambio no se ve.
+  const [desktop, setDesktop] = useState(true);
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_QUERY);
+    const sync = () => {
+      setDesktop(mq.matches);
+      if (mq.matches) setOverlayOpen(false);
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    const onOpen = (e: Event) => {
+      restoreRef.current = document.activeElement as HTMLElement | null;
+      setOverlayOpen(true);
+      const capture = (e as CustomEvent<OpenNavDetail>).detail?.capture;
+      // Tras pintarse: «Capturar» va directo al bloc de notas; «Menú», al primer enlace.
+      window.setTimeout(() => {
+        const target = capture
+          ? navRef.current?.querySelector<HTMLElement>('[data-quick-note-input]')
+          : navRef.current?.querySelector<HTMLElement>('[data-close-nav]');
+        target?.focus();
+      }, 50);
+    };
+    window.addEventListener(OPEN_NAV_EVENT, onOpen);
+    return () => {
+      mq.removeEventListener('change', sync);
+      window.removeEventListener(OPEN_NAV_EVENT, onOpen);
+    };
+  }, []);
+  const closeOverlay = () => {
+    setOverlayOpen(false);
+    restoreRef.current?.focus?.();
+  };
+  // Al navegar se cierra: el enlace ya ha hecho su trabajo.
+  useEffect(() => setOverlayOpen(false), [pathname]);
+  useEffect(() => {
+    if (!overlayOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeOverlay();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [overlayOpen]);
+  const collapsed = desktop && prefs.collapsed;
+  const hidden = !desktop && !overlayOpen;
 
   return (
-    <nav
-      aria-label={t('nav.main')}
-      className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-line bg-surface-sidebar transition-[width] motion-reduce:transition-none ${
-        collapsed ? 'w-16' : 'w-60'
-      }`}
-    >
-      {/* Cabecera FUERA de la zona con scroll: un contenedor con `overflow` recorta lo que sobresale, y el menú
+    <>
+      {overlayOpen && !desktop && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+          onClick={closeOverlay}
+        />
+      )}
+      <nav
+        ref={navRef}
+        aria-label={t('nav.main')}
+        inert={hidden}
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[85vw] shrink-0 flex-col border-r border-line bg-surface-sidebar shadow-xl transition-transform motion-reduce:transition-none lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:max-w-none lg:translate-x-0 lg:shadow-none lg:transition-[width] ${
+          hidden ? '-translate-x-full' : 'translate-x-0'
+        } ${collapsed ? 'lg:w-16' : 'lg:w-60'}`}
+      >
+        {/* Cabecera FUERA de la zona con scroll: un contenedor con `overflow` recorta lo que sobresale, y el menú
         de «＋ Crear» es más ancho que la barra. */}
-      <div className={`flex items-center gap-2 px-3 pb-1 pt-5 ${collapsed ? 'flex-col' : 'pl-5'}`}>
-        <img src="/control-tower-icono.png" alt="" width={22} height={22} className="rounded" />
-        {!collapsed && (
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
-            {t('login.controlTower')}
-          </span>
-        )}
-        <GlobalSearch />
-        <CreateMenu twentyUrl={twentyUrl} />
-      </div>
-      <div
-        className={`flex min-h-0 flex-1 flex-col gap-1 p-3 ${
-          // Contraída sólo hay iconos y cabe sin scroll; sin `overflow` el tooltip puede salir por la derecha.
-          collapsed ? '' : 'overflow-y-auto overflow-x-hidden'
-        }`}
-      >
-        {NAV_GROUPS.map((g, i) => (
-          <div key={g.key} className={i > 0 ? 'mt-3' : ''}>
-            {collapsed ? (
-              i > 0 && <hr className="mb-3 border-line" />
-            ) : (
-              <p className="px-2 pb-1 text-xs font-medium text-fg-subtle">{t(g.key)}</p>
-            )}
-            <ul className="flex flex-col gap-0.5">
-              {g.sections.map((s) => (
-                <SectionRow
-                  key={s.href}
-                  section={s}
-                  pathname={pathname}
-                  collapsed={collapsed}
-                  prefs={prefs}
-                  update={update}
-                  counts={counts}
-                />
-              ))}
-            </ul>
-          </div>
-        ))}
-        {!collapsed && (
-          <>
-            <FavoriteLinks favorites={favorites} />
-            {/* Debajo de los favoritos, el bloc de notas (a mano desde cualquier página). */}
-            <hr className="my-2 border-line" />
-            {quickNotes && <QuickNotes notes={quickNotes} />}
-          </>
-        )}
-      </div>
-      <div
-        className={`flex items-center gap-2 p-3 pt-2 ${collapsed ? 'flex-col' : 'justify-between'}`}
-      >
-        <VisitTracker />
-        <UserMenu user={user} showName={!collapsed} />
-        <Tooltip label={collapsed ? t('nav.expand') : t('nav.collapse')} side="right">
-          <button
-            type="button"
-            onClick={() => update({ ...prefs, collapsed: !collapsed })}
-            aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
-            aria-pressed={collapsed}
-            className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-muted hover:text-fg"
-          >
-            {collapsed ? (
-              <PanelLeftOpen size={16} aria-hidden />
-            ) : (
-              <PanelLeftClose size={16} aria-hidden />
-            )}
-          </button>
-        </Tooltip>
-      </div>
-    </nav>
+        <div
+          className={`flex items-center gap-2 px-3 pb-1 pt-5 ${collapsed ? 'flex-col' : 'pl-5'}`}
+        >
+          <img src="/control-tower-icono.png" alt="" width={22} height={22} className="rounded" />
+          {!collapsed && (
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">
+              {t('login.controlTower')}
+            </span>
+          )}
+          <GlobalSearch />
+          <CreateMenu twentyUrl={twentyUrl} />
+          {!desktop && (
+            <button
+              type="button"
+              data-close-nav
+              onClick={closeOverlay}
+              aria-label={t('mobile.closeMenu')}
+              className="flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg"
+            >
+              <X size={18} aria-hidden />
+            </button>
+          )}
+        </div>
+        <div
+          className={`flex min-h-0 flex-1 flex-col gap-1 p-3 ${
+            // Contraída sólo hay iconos y cabe sin scroll; sin `overflow` el tooltip puede salir por la derecha.
+            collapsed ? '' : 'overflow-y-auto overflow-x-hidden'
+          }`}
+        >
+          {NAV_GROUPS.map((g, i) => (
+            <div key={g.key} className={i > 0 ? 'mt-3' : ''}>
+              {collapsed ? (
+                i > 0 && <hr className="mb-3 border-line" />
+              ) : (
+                <p className="px-2 pb-1 text-xs font-medium text-fg-subtle">{t(g.key)}</p>
+              )}
+              <ul className="flex flex-col gap-0.5">
+                {g.sections.map((s) => (
+                  <SectionRow
+                    key={s.href}
+                    section={s}
+                    pathname={pathname}
+                    collapsed={collapsed}
+                    prefs={prefs}
+                    update={update}
+                    counts={counts}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
+          {!collapsed && (
+            <>
+              <FavoriteLinks favorites={favorites} />
+              {/* Debajo de los favoritos, el bloc de notas (a mano desde cualquier página). */}
+              <hr className="my-2 border-line" />
+              {quickNotes && <QuickNotes notes={quickNotes} />}
+            </>
+          )}
+        </div>
+        <div
+          className={`flex items-center gap-2 p-3 pt-2 ${collapsed ? 'flex-col' : 'justify-between'}`}
+        >
+          <VisitTracker />
+          <UserMenu user={user} showName={!collapsed} />
+          {desktop && (
+            <Tooltip label={collapsed ? t('nav.expand') : t('nav.collapse')} side="right">
+              <button
+                type="button"
+                onClick={() => update({ ...prefs, collapsed: !collapsed })}
+                aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
+                aria-pressed={collapsed}
+                className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-muted hover:text-fg"
+              >
+                {collapsed ? (
+                  <PanelLeftOpen size={16} aria-hidden />
+                ) : (
+                  <PanelLeftClose size={16} aria-hidden />
+                )}
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      </nav>
+    </>
   );
 }

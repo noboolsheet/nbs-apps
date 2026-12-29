@@ -6,6 +6,7 @@ import { Breadcrumbs } from './ui/breadcrumbs';
 import { ConfirmHost } from './ui/confirm-dialog';
 import { ToastHost } from './ui/toast';
 import { Shortcuts } from './shortcuts';
+import { MobileNav } from './mobile-nav';
 import type { QuickNoteRow } from './home/quick-notes';
 import type { NavCounts } from '@/lib/nav';
 import { FavoriteToggle, type FavoriteItem } from './favorites';
@@ -32,7 +33,9 @@ export function AppShell({
   return (
     <div className="flex min-h-screen">
       <Sidebar user={user} quickNotes={quickNotes} counts={navCounts} favorites={favorites} twentyUrl={twentyUrl} />
-      <main className="min-w-0 flex-1 p-6">
+      {/* Por debajo de `lg` la barra lateral es superpuesta y deja el ancho entero; el `pb` deja sitio a la barra
+          inferior (fase 11 del plan UI/UX). */}
+      <main className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6">
         {/* Ruta de navegación (fase 1 del plan UI/UX), que sale del mapa de `lib/nav.ts`, y la estrella de favoritos
             (fase 2). Ninguna página declara ninguna de las dos. */}
         <div className="flex min-h-8 items-start justify-between gap-2">
@@ -55,6 +58,7 @@ export function AppShell({
       <ConfirmHost />
       <ToastHost />
       <Shortcuts />
+      <MobileNav />
     </div>
   );
 }

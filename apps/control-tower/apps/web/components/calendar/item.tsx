@@ -11,7 +11,8 @@ import { KIND_CLS, KIND_FILL } from '@/lib/calendar-kinds';
 
 /** El nombre que se enseña: los vencimientos de plantilla, por su tipo; las facturas, por su número. */
 export function itemName(it: CalendarItem): string {
-  if (it.kind === 'fiscal') return it.fiscalKind === 'CUSTOM' && it.title ? it.title : enumLabel(it.fiscalKind ?? 'CUSTOM');
+  if (it.kind === 'fiscal')
+    return it.fiscalKind === 'CUSTOM' && it.title ? it.title : enumLabel(it.fiscalKind ?? 'CUSTOM');
   if (it.kind === 'invoice_due') return t('home.agendaInvoice', { number: it.title ?? '' });
   return it.title ?? t('common.untitled');
 }
@@ -55,14 +56,25 @@ export function CalendarItemButton({
           {it.time && <span className="tabular-nums text-fg-muted">{it.time} </span>}
           {name}
         </span>
-        {showContext && it.context && <span className="block truncate text-fg-subtle">{it.context}</span>}
+        {showContext && it.context && (
+          <span className="block truncate text-fg-subtle">{it.context}</span>
+        )}
       </span>
     );
   const done = it.done ? 'text-fg-subtle line-through' : '';
+  // El tipo lo dice el color del borde; para un lector de pantalla, con texto al final del botón.
+  const kindText = (
+    <span className="sr-only">{` · ${t(`calendar.kind.${it.kind}` as MessageKey)}`}</span>
+  );
   return (
     <Popover
       label={`${t(`calendar.kind.${it.kind}` as MessageKey)}: ${name}`}
-      trigger={trigger}
+      trigger={
+        <>
+          {trigger}
+          {kindText}
+        </>
+      }
       className={className ?? 'relative min-w-0'}
       style={style}
       panelClassName="w-80"

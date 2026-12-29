@@ -113,6 +113,26 @@ pintar anillo. Las primitivas `Button` y `fieldCls` declaran además su
 **Regla:** en un control nuevo no hace falta añadir nada; si le pones un fondo que tape el anillo, usa la utilidad
 `focus-visible:outline-ring` con el offset que corresponda, nunca `outline-none` a secas.
 
+## Accesibilidad y responsive (fase 11 del plan UI/UX, 2026-12-30)
+- **La validación es un script**: `node scripts/uiux-validate.mjs '<cookie>' <carpeta>` pasa axe (WCAG 2.2 AA) por
+  todas las secciones en claro, oscuro, móvil y tablet, comprueba el foco de los diálogos y mide los objetivos del §20.
+  **Pásalo al tocar el shell, una primitiva o un color**: a cero incidencias es como se dejó.
+- **Reducción de movimiento**: una regla global en `globals.css` deja a ~0 toda transición y animación cuando el
+  sistema lo pide. Un `motion-reduce:` en un componente ya no hace falta, aunque no estorba.
+- **Objetivos táctiles**: ≥ 24 × 24 o con espacio alrededor (2.5.8). En la barra lateral, filas de 32 px.
+- **Un control necesita nombre propio.** Una etiqueta visual que no es `<label>` no cuenta, así que lleva `aria-label`.
+  Al revés, si el botón ya tiene texto, no le pongas un `aria-label` distinto (2.5.3): añade lo que falte con
+  `sr-only`.
+- **`aria-hidden` nunca envuelve algo enfocable.** Para ocultar el adorno de un gráfico, oculta el eje y las
+  etiquetas, no los objetivos de foco.
+- **Avatares**: los fondos son tonos 600–700 para que las iniciales en blanco lleguen a 4,5:1.
+- **Responsive**:
+  - Desde `lg` (1024 px), barra lateral fija.
+  - Por debajo, menú superpuesto (`inert` cerrado) y `MobileNav` abajo. No hay barra superior en ningún tamaño.
+  - El `main` deja `pb-24` para esa barra.
+  - Un componente del shell no debe usar `useSearchParams`: obliga a un `Suspense` y parte el HTML en dos trozos (ver
+    `BUILD_LOG.md`, 2026-12-30).
+
 ## Modo oscuro
 Automático por `prefers-color-scheme` (como el SO). Los tokens ya son **toggle-ready**: para añadir un selector manual,
 basta poner `data-theme="dark"|"light"` en `<html>` (gana al del sistema); los overrides ya están en el CSS.

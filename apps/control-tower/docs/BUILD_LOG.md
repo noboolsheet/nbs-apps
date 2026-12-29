@@ -5,11 +5,11 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
-> **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
+> **⚑ DÓNDE NOS QUEDAMOS (2026-12-30).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 10 cerradas** (la 10, Portafolio, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **COMPLETO: fases 0 a 11 cerradas** (la 11, validación, el 2026-12-30). La 2 (2026-12-28) trajo la barra lateral en grupos,
 > Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
-> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 11** (validación: accesibilidad, responsive y objetivos medidos). El
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Lo último: axe sin incidencias, responsive por debajo de 1024 px y los diez objetivos del §20 cumplidos (`scripts/uiux-validate.mjs`). Lo que queda es de la owner: probarlo en su teléfono y meter sus datos reales. El
 > worker local se recreó el 2026-12-29 y la cola está al día.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
@@ -48,6 +48,29 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — UI/UX fase 11: validación · **fase 11 cerrada, plan UI/UX completo**
+
+- **`scripts/uiux-validate.mjs`** (+ `uiux-objectives.mjs`; dependencia de desarrollo nueva: `axe-core`):
+  - axe WCAG 2.2 AA en 53 vistas (claro, oscuro, móvil y tablet);
+  - foco en los diálogos y en el menú superpuesto;
+  - medición de los diez objetivos del §20.
+- **Accesibilidad.** La primera pasada encontró cinco reglas rotas y quedaron a cero:
+  - objetivos táctiles de la barra lateral;
+  - campos del panel sin nombre;
+  - contraste de cuatro avatares y de la caja de vencidas;
+  - `aria-pressed` en enlaces y nombre de los eventos distinto de lo que se ve;
+  - un gráfico `aria-hidden` con foco dentro.
+  Además, reducción de movimiento global.
+- **Responsive.** Por debajo de 1024 px, la barra lateral pasa a menú superpuesto (`inert` si está cerrada) y hay una
+  barra inferior con Inicio · Agenda · Tareas · Capturar · Buscar · Menú (`components/mobile-nav.tsx`). Sin barra
+  superior. **Cuidado:** `MobileNav` no usa `useSearchParams`. Con él hacía falta un `Suspense`, y su segundo trozo de
+  streaming partía el HTML en dos líneas: el e2e cuenta líneas con `grep -c` y fallaron 24 comprobaciones.
+- **Búsqueda.** ⌘K encuentra los **documentos** por nombre (no tienen `search_vector`, `SEARCH_NAME_ONLY_TYPES`) y lleva
+  al explorador con el documento abierto. Antes no salían: era el objetivo «encontrar un documento conocido».
+- **Objetivos del §20:** los diez cumplidos (tabla en `UIUX_PLAN_2027.md`, fase 11).
+- Verificado: typecheck · lint · unit **317** · integración **260** (+1, búsqueda de documentos) · build · e2e ·
+  validador entero.
 
 ## 2026-12-29 — UI/UX fase 10: Portafolio · **fase 10 cerrada**
 

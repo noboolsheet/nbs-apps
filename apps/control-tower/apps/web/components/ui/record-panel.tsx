@@ -847,6 +847,7 @@ function FieldControl({
     return (
       <textarea
         className={`${inputCls} min-h-20`}
+          aria-label={field.label}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
@@ -869,6 +870,7 @@ function FieldControl({
     const choices = value && !options.includes(value) ? [value, ...options] : options;
     return (
       <select
+        aria-label={field.label}
         className={inputCls}
         value={value}
         disabled={disabled}
@@ -907,6 +909,7 @@ function FieldControl({
       <label className="inline-flex items-center gap-2">
         <input
           type="checkbox"
+            aria-label={field.label}
           className="h-4 w-4 accent-primary"
           checked={value === 'true'}
           disabled={disabled}
@@ -942,6 +945,7 @@ function FieldControl({
   }
   return (
     <input
+      aria-label={field.label}
       className={inputCls}
       type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
       value={value}

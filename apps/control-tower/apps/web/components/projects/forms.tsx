@@ -92,6 +92,7 @@ export function TaskDueDateControl({ id, current }: { id: string; current: strin
     <span className="inline-flex items-center gap-1">
       <input
         type="date"
+        aria-label={t('tasks.reschedule')}
         className={inputCls}
         value={value}
         disabled={busy}

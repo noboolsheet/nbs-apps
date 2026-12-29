@@ -13,7 +13,8 @@ export function initialsFrom(name: string): string {
 }
 
 // Paleta de fondos para iniciales (tonos "soft" fijos, legibles en claro y oscuro con texto blanco).
-const BG_PALETTE = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777', '#2563eb'];
+// Tonos 600–700: todos dan ≥ 4,5:1 con las iniciales en blanco (WCAG 1.4.3; fase 11 del plan UI/UX).
+const BG_PALETTE = ['#4f46e5', '#0e7490', '#047857', '#b45309', '#dc2626', '#7c3aed', '#be185d', '#2563eb'];
 
 /** Color de fondo estable para un nombre (mismo nombre → mismo color). */
 function bgFor(name: string): string {

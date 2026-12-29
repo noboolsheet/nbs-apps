@@ -19,7 +19,8 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
 > encargó la owner. Sus correcciones inmediatas están en **F-44**, y lo que deja fuera (con el selector de ámbito ❌), en
-> **E-21**. **F-44 quedó cerrado el mismo día** (los 12 puntos). Queda un dato para la owner: elegir `Europe/Rome`. El
+> **E-21**. **El plan quedó completo el 2026-12-30** (fase 11: validación WCAG 2.2 AA, responsive y los diez objetivos
+> del §20 medidos). **F-44 quedó cerrado el mismo día** (los 12 puntos). Queda un dato para la owner: elegir `Europe/Rome`. El
 > «alondra» duplicado se archivó el 2026-12-28.
 
 > **⚑ Nota (2026-12-27): ya no hay servidor.** El servidor casero (vibox) se **apagó el 2026-12-26 y no vuelve**; CT
@@ -129,8 +130,8 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 >   Notion; de paso, el borrado duro ya limpia las notas y los punteros de sync en un único sitio
 >   (`deleteRecordTraces`) · ❌ **E-16 DESCARTADO (2026-09-26)** — los ficheros siguen viviendo en Drive y CT guarda
 >   el enlace · **E-17** exportar datos de negocio e informes de evolución.
-> - **NO son deuda, comprobado:** el diseño **responsive** es decisión de alcance del owner (sólo escritorio,
->   2026-08-30) y el atajo **⌘K ya existe**.
+> - **NO son deuda, comprobado:** el atajo **⌘K ya existe**. El diseño **responsive** era decisión de alcance (sólo
+>   escritorio, 2026-08-30), y se hizo el 2026-12-30 en la fase 11 del plan UI/UX.
 
 ---
 
@@ -861,8 +862,8 @@ El detalle cronológico está en [`BUILD_LOG.md`](./BUILD_LOG.md); las decisione
 > en 26.700 líneas propias.
 >
 > **Dos cosas que la revisión dio por malas y NO lo son** (corregido tras comprobarlas contra el código):
-> - **Responsive/móvil**: no es deuda, es **decisión de alcance del owner (2026-08-30)** — la UI es sólo escritorio.
->   Queda como estaba en `AUDIT_UIUX_2026-08-30.md`; se reabre sólo si entra uso móvil o colaboradores (E-11).
+> - **Responsive/móvil**: no era deuda, era **decisión de alcance del owner (2026-08-30)**. ✅ Se reabrió con el plan
+>   UI/UX y se hizo el 2026-12-30 (fase 11: menú superpuesto y barra inferior por debajo de 1024 px).
 > - **Atajo ⌘K**: **ya existe** (`global-search.tsx:33`, ⌘/Ctrl+K con `preventDefault`). No hay nada que hacer.
 
 ### F-26 · No existen pantallas propias de error ni de 404 ✅ RESUELTO (2026-09-01)

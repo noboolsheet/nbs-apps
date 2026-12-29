@@ -17,6 +17,7 @@ import {
   learningItems,
   resources,
   payments,
+  documents,
 } from '@ct/db/schema';
 import { orgEq, type OrgContext } from '../auth/index';
 
@@ -58,7 +59,8 @@ interface SearchTarget {
   table: PgTable;
   orgCol: AnyPgColumn;
   idCol: AnyPgColumn;
-  vectorCol: AnyPgColumn;
+  /** Sin `search_vector` (documentos: sólo se guarda el nombre), se busca sólo por subcadena del título. */
+  vectorCol?: AnyPgColumn;
   /** Columna de archivado: lo archivado se oculta de sus listas, así que tampoco debe salir aquí. */
   archivedCol: AnyPgColumn;
   title: SQL;
@@ -111,11 +113,17 @@ const TARGETS: SearchTarget[] = [
   { type: 'review_item', label: 'Por revisar', table: reviewItems, orgCol: reviewItems.organizationId, idCol: reviewItems.id, vectorCol: reviewItems.searchVector, archivedCol: reviewItems.archivedAt, title: sql`${reviewItems.title}`, href: (id) => `/knowledge/review?rec=review_item:${id}`, status: reviewItems.status },
   { type: 'learning_item', label: 'Aprendizaje', table: learningItems, orgCol: learningItems.organizationId, idCol: learningItems.id, vectorCol: learningItems.searchVector, archivedCol: learningItems.archivedAt, title: sql`${learningItems.title}`, href: (id) => `/knowledge/learning/${id}`, kind: learningItems.kind, status: learningItems.status, internalType: 'learning_item' },
   { type: 'resource', label: 'Recursos', table: resources, orgCol: resources.organizationId, idCol: resources.id, vectorCol: resources.searchVector, archivedCol: resources.archivedAt, title: sql`${resources.name}`, href: (id) => `/resources/${id}`, kind: resources.type, status: resources.status, internalType: 'resource' },
+  // Documentos (fase 11 del plan UI/UX, objetivo «encontrar un documento conocido en <10 s»): no tienen
+  // `search_vector` —de un documento sólo se guarda el nombre y la carpeta, nunca el contenido— así que se buscan
+  // por subcadena. Llevan al explorador con el documento abierto en la vista previa.
+  { type: 'document', label: 'Documentos', table: documents, orgCol: documents.organizationId, idCol: documents.id, archivedCol: documents.archivedAt, title: sql`${documents.name}`, href: (id) => `/knowledge/documents?doc=${id}`, internalType: 'document' },
   { type: 'payment', label: 'MariFer', table: payments, orgCol: payments.organizationId, idCol: payments.id, vectorCol: payments.searchVector, archivedCol: payments.archivedAt, title: sql`${payments.concept}`, href: (id) => `/marifer?tab=movimientos&rec=payment:${id}`, kind: payments.category, status: payments.status },
 ];
 
 /** Tipos que cubre la búsqueda. Expuesto para que un test pueda atarlo al esquema (ver `search.test.ts`). */
 export const SEARCH_TYPES: readonly string[] = TARGETS.map((t) => t.type);
+/** Los que se buscan sólo por nombre, sin índice de texto. El test que ata `TARGETS` al esquema los descuenta. */
+export const SEARCH_NAME_ONLY_TYPES: readonly string[] = TARGETS.filter((t) => !t.vectorCol).map((t) => t.type);
 
 /**
  * Destino de un resultado, expuesto para poder **atarlo con un test**: cada tipo tiene que llevar al registro
@@ -137,7 +145,10 @@ export async function globalSearch(
 
   const perTarget = await Promise.all(
     TARGETS.map(async (cfg) => {
-      const rank = sql<number>`ts_rank(${cfg.vectorCol}, websearch_to_tsquery('simple', ${q}))`;
+      const rank = cfg.vectorCol
+        ? sql<number>`ts_rank(${cfg.vectorCol}, websearch_to_tsquery('simple', ${q}))`
+        : // Una expresión, no el literal `0`: en un ORDER BY, `0` a secas sería «la columna 0» y falla.
+          sql<number>`(0)::real`;
       const rows = await db
         .select({
           id: cfg.idCol,
@@ -156,10 +167,12 @@ export async function globalSearch(
             orgEq(cfg.orgCol, ctx),
             // Archivado = oculto de su lista; si saliera aquí, el resultado llevaría a una vista donde no está.
             isNull(cfg.archivedCol),
-            or(
-              sql`${cfg.vectorCol} @@ websearch_to_tsquery('simple', ${q})`,
-              sql`${cfg.title} ilike ${like}`,
-            ),
+            cfg.vectorCol
+              ? or(
+                  sql`${cfg.vectorCol} @@ websearch_to_tsquery('simple', ${q})`,
+                  sql`${cfg.title} ilike ${like}`,
+                )
+              : sql`${cfg.title} ilike ${like}`,
           ),
         )
         .orderBy(desc(rank))

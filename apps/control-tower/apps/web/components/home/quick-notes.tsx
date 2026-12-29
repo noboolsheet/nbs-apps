@@ -51,6 +51,8 @@ export function QuickNotes({ notes }: { notes: QuickNoteRow[] }) {
           <textarea
             className={`${fieldCls} min-h-14 text-sm`}
             placeholder={t('home.notesPlaceholder')}
+            aria-label={t('home.notesLabel')}
+            data-quick-note-input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             // ⌘/Ctrl+Enter guarda sin soltar el teclado: es un bloc, se usa escribiendo.
@@ -99,6 +101,7 @@ function QuickNote({ note }: { note: QuickNoteRow }) {
         <textarea
           className={`${fieldCls} min-h-14 text-sm`}
           value={body}
+          aria-label={t('home.notesEdit')}
           autoFocus
           onChange={(e) => setBody(e.target.value)}
           onBlur={async () => {

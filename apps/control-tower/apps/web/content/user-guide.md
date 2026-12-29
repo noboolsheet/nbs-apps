@@ -139,8 +139,9 @@ cada **Cliente** o **Proyecto**.
 
 > **Buscar en todo (⌘K / Ctrl+K, o `/`).** La **lupa** junto al nombre de la app (o el atajo) abre una búsqueda que mira **todas** las secciones a la vez:
 > clientes, contactos, oportunidades, proyectos, tareas, decisiones, biblioteca, reutilizables, servicios,
-> capacidades, portafolio, **Por revisar**, **aprendizaje**, **recursos** y **pagos**. Los resultados salen agrupados
-> por tipo y te llevan directamente a la ficha. Busca por palabras completas o por trozos de palabra; también mira
+> capacidades, portafolio, **Por revisar**, **aprendizaje**, **recursos**, **pagos** y **documentos** (éstos, por su
+> nombre: de un documento sólo se guarda el nombre, nunca el contenido; el resultado abre el explorador con él a la
+> vista). Los resultados salen agrupados por tipo y te llevan directamente a la ficha. Busca por palabras completas o por trozos de palabra; también mira
 > dentro de las notas y descripciones, no sólo del título. **No devuelve lo archivado** (está oculto de sus listas,
 > y el resultado te llevaría a una vista donde ya no aparece): para eso, *Ajustes › Archivados*.
 >
@@ -153,6 +154,15 @@ cada **Cliente** o **Proyecto**.
 > **Atajos de teclado.** **`?`** los enseña todos. **`/`** busca, **`N`** abre «＋ Crear» y **`G`** seguida de **`H`**,
 > **`C`**, **`P`** o **`T`** va a Inicio, Calendario, Colaboraciones o Tareas. No hacen nada mientras escribes en un
 > campo ni con un panel abierto.
+
+> **En el teléfono o la tablet** (pantallas de menos de 1024 px de ancho). La barra lateral no ocupa sitio: se abre
+> con **Menú**, en la barra de abajo, y se cierra con la ✕, tocando fuera o al elegir una página. La barra de abajo
+> lleva lo que más se usa fuera del escritorio: **Inicio**, **Agenda**, **Tareas**, **Capturar** (abre el bloc de notas
+> rápidas con el cursor dentro) y **Buscar**. Los paneles ocupan la pantalla entera y las tablas anchas se desplazan de
+> lado dentro de su caja.
+
+> **Accesibilidad.** Todo se maneja con el teclado (Tab, Enter, Esc y los atajos), el foco se ve siempre y, si tienes
+> activada en el sistema la opción de **reducir el movimiento**, la app no anima nada.
 
 > **Favoritos.** La **estrella** de arriba a la derecha de cada página la fija en *Favoritos*, en la barra lateral; otra
 > vez la estrella, y sale. En la barra, al pasar por encima de un favorito, puedes subirlo, bajarlo o quitarlo. Los

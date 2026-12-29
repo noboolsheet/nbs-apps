@@ -103,7 +103,11 @@ aquí).
 **Fix:** `role="dialog" aria-modal="true"`, focus-trap + restauración de foco, backdrop como `<button>` o con
 handler de teclado; ARIA + flechas en `SearchableSelect`. → `/impeccable harden`
 
-### [N/A — decisión de alcance] Sin historia responsive / móvil
+### ✅ (2026-12-30) Sin historia responsive / móvil — **resuelto en la fase 11 del plan UI/UX**
+> **Cerrado:** la owner reabrió el alcance al aprobar `UIUX_PLAN_2027.md`. Por debajo de 1024 px la barra lateral es
+> un menú superpuesto y hay una barra inferior (Inicio · Agenda · Tareas · Capturar · Buscar · Menú). Lo de abajo
+> es el estado de 2026-08-30.
+
 `app-shell` es un `flex` con `Sidebar` de ancho fijo `w-56 shrink-0` y **sin colapso ni hamburguesa** (grep:
 0 `md:hidden`/`lg:hidden`/breakpoints en shell). En un teléfono el sidebar se come el ancho.
 **Decisión del owner (2026-08-30): la UI es _solo desktop_ por ahora** (single-user, desktop en la Pi vía

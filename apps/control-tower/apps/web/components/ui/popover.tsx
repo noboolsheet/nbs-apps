@@ -25,7 +25,8 @@ export function Popover({
   style?: CSSProperties;
   /** Ancho/posición del panel, si no vale el de las tablas (`w-72`). */
   panelClassName?: string;
-  /** Contenido propio del botón (un evento del calendario). Si se da, `label` queda sólo como nombre accesible. */
+  /** Contenido propio del botón (un evento del calendario). Si se da, su texto es el nombre accesible del botón —un
+   * `aria-label` distinto de lo que se ve incumple WCAG 2.5.3— y `label` nombra sólo el diálogo. */
   trigger?: ReactNode;
   triggerClassName?: string;
   /** Clases del contenedor (p. ej. `absolute` para colocarlo en una cuadrícula). */
@@ -74,7 +75,6 @@ export function Popover({
         type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={trigger ? label : undefined}
         onClick={() => setOpen((v) => !v)}
         className={
           trigger

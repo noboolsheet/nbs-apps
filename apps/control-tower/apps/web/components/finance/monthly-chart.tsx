@@ -36,9 +36,12 @@ export function MonthlyChart({ months, currency, year }: { months: FinanceMonth[
         </span>
       </figcaption>
 
-      <div className="flex gap-2" aria-hidden>
+      {/* Sin `aria-hidden` en el conjunto: dentro hay meses que reciben el foco, y lo enfocable no puede estar oculto
+          (WCAG 4.1.2; lo encontró axe en la fase 11). Se ocultan el eje y las etiquetas, que repiten lo que dice cada
+          mes; cada mes se anuncia con sus cifras. */}
+      <div className="flex gap-2">
         {/* Eje: tres marcas recesivas (0, mitad, tope). */}
-        <div className="relative w-16 shrink-0 text-right text-[11px] tabular-nums text-fg-subtle" style={{ height: HEIGHT }}>
+        <div aria-hidden className="relative w-16 shrink-0 text-right text-[11px] tabular-nums text-fg-subtle" style={{ height: HEIGHT }}>
           {[max, max / 2, 0].map((v, i) => (
             <span key={i} className="absolute right-0 -translate-y-1/2" style={{ top: `${(i / 2) * 100}%` }}>
               {formatMoneyRound(v, currency)}
@@ -53,13 +56,15 @@ export function MonthlyChart({ months, currency, year }: { months: FinanceMonth[
               <div
                 key={m.month}
                 tabIndex={0}
+                role="img"
+                aria-label={`${monthName(m.month)}: ${series.map((s) => `${s.label} ${money(m[s.key])}`).join(', ')}`}
                 className="group relative flex items-end justify-center gap-[2px] rounded-sm border-b border-fg-subtle outline-offset-2 hover:bg-surface-muted/60 focus-visible:bg-surface-muted/60"
               >
                 {series.map((s) => (
                   <span key={s.key} className={`w-2.5 rounded-t-[4px] ${s.cls}`} style={{ height: h(m[s.key]) }} />
                 ))}
                 <span
-                  role="tooltip"
+                  aria-hidden
                   className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-max -translate-x-1/2 flex-col gap-0.5 rounded-md border border-line bg-surface-overlay px-2.5 py-1.5 text-xs shadow-md group-hover:flex group-focus-visible:flex"
                 >
                   <span className="font-medium capitalize text-fg">{monthName(m.month)}</span>
@@ -73,7 +78,7 @@ export function MonthlyChart({ months, currency, year }: { months: FinanceMonth[
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-12 pt-1 text-center text-[11px] capitalize text-fg-subtle">
+          <div aria-hidden className="grid grid-cols-12 pt-1 text-center text-[11px] capitalize text-fg-subtle">
             {months.map((m) => (
               <span key={m.month}>{monthName(m.month)}</span>
             ))}

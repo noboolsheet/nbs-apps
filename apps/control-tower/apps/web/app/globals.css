@@ -254,3 +254,18 @@ body {
     var(--font-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
+
+/* Reducción de movimiento (WCAG 2.3.3, fase 11 del plan UI/UX): con la preferencia del sistema activada, ninguna
+ * transición ni animación se mueve, ni las que se escribieron sin `motion-reduce:`. Las duraciones quedan casi a
+ * cero en lugar de `none` para que los `transitionend` que esperan algo sigan llegando. El spinner se queda quieto,
+ * pero sigue diciendo «cargando» con su texto. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

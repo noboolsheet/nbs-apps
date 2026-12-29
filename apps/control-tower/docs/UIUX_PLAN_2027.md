@@ -15,7 +15,7 @@
 > | 8 · MariFer | ✅ 2026-12-29. Seis cifras (Facturado · Cobrado · Pendiente · Gastos · Por apartar · Disponible, con «Estimado») · gráfico mensual · «Registrar movimiento» empieza por el tipo · calendario fiscal anual con estados · lo estimado frente a lo pagado · facturas pendientes a un clic |
 > | 9 · Sistema y Ajustes | ✅ hecho (2026-12-29) |
 > | 10 · Portafolio | ✅ hecho (2026-12-29) |
-> | 11 · Validación (accesibilidad, responsive, objetivos medibles) | ⬜ pendiente |
+> | 11 · Validación (accesibilidad, responsive, objetivos medibles) | ✅ 2026-12-30. axe sin incidencias en 53 vistas (claro, oscuro, móvil y tablet) · foco en los diálogos · reducción de movimiento global · barra lateral superpuesta y barra inferior por debajo de 1024 px · los diez objetivos del §20 medidos y cumplidos. **Plan completo** |
 
 **Fuente:** `~/Downloads/Analisis UI_UX.docx` (análisis heurístico encargado por la owner, 2026-12-27), contrastado con
 el código en `dev` @ `89bc391`. El análisis se hizo **antes** de ese commit: lo que éste ya arregló se marca abajo.
@@ -194,6 +194,65 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   está en el panel: sale de la tabla en la fase 6.
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
+
+## Fase 11 — hecho (2026-12-30) · plan completo
+
+**Cómo se valida:** `node scripts/uiux-validate.mjs '<cookie>' <carpeta> [a11y|objectives|all]`, con la web levantada
+y una organización de prueba (nunca la real: crea una tarea). Hace tres cosas:
+- pasa **axe-core** (WCAG 2.0/2.1/2.2 A y AA) por las 22 secciones en claro y en oscuro, por cinco en móvil
+  (390 × 844) y por tres en tablet (820 × 1180), más el panel lateral;
+- comprueba lo que axe no ve: que el foco entra en cada diálogo, que Esc lo cierra y que el foco vuelve a su sitio,
+  y que nada se sale de ancho en móvil;
+- mide los diez objetivos del §20 (`scripts/uiux-objectives.mjs`) con clics y teclas reales.
+
+**Resultado de la primera pasada y qué se cambió:**
+- **Objetivos táctiles** (2.5.8, 444 casos, todos en la barra lateral): las filas pasan a 32 px y las flechas a 32 × 32.
+- **Campos sin nombre** (1.3.1/4.1.2): los del panel lateral (la etiqueta de encima no estaba asociada), la fecha de
+  reprogramar y el bloc de notas.
+- **Contraste** (1.4.3): cuatro colores de avatar con las iniciales en blanco (cian, verde, ámbar y rosa pasan al tono
+  700) y la caja de «Vencidas» de Tareas, que ahora usa el par `danger-soft`/`danger-soft-fg`.
+- **ARIA**: la leyenda del Calendario llevaba `aria-pressed` en enlaces (no se admite), y su estado se dice con texto.
+  Los eventos tenían un `aria-label` distinto de lo que se ve (2.5.3), y su nombre es ahora su propio texto más el tipo.
+  El gráfico de MariFer estaba entero en `aria-hidden` con los meses enfocables dentro, y ahora cada mes se anuncia con
+  sus cifras.
+- **Movimiento** (2.3.3): con `prefers-reduced-motion`, una regla global en `globals.css` para todas las transiciones.
+
+**Responsive** (§18 del análisis). La owner sigue sin barra superior, así que el menú se abre desde abajo:
+- **Desde 1024 px**, como estaba: barra lateral fija, que se puede contraer.
+- **Por debajo de 1024 px** (tablet y móvil), la barra lateral pasa a menú superpuesto (`inert` cuando está cerrada,
+  Esc, el fondo y la ✕ la cierran, y se cierra al navegar). Abajo, la barra de las cinco prioridades del análisis:
+  **Inicio · Agenda · Tareas · Capturar · Buscar**, más **Menú**. «Capturar» abre el menú con el cursor en el bloc de
+  notas.
+- Los paneles ya ocupaban la pantalla entera en móvil. Las tablas hacen scroll dentro de su caja y la página no se
+  sale de ancho en ninguna de las vistas medidas. Las tablas como tarjetas en móvil, que el análisis deja en «podrían»,
+  no se hacen: Colaboraciones, Portafolio y Reutilizables ya tienen su vista de tarjetas.
+
+**Objetivos del §20.** Se miden con una máquina y no con una persona: es el tiempo que tarda la interfaz en dejarlo a
+la vista, el suelo del tiempo humano. Que «se encuentra sin buscar» se aproxima con «está sin scroll y es lo primero
+de su bloque».
+
+| Operación (§20 del análisis) | Objetivo | Medido (2026-12-30) | |
+|---|---|---|---|
+| Identificar el trabajo de hoy | < 5 s | 0,2 s; la primera tarea, sin scroll a 1512×821 | ✅ |
+| Crear una tarea rápida | < 10 s | un campo + Enter en Tareas; 0,1 s de la interfaz | ✅ |
+| Acceder a cualquier subsección | ≤ 2 clics desde el menú | 25 de 25 subpáginas a dos clics (flecha + enlace) | ✅ |
+| Encontrar un documento conocido | < 10 s | ⌘K + parte del nombre + Enter; 0,3 s | ✅ |
+| Consultar una colaboración | 1 clic desde su lista | 1 clic (abre su panel; la ficha, desde él) | ✅ |
+| Definir una próxima acción | ≤ 2 interacciones desde la ficha | 2: el enlace deja el cursor en el campo; escribir + Enter guarda | ✅ |
+| Identificar una integración con errores | < 5 s | 0,1 s; la que falla es la primera tarjeta | ✅ |
+| Consultar facturas pendientes | ≤ 2 clics | 2: MariFer en el menú y «pendientes» | ✅ |
+| Distinguir sólo lectura y editable | Inmediata | al abrir el panel: 🔒 y bloqueado lo de Twenty; editable lo de CT | ✅ |
+| Eliminación permanente | Confirmación explícita siempre | diálogo de alerta y cancelar no borra; los demás borrados, repasados en el código | ✅ |
+
+- **Encontrar un documento** no se cumplía: la búsqueda ⌘K no miraba los documentos (sólo lo hacía la portada de
+  Conocimiento). Ahora entran por nombre (`SEARCH_NAME_ONLY_TYPES`, sin índice de texto, porque de un documento sólo se
+  guarda el nombre) y llevan al explorador con el documento abierto.
+- **Eliminación permanente**, repaso del código: las tablas, la purga de archivados y las notas confirman con
+  `confirmDialog`; la Bandeja y la purga de Ajustes, en dos pasos dentro de la página. No preguntan quitar un favorito,
+  desvincular un reutilizable de una colaboración ni descartar una captura, porque se deshacen (regla de la fase 1).
+
+**Lo que queda para la owner:** probarlo en su teléfono y su tablet de verdad (aquí se midió con un navegador
+emulado) y repetir el cronómetro de los objetivos a mano, con sus datos.
 
 ## Fase 10 — hecho (2026-12-29)
 

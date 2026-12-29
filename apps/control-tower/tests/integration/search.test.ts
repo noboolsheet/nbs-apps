@@ -6,6 +6,7 @@ import * as s from '@ct/db/schema';
 import {
   globalSearch,
   SEARCH_TYPES,
+  SEARCH_NAME_ONLY_TYPES,
   searchHref,
   createClient,
   createProject,
@@ -62,6 +63,20 @@ describe('global search (FTS)', () => {
       expect(types).toContain('client');
       expect(types).toContain('project');
       expect(res.total).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it('encuentra documentos por su nombre y lleva al explorador con él abierto (fase 11)', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const [doc] = await tx
+        .insert(s.documents)
+        .values({ organizationId: ctx.organizationId, name: 'Contrato marco Zentauro', status: 'ACTIVE' })
+        .returning({ id: s.documents.id });
+      // Por subcadena del nombre, como lo recuerda quien lo busca: no tiene índice de texto.
+      const hit = (await globalSearch(tx, ctx, 'marco zent')).groups.find((g) => g.type === 'document')?.items[0];
+      expect(hit?.id).toBe(doc!.id);
+      expect(hit?.href).toBe(`/knowledge/documents?doc=${doc!.id}`);
     });
   });
 
@@ -125,7 +140,9 @@ describe('global search (FTS)', () => {
       .sort();
     // 15 tablas indexadas ⇒ 15 objetivos de búsqueda. Si añades una y olvidas `TARGETS`, esto falla.
     expect(conVector.length).toBeGreaterThanOrEqual(15);
-    expect(SEARCH_TYPES).toHaveLength(conVector.length);
+    // Los documentos se buscan sólo por nombre (no tienen índice): no cuentan aquí.
+    expect(SEARCH_TYPES.length - SEARCH_NAME_ONLY_TYPES.length).toBe(conVector.length);
+    expect(SEARCH_NAME_ONLY_TYPES).toEqual(['document']);
   });
 
   it('encuentra lo que está en «Por revisar» (lo que reportó el owner)', async () => {
