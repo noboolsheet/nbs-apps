@@ -97,7 +97,7 @@ export default async function HomePage() {
           tone={d.attention.some((a) => a.severity === 'high') ? 'danger' : d.attention.length > 0 ? 'warning' : undefined}
         />
         <Indicator
-          href="/marifer?tab=facturas"
+          href="/marifer?tab=facturas&pending=1"
           label={t('home.indPendingIncome')}
           value={outstanding ? formatMoney(outstanding.amount, outstanding.currency) : formatMoney(0, 'EUR')}
           sub={

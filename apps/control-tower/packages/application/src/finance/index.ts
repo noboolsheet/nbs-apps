@@ -638,3 +638,82 @@ export async function financeSummary(db: Database, ctx: OrgContext, year: number
     });
   return { year, pct, byCurrency };
 }
+
+// ── Serie mensual (fase 8 del plan UI/UX) ────────────────────────────────────
+
+export interface FinanceMonth {
+  /** 1–12. */
+  month: number;
+  /** Base imponible de las facturas emitidas ese mes (sin anuladas), como «Facturado». */
+  invoiced: number;
+  /** Cobros pagados ese mes. */
+  collected: number;
+  /** Salidas pagadas ese mes que NO son impuestos (gastos, bollo, otros): los impuestos van en la reserva. */
+  expenses: number;
+}
+
+/**
+ * Facturado, cobrado y gastos **mes a mes** del año, por moneda (EUR primero), para el gráfico de MariFer y la cifra
+ * de «Gastos». Mismas reglas que `financeSummary`: año natural en UTC, sin archivados, lo facturado por su
+ * `fiscal_year` y fecha de emisión, lo pagado por su `paid_at`. Los doce meses vienen siempre, aunque estén a cero.
+ */
+export async function financeMonthly(
+  db: Database,
+  ctx: OrgContext,
+  year: number,
+): Promise<{ currencyCode: string; months: FinanceMonth[] }[]> {
+  const yearStart = new Date(`${year}-01-01T00:00:00Z`);
+  const yearEnd = new Date(`${year + 1}-01-01T00:00:00Z`);
+  const paidMonth = sql<number>`extract(month from ${payments.paidAt} at time zone 'UTC')::int`;
+  const issueMonth = sql<number>`extract(month from ${invoices.issueDate})::int`;
+  const [inv, pay] = await Promise.all([
+    db
+      .select({ currencyCode: invoices.currencyCode, month: issueMonth, s: sum(invoices.taxableAmount) })
+      .from(invoices)
+      .where(
+        and(
+          orgEq(invoices.organizationId, ctx),
+          isNull(invoices.archivedAt),
+          ne(invoices.status, 'CANCELLED'),
+          eq(invoices.fiscalYear, year),
+        ),
+      )
+      .groupBy(invoices.currencyCode, issueMonth),
+    db
+      .select({ currencyCode: payments.currencyCode, month: paidMonth, direction: payments.direction, category: payments.category, s: sum(payments.amount) })
+      .from(payments)
+      .where(
+        and(
+          orgEq(payments.organizationId, ctx),
+          isNull(payments.archivedAt),
+          eq(payments.status, 'PAID'),
+          gte(payments.paidAt, yearStart),
+          lt(payments.paidAt, yearEnd),
+        ),
+      )
+      .groupBy(payments.currencyCode, paidMonth, payments.direction, payments.category),
+  ]);
+  const byCur = new Map<string, FinanceMonth[]>();
+  const months = (c: string) => {
+    let m = byCur.get(c);
+    if (!m) {
+      m = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, invoiced: 0, collected: 0, expenses: 0 }));
+      byCur.set(c, m);
+    }
+    return m;
+  };
+  for (const r of inv) {
+    const m = months(r.currencyCode)[r.month - 1];
+    // Va al mes de su emisión: así la suma de los doce meses es exactamente «Facturado» (que cuenta por `fiscal_year`).
+    if (m) m.invoiced += Number(r.s ?? 0);
+  }
+  for (const r of pay) {
+    const m = months(r.currencyCode)[r.month - 1];
+    if (!m) continue;
+    if (r.direction === 'IN') m.collected += Number(r.s ?? 0);
+    else if (r.category !== 'TAX' && r.category !== 'INPS') m.expenses += Number(r.s ?? 0);
+  }
+  return [...byCur.entries()]
+    .sort(([a], [b]) => (a === 'EUR' ? -1 : b === 'EUR' ? 1 : a.localeCompare(b)))
+    .map(([currencyCode, m]) => ({ currencyCode, months: m }));
+}

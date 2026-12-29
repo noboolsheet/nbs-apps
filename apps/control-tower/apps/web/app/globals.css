@@ -48,6 +48,9 @@
   --info-soft-fg: #1e40af;
   --accent-soft: #e0e7ff;
   --accent-soft-fg: #3730a3;
+  /* Series de gráficos (fase 8 UI/UX): slots 1–2 de la paleta validada del skill dataviz, en orden fijo. */
+  --series-1: #257de0;
+  --series-2: #f47230;
   --automation-soft: #ede9fe;
   --automation-soft-fg: #5b21b6;
   --danger-border: #fca5a5; /* borde de avisos de peligro */
@@ -93,6 +96,8 @@
     --info-soft-fg: #93c5fd;
     --accent-soft: rgb(79 70 229 / 0.25);
     --accent-soft-fg: #c7d2fe;
+    --series-1: #338ced;
+    --series-2: #e76624;
     --automation-soft: rgb(91 33 182 / 0.35);
     --automation-soft-fg: #ddd6fe;
     --danger-border: rgb(127 29 29 / 0.6);
@@ -142,6 +147,8 @@
   --info-soft-fg: #93c5fd;
   --accent-soft: rgb(79 70 229 / 0.25);
   --accent-soft-fg: #c7d2fe;
+  --series-1: #338ced;
+  --series-2: #e76624;
   --automation-soft: rgb(91 33 182 / 0.35);
   --automation-soft-fg: #ddd6fe;
   --danger-border: rgb(127 29 29 / 0.6);
@@ -201,6 +208,8 @@
   --color-info-soft-fg: var(--info-soft-fg);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
   --color-danger-border: var(--danger-border);
   --color-warning-border: var(--warning-border);
   --color-ring: var(--ring);

@@ -319,7 +319,7 @@ check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/invoi
 check "$(curl -s -b $JAR -X POST "$B/api/v1/fiscal-obligations/generate" -H 'Content-Type: application/json' -d '{"year":2027}' | grep -c '"created":9')" "1" "calendario fiscal 2027 generado"
 check "$(curl -s -b $JAR -X POST "$B/api/v1/fiscal-obligations/generate" -H 'Content-Type: application/json' -d '{"year":2027}' | grep -c '"created":0')" "1" "generarlo otra vez no duplica"
 MF=$(curl -s -b $JAR "$B/marifer?year=2027")
-check "$(echo "$MF" | grep -c 'Reserva para impuestos (30%)')" "1" "MariFer enseña la reserva del 30 %"
+check "$(echo "$MF" | grep -c 'Reserva 30%: ')" "1" "MariFer enseña la reserva del 30 %"
 check "$([ "$(echo "$MF" | grep -o 'J-1' | wc -l)" -ge 1 ] && echo si)" "si" "MariFer lista la factura pendiente de cobro"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code} %{redirect_url}' "$B/payments" | grep -c 'marifer?tab=movimientos')" "1" "/payments redirige a MariFer"
 check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Facturación \([0-9]+\)' | head -1)" "Facturación (1)" "la ficha del cliente cuenta sus facturas"

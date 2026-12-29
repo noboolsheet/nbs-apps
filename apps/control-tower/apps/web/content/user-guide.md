@@ -93,10 +93,20 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   y la **Bandeja** (captura rápida). Ruta, Decisiones y Reutilizables conservan su **tabla** en el selector de vista.
 - **Portafolio** — elementos de portfolio (trabajo mostrable). Es una sección propia de la barra lateral.
 - **MariFer** — tu actividad como autónoma (sustituye a la antigua sección Pagos; `/payments` lleva aquí). Un año a
-  la vista, con cuatro pestañas: **Resumen** (facturado, la **reserva del 30 %** sobre lo facturado, lo ya pagado en
-  F24/INPS, lo que queda **por apartar**, lo cobrado y lo pendiente de cobro, más los próximos vencimientos y las
-  facturas por cobrar) · **Facturas** · **Movimientos** (cobros, gastos, F24, INPS, bollo) · **Calendario fiscal**.
-  El 30 % es una estimación prudente, no un cálculo fiscal; el porcentaje se cambia en el Resumen.
+  la vista, con cuatro pestañas:
+  - **Resumen**: seis cifras —**Facturado**, **Cobrado**, **Pendiente** de cobro (púlsala y ves las facturas que te
+    deben), **Gastos** (lo que salió y no son impuestos), **Por apartar** (la reserva del 30 % sobre lo facturado menos
+    lo ya pagado en F24/INPS) y **Disponible** (lo cobrado menos gastos, impuestos pagados y lo que queda por apartar)—.
+    Las dos últimas llevan la marca **«Estimado»**: el 30 % es una cifra prudente, no un cálculo fiscal; el porcentaje
+    se cambia en el Resumen. Debajo, el **gráfico de facturado y cobrado mes a mes** (pasa el ratón por un mes para ver
+    las cifras, o «Ver en tabla»), los próximos vencimientos y las facturas por cobrar.
+  - **Facturas**: las del año o, con «Pendientes de cobro», todas las que te deben sean del año que sean (a un clic
+    desde Inicio).
+  - **Movimientos**: «＋ Registrar movimiento» pregunta primero **el tipo** —Ingreso, Gasto, Impuesto (F24), INPS u
+    Otro— y el panel enseña sólo lo que ese tipo necesita (a quién cobras y qué factura, o a quién pagas).
+  - **Calendario fiscal**: los **doce meses** con sus vencimientos y su estado (**pagado**, **pendiente** o
+    **vencido**); lo que vence ya en el año siguiente (el bollo del 4.º trimestre) va aparte. El importe dice si es
+    **estimado** o lo **pagado** de verdad (el movimiento enlazado). La tabla de siempre está en «Tabla».
 - **Sistema** — **Automatizaciones** (inventario de todo lo que la app hace sola, con activar/desactivar y "Ejecutar ahora"), Integraciones (conectar y sincronizar Twenty/Notion/GitHub/Drive/Google Calendar) y Health (estado de jobs y syncs).
 - **Ajustes** — tu perfil, organización, retención (tareas completadas, archivados y «Por revisar»), integraciones y esta guía.
 

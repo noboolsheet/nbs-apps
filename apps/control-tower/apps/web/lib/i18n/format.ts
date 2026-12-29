@@ -62,3 +62,8 @@ export function formatTime(value: Date | string | null | undefined): string {
 export function formatMoney(amount: string | number, currency: string): string {
   return `${Number(amount).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
+
+/** Importe sin decimales (marcas del eje de un gráfico): «12.000 EUR». */
+export function formatMoneyRound(amount: string | number, currency: string): string {
+  return `${Math.round(Number(amount)).toLocaleString('es-ES')} ${currency}`;
+}

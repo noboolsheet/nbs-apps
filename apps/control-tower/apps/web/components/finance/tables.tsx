@@ -166,10 +166,13 @@ export function FiscalTable({
   rows,
   today,
   empty,
+  paidAmount,
 }: {
   rows: FiscalObligationRow[];
   today: string;
   empty: { title: string; hint?: string };
+  /** Importe del movimiento enlazado (lo **confirmado**), por id de vencimiento. Sin él no se pinta la columna. */
+  paidAmount?: Map<string, number>;
 }) {
   const columns: Column<FiscalObligationRow>[] = [
     {
@@ -192,11 +195,25 @@ export function FiscalTable({
       ),
     },
     {
-      header: t('marifer.colEstimated'),
+      header: t('marifer.colEstimatedShort'),
       className: 'w-32 text-right tabular-nums',
       value: (o) => (o.estimatedAmount == null ? null : Number(o.estimatedAmount)),
       cell: (o) => (o.estimatedAmount == null ? dash : formatMoney(o.estimatedAmount, o.currencyCode)),
     },
+    // Fase 8 UI/UX: lo estimado y lo confirmado, cada uno en su columna.
+    ...(paidAmount
+      ? [
+          {
+            header: t('marifer.colConfirmed'),
+            className: 'w-32 text-right tabular-nums',
+            value: (o: FiscalObligationRow) => paidAmount.get(o.id) ?? null,
+            cell: (o: FiscalObligationRow) => {
+              const v = paidAmount.get(o.id);
+              return v == null ? dash : formatMoney(v, o.currencyCode);
+            },
+          },
+        ]
+      : []),
     {
       header: t('field.status'),
       className: 'w-36',

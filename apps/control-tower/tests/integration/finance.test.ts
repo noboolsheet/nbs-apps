@@ -16,6 +16,7 @@ import {
   updateFiscalObligationStatus,
   createFiscalObligation,
   financeSummary,
+  financeMonthly,
   updateOrganization,
   createClient,
   createProject,
@@ -207,6 +208,39 @@ describe('reserva del 30 % sobre lo facturado', () => {
       const sum = await financeSummary(tx, ctx, 2027, TODAY);
       expect(sum.pct).toBe(25);
       expect(sum.byCurrency[0]!.reserve).toBe(250);
+    });
+  });
+});
+
+describe('serie mensual (fase 8 UI/UX)', () => {
+  it('reparte facturado por mes de emisión y cobros/gastos por mes de pago; los impuestos no son gastos', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const c = await createClient(tx, ctx, { name: 'A' });
+      await createInvoice(tx, ctx, { number: '1', issueDate: '2027-02-10', clientId: c.id, taxableAmount: 1000 });
+      await createInvoice(tx, ctx, { number: '2', issueDate: '2027-02-20', clientId: c.id, taxableAmount: 500 });
+      const x = await createInvoice(tx, ctx, { number: '3', issueDate: '2027-03-01', clientId: c.id, taxableAmount: 700 });
+      await updateInvoiceStatus(tx, ctx, x.id, 'CANCELLED');
+      const pay = async (input: Record<string, unknown>, paidAt: string) => {
+        const p = await createPayment(tx, ctx, input);
+        await updatePaymentStatus(tx, ctx, p.id, 'PAID');
+        await tx.update(s.payments).set({ paidAt: new Date(paidAt) }).where(eq(s.payments.id, p.id));
+      };
+      await pay({ concept: 'Cobro', direction: 'IN', category: 'INCOME', amount: 800 }, '2027-04-05T10:00:00Z');
+      await pay({ concept: 'Hosting', direction: 'OUT', category: 'EXPENSE', amount: 30 }, '2027-04-10T10:00:00Z');
+      await pay({ concept: 'F24', direction: 'OUT', category: 'TAX', amount: 200 }, '2027-04-16T10:00:00Z');
+      // De otro año: fuera.
+      await pay({ concept: 'Viejo', direction: 'IN', category: 'INCOME', amount: 99 }, '2026-12-31T10:00:00Z');
+
+      const [eur] = await financeMonthly(tx, ctx, 2027);
+      expect(eur!.currencyCode).toBe('EUR');
+      expect(eur!.months).toHaveLength(12);
+      expect(eur!.months[1]).toEqual({ month: 2, invoiced: 1500, collected: 0, expenses: 0 });
+      expect(eur!.months[2]!.invoiced).toBe(0);
+      expect(eur!.months[3]).toEqual({ month: 4, invoiced: 0, collected: 800, expenses: 30 });
+      // La suma de los meses es «Facturado».
+      const sum = (await financeSummary(tx, ctx, 2027, TODAY)).byCurrency[0]!;
+      expect(eur!.months.reduce((n, m) => n + m.invoiced, 0)).toBe(sum.invoiced);
     });
   });
 });

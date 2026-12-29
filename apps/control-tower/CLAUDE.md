@@ -77,6 +77,10 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   El **tipo de servicio** es un enum cerrado (`SERVICE_TYPE`, M53: Consultoría · Desarrollo · Automatización ·
   Marketing) y lo que llega de Notion pasa por `parseServiceType`. **Una página no escribe su ruta de navegación**
   (la pinta el shell) y un `<nav>` de página lleva `aria-label`: lo vigila `components/ui/breadcrumbs.test.ts`.
+- **MariFer (fase 8 UI/UX, 2026-12-29):** seis cifras (lo estimado lleva «Estimado»), gráfico mensual
+  (`financeMonthly`), alta de movimiento por tipo (`NewMovementMenu`, `&set=category:`), calendario fiscal anual y
+  facturas pendientes en `?tab=facturas&pending=1`. La lógica pura está en `lib/finance-views.ts`. **Un gráfico nuevo
+  usa `--series-1/2` en ese orden y lleva vista de tabla** (ver `DESIGN_TOKENS.md`).
 - **Conocimiento (fase 7 UI/UX, 2026-12-29):** la portada busca sólo en Conocimiento (búsqueda global filtrada + los
   documentos por nombre). **Documentos** es un explorador: `documents.folder_path`/`modified_at` (**M54**) los rellena
   el sync de Drive, y el árbol, la ruta de aprendizaje y la cadena de decisiones salen de `lib/knowledge-views.ts`

@@ -7,9 +7,9 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
 > **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 7 cerradas** (la 7, Conocimiento y Documentos, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 8 cerradas** (la 8, MariFer, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
 > Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
-> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 8** (MariFer). El
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 9** (Sistema y Ajustes). El
 > worker local se recreó el 2026-12-29 y la cola está al día.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
@@ -48,6 +48,22 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-29 — UI/UX fase 8: MariFer · **fase 8 cerrada**
+
+- **Resumen** con seis cifras: Facturado · Cobrado · Pendiente (enlace a las facturas pendientes) · Gastos · Por
+  apartar · Disponible; las dos estimadas, marcadas. `availableEstimate` en `lib/finance-views.ts` (con test).
+- **Gráfico mensual** de facturado y cobrado (`financeMonthly`, nuevo, con test de integración;
+  `components/finance/monthly-chart.tsx`), con tooltip por mes y vista de tabla. Tokens `--series-1/2` validados con el
+  script del skill dataviz.
+- **«＋ Registrar movimiento»** empieza por el tipo (`NewMovementMenu`).
+- **Calendario fiscal anual** (`FiscalYear`): doce meses con estado pagado/pendiente/vencido, lo del año siguiente
+  aparte, importe estimado frente a pagado; la tabla gana la columna «Pagado».
+- **Facturas pendientes** de todos los años en `?tab=facturas&pending=1`; Inicio enlaza allí. Pestañas atadas a la URL.
+- El % de reserva configurable ya existía (`settings.taxReservePct`): comprobado, sin cambios.
+- e2e: la comprobación de la reserva busca el texto nuevo («Reserva 30%: »).
+- Verificado: typecheck · lint · unit **301** · integración **256** · build · e2e, y en el navegador (claro y oscuro,
+  organización temporal borrada).
 
 ## 2026-12-29 — UI/UX fase 7: Conocimiento y Documentos · **fase 7 cerrada**
 

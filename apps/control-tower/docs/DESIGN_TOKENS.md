@@ -75,6 +75,11 @@ claro y oscuro** (el token se voltea solo), así que en clases nuevas **no hace 
   en índigo suave y lleva el número: se ve qué está aplicado sin abrirlo. Escape lo cierra aunque el foco se pierda.
   Desde la fase 5 admite `trigger` (contenido propio del botón, con `label` como nombre accesible), `className`/`style`
   para colocarlo (los eventos de la cuadrícula horaria van `absolute`) y `panelClassName` para el ancho.
+- **Series de gráficos** (fase 8): `--series-1` (azul) y `--series-2` (naranja) —utilidades `bg-series-1/2`—, los
+  slots 1–2 de la paleta validada del skill dataviz, con su paso propio en oscuro; **en ese orden, nunca cambiados**.
+  Validados con `validate_palette.js` sobre `--surface` (claro `#ffffff`, oscuro `#1b1d22`): pasan CVD y visión
+  normal; en claro el naranja queda en 2,88:1, así que todo gráfico que los use lleva **vista de tabla**. El primero es
+  `components/finance/monthly-chart.tsx` (barras agrupadas, un eje, tooltip por mes con hover y foco).
 - **`view-switch.tsx`** (fase 6): `<ViewSwitch label active views />`, los botones unidos que cambian de vista una
   lista (`?view=`): Colaboraciones, Clientes y Oportunidades. Cada botón es un enlace; el activo, `aria-current`.
 - **Calendario** (fase 5): colores por tipo en `lib/calendar-kinds.ts` (borde `KIND_CLS` + relleno suave `KIND_FILL`

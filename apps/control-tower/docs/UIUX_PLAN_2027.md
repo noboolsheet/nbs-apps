@@ -12,7 +12,7 @@
 > | 5 · Colaboraciones y Calendario | ✅ 2026-12-29. Colaboraciones en tabla · tablero · tarjetas · cronograma; ficha en ocho pestañas con «＋ Definir / Cambiar la próxima acción»; Calendario con Semana y Día en cuadrícula horaria (solapes, franja de día completo, línea de la hora), Agenda, leyenda que filtra y popover por cosa |
 > | 6 · CRM y Negocio | ✅ 2026-12-29. Resumen comercial en `/crm` · Clientes en vistas General/Comercial/Operativa/Financiera · contactos con avatar · Oportunidades en tablero o tabla · Negocio como tablero de objetivos y servicios · tipo de servicio en cuatro valores fijos (M53) y fuera el `slug` |
 > | 7 · Conocimiento y Documentos | ✅ 2026-12-29. Portada con buscador, captura y reciente · canales de la Bandeja en Sistema › Integraciones · Biblioteca agrupada por tema · Ruta en columnas con avance por tema · Decisiones en línea temporal con su cadena · Reutilizables en galería · Documentos como explorador de carpetas con vista previa (M54) |
-> | 8 · MariFer | ⬜ pendiente |
+> | 8 · MariFer | ✅ 2026-12-29. Seis cifras (Facturado · Cobrado · Pendiente · Gastos · Por apartar · Disponible, con «Estimado») · gráfico mensual · «Registrar movimiento» empieza por el tipo · calendario fiscal anual con estados · lo estimado frente a lo pagado · facturas pendientes a un clic |
 > | 9 · Sistema y Ajustes | ⬜ pendiente |
 > | 10 · Portafolio | ⬜ pendiente |
 > | 11 · Validación (accesibilidad, responsive, objetivos medibles) | ⬜ pendiente |
@@ -194,6 +194,23 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   está en el panel: sale de la tabla en la fase 6.
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
+
+## Fase 8 — hecho (2026-12-29)
+
+Lo que se apartó de la tabla de abajo, y por qué:
+- **El % de reserva configurable ya existía** (`settings.taxReservePct`, editable en el Resumen y leído por
+  `taxReserveSummary` en Inicio y MariFer): no hubo nada que hacer, sólo comprobarlo.
+- **«Reserva» es «Por apartar»**: la cifra que pide hacer algo (reserva − F24/INPS pagados); la reserva bruta va
+  debajo. **Disponible** = cobrado − gastos − impuestos pagados − por apartar (`availableEstimate`); puede ser
+  negativo. **Gastos** = salidas pagadas que no son F24/INPS. Las dos estimaciones llevan la marca «Estimado».
+- **Gráfico**: facturado (por mes de emisión) y cobrado (por mes de pago) de `financeMonthly`, con test de
+  integración; colores con la paleta validada (`--series-1/2`) y vista de tabla porque el naranja no llega a 3:1 en
+  claro.
+- **Alta por tipo**: un menú con Ingreso · Gasto · F24 · INPS · Otro que abre el panel con `&set=category:`; los
+  campos ya se adaptaban a la categoría (`hidden` del registro). El bollo se elige en el panel.
+- **Calendario anual**: los vencimientos que caen en el año siguiente van en su propio bloque («Vence en 2027»).
+- **Facturas pendientes**: `?tab=facturas&pending=1` (de todos los años); Inicio y la cifra «Pendiente» llevan allí.
+  La pestaña se ata a la URL (`urlParam` + `key`), si no un enlace interno no la cambiaba.
 
 ## Fase 7 — hecho (2026-12-29)
 
