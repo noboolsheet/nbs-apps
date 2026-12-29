@@ -57,6 +57,8 @@ export interface AutomationRow {
   key: string;
   title: string;
   kind: AutomationSpec['kind'];
+  /** Para la vista de negocio, si la interfaz no tiene todavía su frase corta (`automation.does.<key>`). */
+  description: string;
   frequencyLabel: string;
   status: string; // 'CORE' | 'ACTIVE' | 'PAUSED'
   toggleable: boolean;
@@ -71,6 +73,7 @@ export async function listAutomations(db: Database, ctx: OrgContext): Promise<Au
     key: spec.key,
     title: spec.title,
     kind: spec.kind,
+    description: spec.description,
     frequencyLabel: spec.frequencyLabel,
     status: effectiveStatus(spec, overrides),
     toggleable: spec.toggleable,

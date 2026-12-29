@@ -77,6 +77,13 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   El **tipo de servicio** es un enum cerrado (`SERVICE_TYPE`, M53: Consultoría · Desarrollo · Automatización ·
   Marketing) y lo que llega de Notion pasa por `parseServiceType`. **Una página no escribe su ruta de navegación**
   (la pinta el shell) y un `<nav>` de página lleva `aria-label`: lo vigila `components/ui/breadcrumbs.test.ts`.
+- **Sistema y Ajustes (fase 9 UI/UX, 2026-12-29):** Integraciones en tarjetas **de peor a mejor** con el estado en una
+  frase (`integrationHealth` y `systemChecks` en `lib/system-health.ts`, puros). La configuración de Drive/Notion se
+  edita con campos (`components/integrations/integration-config.tsx`) y se **valida en dominio y servidor**
+  (`@ct/domain/integration-config`: `NOTION_DATABASE_KEYS`, `checkIntegrationConfiguration`); **una base de datos de
+  Notion nueva va en esa lista** —los runners de `notion-specs.ts` están tipados con ella— y en `system.notionDb.*`.
+  Automatizaciones: vista «Qué hacen» (frase en `automation.does.<clave>`) y ficha `/automation/list/[key]` con historial.
+  **Ajustes son pestañas** que salen de los `children` de `/settings` en `lib/nav.ts`; `/settings` es el Perfil.
 - **MariFer (fase 8 UI/UX, 2026-12-29):** seis cifras (lo estimado lleva «Estimado»), gráfico mensual
   (`financeMonthly`), alta de movimiento por tipo (`NewMovementMenu`, `&set=category:`), calendario fiscal anual y
   facturas pendientes en `?tab=facturas&pending=1`. La lógica pura está en `lib/finance-views.ts`. **Un gráfico nuevo

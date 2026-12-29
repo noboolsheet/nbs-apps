@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getDb } from '@ct/db';
-import { listRecentJobErrors } from '@ct/application';
+import { latestSyncRunByProvider, listIntegrations, listRecentJobErrors } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card } from '@/components/ui/card';
@@ -8,6 +8,8 @@ import { CollapsibleSection } from '@/components/ui/collapsible-section';
 import { buttonCls } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/i18n/format';
 import { t } from '@/lib/i18n';
+import { integrationHealth } from '@/lib/system-health';
+import { ToneIcon } from '@/components/automation/health-tone';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +42,16 @@ const SECTIONS: { href: string; title: string; description: string; cta: string 
 export default async function AutomationPage() {
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
-  const errors = await listRecentJobErrors(getDb());
+  const db = getDb();
+  const [errors, integrations, lastRuns] = await Promise.all([
+    listRecentJobErrors(db),
+    listIntegrations(db, ctx.org),
+    latestSyncRunByProvider(db, ctx.org),
+  ]);
+  // Fase 9 UI/UX: la integración que falla se ve nada más entrar en Sistema, sin abrir nada (criterio: <5 s).
+  const failing = integrations.filter(
+    (i) => integrationHealth({ status: i.status, lastRun: lastRuns.get(i.provider) ?? null }).tone === 'error',
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,6 +62,14 @@ export default async function AutomationPage() {
           <Card key={s.href} className="flex flex-col gap-2 p-4">
             <h2 className="text-base font-medium">{s.title}</h2>
             <p className="flex-1 text-sm text-fg-muted">{s.description}</p>
+            {s.href === '/automation/integrations' && integrations.length > 0 && (
+              <p className={`flex items-start gap-1.5 text-sm font-medium ${failing.length > 0 ? 'text-danger' : 'text-success'}`}>
+                <ToneIcon tone={failing.length > 0 ? 'error' : 'ok'} className="mt-0.5 size-4" />
+                {failing.length > 0
+                  ? `${t('system.integrations.problems', { n: failing.length })}: ${failing.map((i) => i.displayName).join(', ')}`
+                  : t('system.integrations.allOk')}
+              </p>
+            )}
             <Link href={s.href} className={`self-start ${buttonCls('surface', 'md')}`}>
               {s.cta}
             </Link>

@@ -1,4 +1,4 @@
-import { parseServiceType } from '@ct/domain';
+import { parseServiceType, type NotionDatabaseKey } from '@ct/domain';
 import type { Database } from '@ct/db';
 import {
   type NotionDataSource,
@@ -318,8 +318,10 @@ export const NOTION_BIDIRECTIONAL_TYPES: readonly string[] = [
   .map((spec) => spec.internalType);
 
 /** Clave de configuración (`integrations.configuration.databases.<key>`) → runner de esa entidad. */
+// Tipado con `NotionDatabaseKey`: una base de datos nueva que falte aquí, o una clave de aquí que no esté en la
+// lista del dominio (la que valida lo que se guarda desde la pantalla), es un error de compilación.
 const RUNNERS: Record<
-  string,
+  NotionDatabaseKey,
   (db: Database, ctx: OrgContext, ds: NotionDataSource, dbId: string) => Promise<NotionEntitySummary>
 > = {
   decisions: (db, ctx, ds, id) => syncNotionEntity(db, ctx, ds, id, decisionSpec),
@@ -344,7 +346,7 @@ export async function runNotionSync(
 ): Promise<Record<string, NotionEntitySummary>> {
   const results: Record<string, NotionEntitySummary> = {};
   for (const [key, id] of Object.entries(databases)) {
-    const runner = RUNNERS[key];
+    const runner = (RUNNERS as Record<string, (typeof RUNNERS)[NotionDatabaseKey] | undefined>)[key];
     if (runner && id) results[key] = await runner(db, ctx, ds, id);
   }
   return results;

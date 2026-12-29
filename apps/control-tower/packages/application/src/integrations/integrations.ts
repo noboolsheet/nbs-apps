@@ -3,7 +3,8 @@ import type { Database } from '@ct/db';
 import { integrations, calendarEvents, syncRuns } from '@ct/db/schema';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit } from '../audit/index';
-import { mapDbError, notFound } from '../errors';
+import { checkIntegrationConfiguration } from '@ct/domain';
+import { invalidIntegrationConfiguration, mapDbError, notFound } from '../errors';
 
 /** Gestión de integraciones configuradas (doc 5 §26). Secretos en env, NUNCA en `configuration`. */
 
@@ -115,6 +116,14 @@ export async function disconnectIntegration(db: Database, ctx: OrgContext, id: s
  */
 export async function updateIntegrationConfiguration(db: Database, ctx: OrgContext, id: string, configuration: unknown) {
   requireCan(ctx.role, 'write');
+  // Fase 9 UI/UX: antes se guardaba cualquier JSON. Ahora se comprueba contra el proveedor de la integración.
+  const [current] = await db
+    .select({ provider: integrations.provider })
+    .from(integrations)
+    .where(and(eq(integrations.id, id), orgEq(integrations.organizationId, ctx)));
+  if (!current) throw notFound('integration');
+  const problems = checkIntegrationConfiguration(current.provider, configuration);
+  if (problems.length > 0) throw invalidIntegrationConfiguration(problems);
   const [row] = await db
     .update(integrations)
     .set({ configuration: (configuration as object) ?? null, updatedAt: new Date() })

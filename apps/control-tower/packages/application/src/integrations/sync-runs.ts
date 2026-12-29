@@ -1,4 +1,4 @@
-import { and, desc, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { syncRuns } from '@ct/db/schema';
 import { orgEq, type OrgContext } from '../auth/index';
@@ -93,12 +93,15 @@ export async function recordSyncRun(
   return row!;
 }
 
-/** Últimos runs de la organización (historial general de `/automation`). */
-export function listSyncRuns(db: Database, ctx: OrgContext, limit = 20) {
+/**
+ * Últimos runs de la organización (historial general de `/automation`); con `provider`, los de ese proveedor (la ficha
+ * de su automatización `sync.*`, fase 9 UI/UX).
+ */
+export function listSyncRuns(db: Database, ctx: OrgContext, limit = 20, provider?: string) {
   return db
     .select()
     .from(syncRuns)
-    .where(orgEq(syncRuns.organizationId, ctx))
+    .where(and(orgEq(syncRuns.organizationId, ctx), provider ? eq(syncRuns.provider, provider) : undefined))
     .orderBy(desc(syncRuns.startedAt))
     .limit(limit);
 }
@@ -145,3 +148,4 @@ export async function purgeOldSyncRuns(
   await db.delete(syncRuns).where(and(orgEq(syncRuns.organizationId, ctx), inArray(syncRuns.id, toDelete)));
   return { deleted: toDelete.length };
 }
+

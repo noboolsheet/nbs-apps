@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getJson, postJson, deleteJson, patchJson } from '@/lib/client';
+import { getJson, postJson, deleteJson } from '@/lib/client';
 import { btnSecondary } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { DropdownMenu } from '@/components/ui/dropdown-menu';
-import { fieldCls } from '@/components/ui/input';
 import { useFormAction } from '@/lib/use-form-action';
 import { t } from '@/lib/i18n';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -103,61 +102,6 @@ export { SyncNowButton };
  * Editor de la `configuration` (jsonb no sensible) de una integración: p. ej. folderId (Drive) o el mapa
  * databases (Notion). Resuelve no tener que tocar la DB a mano en el Pi. Los SECRETOS van en env, nunca aquí.
  */
-export function IntegrationConfigForm({ id, provider, configuration }: { id: string; provider: string; configuration: unknown }) {
-  const router = useRouter();
-  const [value, setValue] = useState(() => JSON.stringify(configuration ?? {}, null, 2));
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-
-  const hint =
-    provider === 'GDRIVE'
-      ? 'Ej: { "folderId": "1AbC…" } — ID de la carpeta compartida con la service account.'
-      : provider === 'NOTION'
-        ? 'Ej: { "databases": { "decisions": "<id>", "projects": "<id>", … } } — ver NOTION_INFORMATION_ARCHITECTURE.md.'
-        : t('automation.configJsonLabel');
-
-  async function save() {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(value);
-    } catch {
-      setMsg(t('automation.configJsonInvalid'));
-      return;
-    }
-    setBusy(true);
-    setMsg(null);
-    const res = await patchJson(`/api/v1/integrations/${id}`, { configuration: parsed });
-    setBusy(false);
-    if (res.error) setMsg(res.error.message);
-    else {
-      setMsg('Guardado ✓');
-      router.refresh();
-    }
-  }
-
-  return (
-    <details className="w-full">
-      <summary className="cursor-pointer text-xs text-fg-muted">{t('automation.configuration')}</summary>
-      <div className="mt-2 flex flex-col gap-2">
-        <textarea
-          className={`${fieldCls} w-full font-mono !text-xs`}
-          rows={6}
-          spellCheck={false}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <button className={btn} disabled={busy} onClick={save}>
-            {t('common.save')}
-          </button>
-          {msg && <span className="text-xs text-fg-muted">{msg}</span>}
-        </div>
-        <span className="text-xs text-fg-subtle">{hint}</span>
-      </div>
-    </details>
-  );
-}
-
 /**
  * «Desconectar», dentro del menú «•••» de la fila (F-44, 2026-12-27). Antes era un botón al lado de «Sincronizar
  * ahora» y con su mismo peso: la acción de todos los días y la que borra la conexión, a un centímetro. La

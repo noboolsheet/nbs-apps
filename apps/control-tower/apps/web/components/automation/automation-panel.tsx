@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { patchJson, postJson } from '@/lib/client';
 import { Drawer } from '@/components/ui/drawer';
 import { DescriptionList, type DLItem } from '@/components/ui/description-list';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { buttonCls } from '@/components/ui/button';
+import { AutomationActions } from '@/components/automation/automation-actions';
+import { runSummary } from '@/lib/system-health';
 import { enumLabel } from '@/lib/labels';
-import { t, type MessageKey } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
 
 /**
@@ -60,8 +60,6 @@ export function AutomationPanel() {
 
   const [detail, setDetail] = useState<AutomationDetail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
   const close = useCallback(() => {
@@ -75,7 +73,6 @@ export function AutomationPanel() {
     if (!key) return;
     let cancelled = false;
     setLoading(true);
-    setMsg(null);
     fetch(`/api/v1/automations/${key}`)
       .then((r) => r.json())
       .then((json) => {
@@ -90,40 +87,6 @@ export function AutomationPanel() {
   }, [key, reload]);
 
   if (!key) return null;
-
-  async function toggle() {
-    if (!detail) return;
-    const next = detail.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED';
-    setBusy(true);
-    setMsg(null);
-    const res = await patchJson(`/api/v1/automations/${detail.key}`, { status: next });
-    setBusy(false);
-    if (res.error) setMsg(res.error.message);
-    else {
-      setReload((n) => n + 1);
-      router.refresh();
-    }
-  }
-
-  async function runNow() {
-    if (!detail) return;
-    setBusy(true);
-    setMsg(null);
-    const res = await postJson<Record<string, unknown>>(`/api/v1/automations/${detail.key}/run`, {});
-    setBusy(false);
-    if (res.error) {
-      setMsg(res.error.message);
-      return;
-    }
-    const d = res.data ?? {};
-    if (d.kind === 'sync') setMsg(`${t('automation.syncQueued')} ✓`);
-    else if (d.skipped) setMsg(t('automation.runNothingToDo', { reason: String(d.reason ?? '') }));
-    else if (typeof d.deleted === 'number') setMsg(t('automation.runDeleted', { n: d.deleted }));
-    else if (typeof d.archived === 'number') setMsg(t('automation.runArchived', { n: d.archived }));
-    else setMsg(t('automation.runDone'));
-    setReload((n) => n + 1);
-    router.refresh();
-  }
 
   const title = detail ? detail.title : t('automation.panelFallbackTitle');
   const items: DLItem[] = detail
@@ -153,7 +116,7 @@ export function AutomationPanel() {
                 label: t('automation.panelLastRun'),
                 value: detail.lastRunAt
                   ? `${fmtDate(detail.lastRunAt)}${detail.lastRunStatus ? ` · ${enumLabel(detail.lastRunStatus)}` : ''}${
-                      runSummary(detail.lastRunResult) ? ` · ${runSummary(detail.lastRunResult)}` : ''
+                      detail.lastRunResult ? ` · ${runSummary(detail.lastRunResult)}` : ''
                     }`
                   : t('automation.panelNeverRun'),
               } as DLItem,
@@ -183,48 +146,21 @@ export function AutomationPanel() {
         <div className="flex flex-col gap-4">
           <DescriptionList items={items} />
 
-          <div className="flex flex-col gap-2 border-t border-line pt-3">
-            {detail.toggleable ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void toggle()}
-                  className={buttonCls(detail.status === 'PAUSED' ? 'primary' : 'secondary')}
-                >
-                  {detail.status === 'PAUSED' ? 'Activar' : 'Desactivar'}
-                </button>
-                {detail.runnable && (
-                  <button type="button" disabled={busy} onClick={() => void runNow()} className={buttonCls('secondary')}>
-                    {t('automation.runNow')}
-                  </button>
-                )}
-              </div>
-            ) : (
-              <p className="rounded border border-line bg-surface-muted px-3 py-2 text-xs text-fg-muted">{t('automation.panelCoreNotice')}</p>
-            )}
-            {msg && <span className="text-xs text-fg-muted">{msg}</span>}
+          <div className="flex flex-col gap-3 border-t border-line pt-3">
+            <AutomationActions
+              automationKey={detail.key}
+              status={detail.status}
+              toggleable={detail.toggleable}
+              runnable={detail.runnable}
+              onDone={() => setReload((n) => n + 1)}
+            />
+            {/* Fase 9 UI/UX: la ficha enseña el historial completo de ejecuciones. */}
+            <Link href={`/automation/list/${detail.key}`} className="text-sm text-link underline-offset-2 hover:underline">
+              {t('automation.openHistory')}
+            </Link>
           </div>
         </div>
       )}
     </Drawer>
   );
-}
-
-/**
- * Resumen legible de lo que hizo un barrido: `{ archived: 3, skipped: 0 }` → «archivados: 3». Se ocultan los ceros
- * («borrados: 0, conservados: 0» es ruido) y se traduce cada contador; uno desconocido se muestra con su nombre, que
- * es mejor que esconderlo cuando se añada un barrido nuevo.
- */
-function runSummary(result: Record<string, unknown> | null): string | null {
-  if (!result) return null;
-  if (typeof result.error === 'string') return result.error;
-  const partes = Object.entries(result)
-    .filter(([, v]) => typeof v === 'number' && v > 0)
-    .map(([k, v]) => {
-      const key = `automation.count.${k}` as MessageKey;
-      const label = t(key);
-      return `${label === key ? k : label}: ${v as number}`;
-    });
-  return partes.length > 0 ? partes.join(' · ') : t('automation.countNothing');
 }

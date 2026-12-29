@@ -122,3 +122,41 @@ export async function purgeOldAutomationRuns(
   }
   return { deleted };
 }
+
+/**
+ * Última ejecución de **cada** barrido de la organización (plan UI/UX, fase 9: la lista «de negocio» dice qué hizo
+ * cada uno la última vez). Una sola consulta con `DISTINCT ON`, en vez de una por automatización.
+ */
+export async function lastAutomationRuns(db: Database, ctx: OrgContext): Promise<Map<string, AutomationRun>> {
+  const rows = await db
+    .selectDistinctOn([automationRuns.automationKey], {
+      automationKey: automationRuns.automationKey,
+      status: automationRuns.status,
+      result: automationRuns.result,
+      error: automationRuns.error,
+      startedAt: automationRuns.startedAt,
+      finishedAt: automationRuns.finishedAt,
+    })
+    .from(automationRuns)
+    .where(orgEq(automationRuns.organizationId, ctx))
+    .orderBy(automationRuns.automationKey, desc(automationRuns.startedAt));
+  return new Map(rows.map((r) => [r.automationKey, { ...r, result: (r.result as Record<string, unknown> | null) ?? null }]));
+}
+
+/** Historial de una automatización (lo más reciente primero), para su ficha. La retención guarda 50 por clave. */
+export async function listAutomationRuns(db: Database, ctx: OrgContext, automationKey: string, limit = 50): Promise<AutomationRun[]> {
+  const rows = await db
+    .select({
+      automationKey: automationRuns.automationKey,
+      status: automationRuns.status,
+      result: automationRuns.result,
+      error: automationRuns.error,
+      startedAt: automationRuns.startedAt,
+      finishedAt: automationRuns.finishedAt,
+    })
+    .from(automationRuns)
+    .where(and(orgEq(automationRuns.organizationId, ctx), eq(automationRuns.automationKey, automationKey)))
+    .orderBy(desc(automationRuns.startedAt))
+    .limit(limit);
+  return rows.map((r) => ({ ...r, result: (r.result as Record<string, unknown> | null) ?? null }));
+}

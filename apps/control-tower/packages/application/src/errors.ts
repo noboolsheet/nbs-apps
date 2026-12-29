@@ -44,6 +44,11 @@ export function mapDbError(error: unknown, context?: { entity?: string }): AppEr
   });
 }
 
+/** Fase 9 UI/UX: la configuración de una integración no se entiende (clave desconocida, id con mala forma…). */
+export function invalidIntegrationConfiguration(problems: string[]): AppError {
+  return new AppError({ code: 'INVALID_INTEGRATION_CONFIGURATION', kind: 'VALIDATION', message: problems.join(' ') });
+}
+
 export function notFound(entity: string): AppError {
   return new AppError({ code: 'NOT_FOUND', kind: 'NOT_FOUND', message: `${entity} no encontrado` });
 }

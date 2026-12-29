@@ -107,8 +107,8 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   - **Calendario fiscal**: los **doce meses** con sus vencimientos y su estado (**pagado**, **pendiente** o
     **vencido**); lo que vence ya en el año siguiente (el bollo del 4.º trimestre) va aparte. El importe dice si es
     **estimado** o lo **pagado** de verdad (el movimiento enlazado). La tabla de siempre está en «Tabla».
-- **Sistema** — **Automatizaciones** (inventario de todo lo que la app hace sola, con activar/desactivar y "Ejecutar ahora"), Integraciones (conectar y sincronizar Twenty/Notion/GitHub/Drive/Google Calendar) y Health (estado de jobs y syncs).
-- **Ajustes** — tu perfil, organización, retención (tareas completadas, archivados y «Por revisar»), integraciones y esta guía.
+- **Sistema** — **Integraciones** (conectar, configurar y sincronizar Twenty/Notion/GitHub/Drive/Google Calendar; lo que falla sale primero y en rojo), **Automatizaciones** (lo que la app hace sola, agrupado por lo que hace por ti, cada una con su ficha e historial) y **Estado del sistema** (cinco frases que dicen si todo va bien; el detalle técnico, plegado).
+- **Ajustes** — en pestañas: **Perfil** · **Apariencia** (tema y densidad de las tablas, en este navegador) · **Preferencias** (zona horaria, moneda, % de reserva) · **Organización** · **Gestión de datos** (retenciones) · **Archivados** · **Ayuda** (esta guía) · **Zona de peligro** (borrados definitivos).
 
 Los **Recursos** (resources) no tienen sección propia en el menú: se ven y se crean desde la pestaña **"Recursos"** de
 cada **Cliente** o **Proyecto**.
@@ -248,11 +248,16 @@ Direcciones: **pull** = el sistema externo manda y CT importa · **push** = CT m
   sync. Es solo lectura: para cambiarlos, edítalos en Google Calendar.
 - **Elemento de gobernanza** (área estratégica, capacidad, servicio, goal) → en CT, sección **Business**.
 - **Conectar o revisar una integración** → Sistema › **Integraciones** (Conectar / «Sincronizar ahora») y **Estado del sistema** para ver cómo va.
-  Para **Drive** y **Notion**, abre **"Configuración"** en su fila y pega el JSON (carpeta de Drive / IDs de bases de
-  Notion). Los secretos (API keys, tokens) van en el `.env`, nunca en esa configuración.
-- **Ver o controlar las automatizaciones** → Sistema › **Automatizaciones**: lista todo lo que la app hace sola
-  (sincronizaciones, barridos de mantenimiento, acciones por evento y el motor). Pulsa una para ver el detalle y, si
-  procede, **activarla/desactivarla** (efecto real: pausada no se ejecuta) o **Ejecutarla ahora**. El motor central
+  Para **Drive** y **Notion**, abre **«Configuración»** en su tarjeta y **pega el enlace** de la carpeta de Drive o de
+  cada base de datos de Notion, tal cual lo copias del navegador (vale también el id). Si no es un enlace válido te lo
+  dice y no guarda. Al guardar sale un aviso con **Deshacer**, que vuelve a dejar lo que había. El JSON sigue en
+  **«Configuración avanzada»** para lo que la pantalla no edita (p. ej. los `fields` de Twenty), y se comprueba igual.
+  Los secretos (API keys, tokens) van en el `.env`, nunca en esa configuración.
+- **Ver o controlar las automatizaciones** → Sistema › **Automatizaciones**: la vista **«Qué hacen»** las agrupa en
+  *Trae tus datos* · *Lleva tus cambios fuera* · *Ordena y limpia*, con una frase y lo que hizo la última vez. Pulsa
+  una para abrir su **ficha**: botones, **historial de ejecuciones** (las 50 últimas) y el detalle técnico plegado. La
+  **«Vista técnica»** es la lista completa, con el motor y la frecuencia de cada una. Desde la ficha puedes
+  **activarla/desactivarla** (efecto real: pausada no se ejecuta) o **Ejecutarla ahora**. El motor central
   (cola de eventos y de trabajos) siempre está activo. El estado se guarda por organización.
   El detalle dice **cuándo corrió por última vez y qué hizo** («archivados: 3»), y avisa **«con advertencias»** cuando
   una purga conservó algo porque otro registro vivo lo seguía usando. Si nunca ha corrido, lo dice también — que es lo
@@ -265,7 +270,7 @@ Direcciones: **pull** = el sistema externo manda y CT importa · **push** = CT m
 Cada integración se conecta en **Sistema › Integraciones**. Desde ahí, **«Sincronizar ahora»** lanza una importación; además
 el sistema sincroniza **periódicamente** por su cuenta. Todo sync es **idempotente**: volver a sincronizar no duplica
 nada (CT recuerda la correspondencia entre cada registro externo y el suyo). El estado de cada integración y de los
-trabajos se ve en **Sistema › Health**.
+trabajos se ve en **Sistema › Estado del sistema**.
 
 Los cambios que haces en CT se **empujan al instante** a su sistema dueño (a **Notion** las entidades reflejadas; a
 **Twenty** los campos gestionados de clientes/contactos/oportunidades), sin esperar al sync. Los cambios que hace la
@@ -479,8 +484,8 @@ dato que Control Tower empuja a Twenty es la **etapa** de una oportunidad.
   editan ni se borran): *quién hizo qué* (audit log) y *cómo cambió el estado* (diff antes→después). Por eso, aunque
   una tarea se purgue por retención, **queda constancia** de que existió y de que se eliminó.
 - **Retención (borrado controlado):** hay tres borrados automáticos, **todos opt-in** (por defecto "conservar
-  siempre") y todos dejan anotación en el audit log. El plazo se elige en *Ajustes › Organización*; al final de Ajustes,
-  en la **Zona de peligro**, cada política tiene un **«Purgar ahora…»** que ejecuta ese barrido en el momento sin
+  siempre") y todos dejan anotación en el audit log. El plazo se elige en *Ajustes › Gestión de datos*; en
+  *Ajustes › Zona de peligro*, cada política tiene un **«Purgar ahora…»** que ejecuta ese barrido en el momento sin
   esperar al worker. Antes de borrar te dice **cuántos registros** se van, qué son y que no se puede deshacer, y sólo
   borra si lo confirmas:
   - **Retención de tareas completadas:** elimina las **tareas completadas (`DONE`)** más antiguas que el umbral de

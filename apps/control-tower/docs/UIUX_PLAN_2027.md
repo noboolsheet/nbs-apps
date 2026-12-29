@@ -13,7 +13,7 @@
 > | 6 · CRM y Negocio | ✅ 2026-12-29. Resumen comercial en `/crm` · Clientes en vistas General/Comercial/Operativa/Financiera · contactos con avatar · Oportunidades en tablero o tabla · Negocio como tablero de objetivos y servicios · tipo de servicio en cuatro valores fijos (M53) y fuera el `slug` |
 > | 7 · Conocimiento y Documentos | ✅ 2026-12-29. Portada con buscador, captura y reciente · canales de la Bandeja en Sistema › Integraciones · Biblioteca agrupada por tema · Ruta en columnas con avance por tema · Decisiones en línea temporal con su cadena · Reutilizables en galería · Documentos como explorador de carpetas con vista previa (M54) |
 > | 8 · MariFer | ✅ 2026-12-29. Seis cifras (Facturado · Cobrado · Pendiente · Gastos · Por apartar · Disponible, con «Estimado») · gráfico mensual · «Registrar movimiento» empieza por el tipo · calendario fiscal anual con estados · lo estimado frente a lo pagado · facturas pendientes a un clic |
-> | 9 · Sistema y Ajustes | ⬜ pendiente |
+> | 9 · Sistema y Ajustes | ✅ hecho (2026-12-29) |
 > | 10 · Portafolio | ⬜ pendiente |
 > | 11 · Validación (accesibilidad, responsive, objetivos medibles) | ⬜ pendiente |
 
@@ -194,6 +194,36 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   está en el panel: sale de la tabla en la fase 6.
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
+
+## Fase 9 — hecho (2026-12-29)
+
+Lo que se apartó de la tabla de abajo, y por qué:
+- **La integración que falla, en <5 s**: en Integraciones las tarjetas van ordenadas de peor a mejor, la que falla
+  sale en rojo y con el motivo en una frase (`integrationHealth`, en `lib/system-health.ts`, con test), y una línea
+  arriba dice cuántas fallan. La portada de Sistema lo repite con el nombre de cada una. El color siempre va con su icono
+  y su texto.
+- **Configuración visual sin selector de carpetas**: un selector de verdad tendría que listar Drive desde la cuenta
+  de servicio. En su lugar, Drive tiene **un campo que acepta el enlace** de la carpeta tal cual se copia, y Notion
+  **una fila por base de datos** (once, `NOTION_DATABASE_KEYS` en `@ct/domain`). La extracción del id y la validación
+  (`checkIntegrationConfiguration`) son puras, con test, y **el servidor las aplica también** (`updateIntegrationConfiguration`
+  rechaza con `INVALID_INTEGRATION_CONFIGURATION`): antes cabía cualquier JSON, y una clave mal escrita dejaba esa base
+  de datos sin sincronizar sin dar error. Los runners de Notion están tipados con esa lista, así que una base de datos
+  nueva no compila hasta estar en las dos. El JSON queda en «Configuración avanzada»; todo guardado se puede **deshacer**
+  desde el aviso. Twenty sólo tiene la avanzada (`fields.*`); GitHub y Calendar se configuran por entorno, y lo dicen.
+- **Automatizaciones**: la vista por defecto, «Qué hacen», las agrupa por lo que hacen (Trae tus datos · Lleva tus
+  cambios fuera · Ordena y limpia), con una frase corta (`automation.does.<clave>`; si falta, la descripción del
+  catálogo) y lo que hizo la última vez. La «Vista técnica» (`?view=tech`) es la lista de antes, con el núcleo y el
+  panel lateral. La **ficha** `/automation/list/[key]` enseña los botones, el historial (barridos de `automation_runs`,
+  syncs de `sync_runs`; `lastAutomationRuns`/`listAutomationRuns`, con test de integración) y el detalle técnico
+  plegado. Los botones salieron del panel a `AutomationActions`, que usan los dos.
+- **Estado del sistema en dos niveles**: arriba, cinco frases (`systemChecks`): base de datos, proceso de fondo (aviso
+  si lleva más de 26 h parado), integraciones, envíos fallidos y trabajos fallidos **de la última semana**
+  (`failedJobsLastWeek`), con lo que falla primero. Debajo, plegado, todo lo de antes. Los envíos fallidos salen fuera
+  del plegado sólo si hay alguno.
+- **Ajustes** en ocho pestañas (`settings/layout.tsx`, que las lee de los `children` de `lib/nav.ts`): Perfil
+  (`/settings`) · Apariencia (tema y densidad por defecto de las tablas, en el navegador) · Preferencias (zona horaria,
+  moneda y % de reserva) · Organización · Gestión de datos (retenciones) · Archivados · Ayuda (la guía) · Zona de
+  peligro. Las etiquetas de retención salen ya del diccionario.
 
 ## Fase 8 — hecho (2026-12-29)
 

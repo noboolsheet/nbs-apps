@@ -121,7 +121,7 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'system', label: t('enum.SYSTEM') },
 ];
 
-function ThemeToggle({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
+export function ThemeToggle({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
   return (
     <div className="grid grid-cols-3 gap-1 rounded-md border border-line p-0.5">
       {THEME_OPTIONS.map((opt) => (

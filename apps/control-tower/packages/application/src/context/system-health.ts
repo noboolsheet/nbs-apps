@@ -1,4 +1,4 @@
-import { eq, desc, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, or } from 'drizzle-orm';
 import { checkDbHealth, type Database } from '@ct/db';
 import { jobs, outboxEvents } from '@ct/db/schema';
 import { orgEq, type OrgContext } from '../auth/index';
@@ -29,7 +29,15 @@ export async function getSystemHealth(db: Database, ctx: OrgContext) {
     .where(orgEq(outboxEvents.organizationId, ctx))
     .limit(1);
 
+  // Fase 9 UI/UX: los fallos de la última semana, no los de siempre. Un trabajo que falló hace un mes y ya se
+  // reintentó no pide nada hoy, y un aviso permanente deja de leerse.
+  const [failedWeek] = await db
+    .select({ n: count() })
+    .from(jobs)
+    .where(and(eq(jobs.status, 'FAILED'), gte(jobs.updatedAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))));
+
   return {
+    failedJobsLastWeek: Number(failedWeek?.n ?? 0),
     db: { ok: dbHealth.ok, latencyMs: dbHealth.latencyMs ?? null, error: dbHealth.error ?? null },
     jobs: jobCounts,
     outbox: outboxCounts,

@@ -3,7 +3,11 @@ import { listInboxChannels, listIntegrations, latestSyncRunByProvider } from '@c
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ConnectProviderButton, SyncNowButton, IntegrationMenu, IntegrationConfigForm } from '@/components/integrations/controls';
+import Link from 'next/link';
+import { ConnectProviderButton, SyncNowButton, IntegrationMenu } from '@/components/integrations/controls';
+import { IntegrationConfig } from '@/components/integrations/integration-config';
+import { ToneIcon, TONE_BORDER } from '@/components/automation/health-tone';
+import { integrationHealth, type HealthTone } from '@/lib/system-health';
 import { SyncRunSummary } from '@/components/integrations/sync-run-summary';
 import { InboxChannels } from '@/components/knowledge/inbox-channels';
 import { t } from '@/lib/i18n';
@@ -11,9 +15,11 @@ import { formatDateTime } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
 
-// Proveedores cuya configuración (no sensible) se edita en la UI: Drive (folderId) y Notion (databases).
-// Twenty/GitHub/Calendar se configuran solo por env, no usan integrations.configuration.
-const CONFIGURABLE = new Set(['GDRIVE', 'NOTION']);
+// Proveedores cuya configuración (no sensible) se edita en la UI: Drive (folderId) y Notion (databases) con campos
+// visuales; Twenty sólo en «avanzada» (`fields.*`: los nombres de sus campos de roles). GitHub y Calendar, por env.
+const CONFIGURABLE = new Set(['GDRIVE', 'NOTION', 'TWENTY']);
+
+const TONE_ORDER: Record<HealthTone, number> = { error: 0, warning: 1, idle: 2, ok: 3 };
 
 // Providers soportados: Twenty, Notion, GitHub, Google Drive, Google Calendar.
 const KNOWN = [
@@ -34,65 +40,101 @@ export default async function IntegrationsPage() {
     listInboxChannels(db, ctx.org),
   ]);
   const connectedProviders = new Set(rows.map((r) => r.provider));
+  // Fase 9 UI/UX: cada integración con su estado en una frase, y **lo que falla primero** (criterio: verlo en <5 s).
+  const cards = rows
+    .map((r) => {
+      const run = lastRuns.get(r.provider) ?? null;
+      return { r, run, health: integrationHealth({ status: r.status, lastRun: run }) };
+    })
+    .sort((a, b) => TONE_ORDER[a.health.tone] - TONE_ORDER[b.health.tone]);
+  const failing = cards.filter((c) => c.health.tone === 'error').length;
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-title font-semibold tracking-tight">{t('home.integrations')}</h1>
+      <div>
+        <h1 className="text-title font-semibold tracking-tight">{t('home.integrations')}</h1>
+        <p className="text-sm text-fg-muted">{t('system.integrations.hint')}</p>
+      </div>
 
       {rows.length === 0 ? (
         <EmptyState title={t('automation.connectedEmpty')} />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {rows.map((r) => (
-            <li key={r.id} className="flex flex-col gap-2 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="font-medium">{r.displayName}</span>
-                <div className="flex items-center gap-3">
-                  <StatusBadge status={r.status} />
-                  {/* F-16 (salud más fina): ACTIVA pero con registros saltados en la última sync. */}
-                  {r.status === 'ACTIVE' && lastRuns.get(r.provider)?.status === 'COMPLETED_WITH_WARNINGS' && (
-                    <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-soft-fg">
-                      {t('automation.withWarnings')}
+        <>
+          <p
+            role="status"
+            className={`flex items-center gap-2 text-sm font-medium ${failing > 0 ? 'text-danger' : 'text-success'}`}
+          >
+            <ToneIcon tone={failing > 0 ? 'error' : 'ok'} />
+            {failing > 0 ? t('system.integrations.problems', { n: failing }) : t('system.integrations.allOk')}
+          </p>
+          <ul className="flex flex-col gap-2">
+            {cards.map(({ r, run, health }) => (
+              <li
+                key={r.id}
+                className={`flex flex-col gap-2 rounded-lg border border-l-4 border-line px-4 py-3 text-sm ${TONE_BORDER[health.tone]} ${
+                  health.tone === 'error' ? 'bg-danger-soft' : 'bg-surface'
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-semibold">{r.displayName}</span>
+                    <span className={`flex items-start gap-1.5 ${health.tone === 'error' ? 'font-medium text-danger-soft-fg' : 'text-fg-muted'}`}>
+                      <ToneIcon tone={health.tone} className="mt-0.5 size-4" />
+                      <span className="min-w-0 break-words">{health.text}</span>
                     </span>
-                  )}
-                  <span className="text-xs text-fg-muted">
-                    {r.lastHealthCheckAt ? t('automation.healthCheckAt', { fecha: formatDateTime(r.lastHealthCheckAt) }) : t('automation.healthCheckNever')}
-                  </span>
-                  <SyncNowButton id={r.id} />
-                  <IntegrationMenu id={r.id} displayName={r.displayName} />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <SyncNowButton id={r.id} />
+                    <IntegrationMenu id={r.id} displayName={r.displayName} />
+                  </div>
                 </div>
-              </div>
-              {/* F-16: resultado de la última sync (creados/actualizados/saltados + motivo de cada fallo). */}
-              {(() => {
-                const run = lastRuns.get(r.provider);
-                return run ? (
-                  <SyncRunSummary
-                    run={{
-                      status: run.status,
-                      created: run.created,
-                      updated: run.updated,
-                      deleted: run.deleted,
-                      archived: run.archived,
-                      skippedCount: run.skippedCount,
-                      skips: run.skips as { entity: string; externalId: string; error: string }[] | null,
-                      error: run.error,
-                      startedAt: run.startedAt.toISOString(),
-                    }}
-                  />
+                {/* El detalle técnico (contadores, saltados con su motivo, comprobación) queda debajo, plegado. */}
+                <details className="text-xs">
+                  <summary className="cursor-pointer text-fg-muted">{t('system.technicalDetail')}</summary>
+                  <div className="mt-2 flex flex-col gap-2">
+                    <span className="flex flex-wrap items-center gap-2 text-fg-muted">
+                      <StatusBadge status={r.status} />
+                      {r.lastHealthCheckAt
+                        ? t('automation.healthCheckAt', { fecha: formatDateTime(r.lastHealthCheckAt) })
+                        : t('automation.healthCheckNever')}
+                      <Link className="text-link underline-offset-2 hover:underline" href={`/automation/list/sync.${r.provider.toLowerCase()}`}>
+                        {t('system.syncHistoryLink')}
+                      </Link>
+                    </span>
+                    {run ? (
+                      <SyncRunSummary
+                        run={{
+                          status: run.status,
+                          created: run.created,
+                          updated: run.updated,
+                          deleted: run.deleted,
+                          archived: run.archived,
+                          skippedCount: run.skippedCount,
+                          skips: run.skips as { entity: string; externalId: string; error: string }[] | null,
+                          error: run.error,
+                          startedAt: run.startedAt.toISOString(),
+                        }}
+                      />
+                    ) : (
+                      <span className="text-fg-subtle">{t('automation.noRunsYet')}</span>
+                    )}
+                  </div>
+                </details>
+                {CONFIGURABLE.has(r.provider) ? (
+                  <IntegrationConfig id={r.id} provider={r.provider} configuration={r.configuration} />
                 ) : (
-                  <span className="text-xs text-fg-subtle">{t('automation.noRunsYet')}</span>
-                );
-              })()}
-              {CONFIGURABLE.has(r.provider) && (
-                <IntegrationConfigForm id={r.id} provider={r.provider} configuration={r.configuration} />
-              )}
-            </li>
-          ))}
-        </ul>
+                  <p className="text-xs text-fg-subtle">
+                    {r.provider === 'GCALENDAR' ? t('system.config.calendarHint') : t('system.config.envOnly')}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       <div className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('automation.available')}</h2>
+        <h2 className="text-block font-semibold">{t('automation.available')}</h2>
         <div className="flex flex-wrap gap-2">
           {KNOWN.filter((k) => !connectedProviders.has(k.provider)).map((k) => (
             <ConnectProviderButton key={k.provider} provider={k.provider} displayName={k.displayName} />

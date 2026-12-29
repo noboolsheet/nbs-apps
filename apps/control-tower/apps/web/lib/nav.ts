@@ -92,7 +92,22 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Workflow,
         children: ['/automation/integrations', '/automation/list', '/automation/health'],
       },
-      { key: 'nav.settings', href: '/settings', icon: Settings, children: ['/settings/archived', '/settings/guide'] },
+      {
+        key: 'nav.settings',
+        href: '/settings',
+        icon: Settings,
+        // Fase 9 UI/UX: Ajustes en subpáginas. `/settings` es el Perfil. Este orden es también el de las pestañas de
+        // `settings/layout.tsx`, que lo lee de aquí.
+        children: [
+          '/settings/appearance',
+          '/settings/preferences',
+          '/settings/organization',
+          '/settings/data-management',
+          '/settings/archived',
+          '/settings/guide',
+          '/settings/danger',
+        ],
+      },
     ],
   },
 ];
@@ -106,6 +121,7 @@ const NAV_SHORT: Record<string, MessageKey> = {
   '/knowledge/inbox': 'nav.short.inbox',
   '/knowledge/assets': 'nav.short.assets',
   '/settings/guide': 'nav.short.guide',
+  '/settings/data-management': 'nav.short.data',
 };
 
 export function navLabel(path: string): string | null {
@@ -144,8 +160,13 @@ export const PAGE_TITLES: Record<string, MessageKey> = {
   '/knowledge/learning': 'knowledge.learningPathTitle',
   '/knowledge/library': 'knowledge.libraryCardTitle',
   '/knowledge/review': 'review.title',
+  '/settings/appearance': 'settings.appearanceTitle',
   '/settings/archived': 'settings.archivedTitle',
+  '/settings/danger': 'settings.dangerZone',
+  '/settings/data-management': 'settings.dataTitle',
   '/settings/guide': 'settings.guideTitleLong',
+  '/settings/organization': 'settings.organization',
+  '/settings/preferences': 'settings.preferencesTitle',
 };
 
 /**
