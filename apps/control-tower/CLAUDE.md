@@ -77,6 +77,10 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   El **tipo de servicio** es un enum cerrado (`SERVICE_TYPE`, M53: Consultoría · Desarrollo · Automatización ·
   Marketing) y lo que llega de Notion pasa por `parseServiceType`. **Una página no escribe su ruta de navegación**
   (la pinta el shell) y un `<nav>` de página lleva `aria-label`: lo vigila `components/ui/breadcrumbs.test.ts`.
+- **Portafolio (fase 10 UI/UX, 2026-12-29, addendum de ADR-001):** **publicable** (`visibility`) es un permiso y
+  **publicado** (`status`) un hecho; el servidor exige la comprobación de confidencialidad para lo primero y lo primero
+  para lo segundo (`portfolioBlocker` en `@ct/domain/portfolio`). Portada y comprobación en `portfolio_items` (**M55**);
+  la portada es un data URL, como la foto de perfil, y no entra en el historial. Galería con `?stage=` y `?layout=table`.
 - **Sistema y Ajustes (fase 9 UI/UX, 2026-12-29):** Integraciones en tarjetas **de peor a mejor** con el estado en una
   frase (`integrationHealth` y `systemChecks` en `lib/system-health.ts`, puros). La configuración de Drive/Notion se
   edita con campos (`components/integrations/integration-config.tsx`) y se **valida en dominio y servidor**

@@ -49,6 +49,24 @@ export function invalidIntegrationConfiguration(problems: string[]): AppError {
   return new AppError({ code: 'INVALID_INTEGRATION_CONFIGURATION', kind: 'VALIDATION', message: problems.join(' ') });
 }
 
+/** Fase 10 UI/UX: no se marca publicable sin la comprobación de confidencialidad completa. */
+export function portfolioConfidentialityPending(): AppError {
+  return new AppError({
+    code: 'PORTFOLIO_CONFIDENTIALITY_PENDING',
+    kind: 'CONFLICT',
+    message: 'Para marcarlo como publicable, completa antes la comprobación de confidencialidad en su ficha.',
+  });
+}
+
+/** Fase 10 UI/UX: no se marca publicado lo que no es publicable. */
+export function portfolioNotPublishable(): AppError {
+  return new AppError({
+    code: 'PORTFOLIO_NOT_PUBLISHABLE',
+    kind: 'CONFLICT',
+    message: 'Sólo se puede marcar como publicado lo que ya es publicable.',
+  });
+}
+
 export function notFound(entity: string): AppError {
   return new AppError({ code: 'NOT_FOUND', kind: 'NOT_FOUND', message: `${entity} no encontrado` });
 }

@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, timestamp, integer, index, unique, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, timestamp, integer, index, unique, jsonb, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { pk, createdAt, updatedAt, archivedAt, inValues, searchVector } from './_shared';
 import { organizations, users } from './organizations';
 import { projects } from './operations';
@@ -257,6 +257,12 @@ export const portfolioItems = pgTable(
     sortOrder: integer('sort_order').notNull().default(0),
     visibility: varchar('visibility').notNull(),
     externalUrl: text('external_url'),
+    /** M55: portada, un data URL JPEG redimensionado en el navegador (como `users.image`). */
+    coverImage: text('cover_image'),
+    /** M55: la comprobación de confidencialidad, `{ clave: true }` (`PORTFOLIO_CONFIDENTIALITY_CHECKS`). */
+    confidentialityChecks: jsonb('confidentiality_checks'),
+    /** M55: cuándo quedó completa por última vez; `null` mientras falte algún punto. */
+    confidentialityCheckedAt: timestamp('confidentiality_checked_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     archivedAt: archivedAt(),

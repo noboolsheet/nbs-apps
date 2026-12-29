@@ -7,9 +7,9 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
 > **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 9 cerradas** (la 9, Sistema y Ajustes, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 10 cerradas** (la 10, Portafolio, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
 > Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
-> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 10** (Portafolio). El
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 11** (validación: accesibilidad, responsive y objetivos medidos). El
 > worker local se recreó el 2026-12-29 y la cola está al día.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
@@ -48,6 +48,20 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-29 — UI/UX fase 10: Portafolio · **fase 10 cerrada**
+
+- **Galería** con portada y vistas por etapa (Todos · Candidatos · En preparación · Publicables · Publicados), más la
+  tabla en `?layout=table`. La etapa sale de `portfolioStage` (`@ct/domain/portfolio`, con test).
+- **Publicable ≠ publicado** como regla del servidor (addendum de ADR-001): la comprobación de confidencialidad
+  (cinco puntos) es lo que permite «publicable», y «publicable» es lo que permite «publicado». Desmarcar un punto lo
+  devuelve atrás. Errores `PORTFOLIO_CONFIDENTIALITY_PENDING` y `PORTFOLIO_NOT_PUBLISHABLE`.
+- **M55** (`0039`): `portfolio_items.cover_image`, `confidentiality_checks`, `confidentiality_checked_at`. Aplicada en
+  local; en un servidor la aplica el worker.
+- **Ficha** con portada, siguiente paso con botón, comprobación y relaciones con nombre; `listPortfolioItems` y
+  `getPortfolioItem` traen el nombre de la colaboración (y del reutilizable).
+- Verificado: typecheck · lint · unit **317** · integración **259** (portfolio, con las reglas nuevas) · build · e2e ·
+  capturas en claro y oscuro con los flujos (completar → publicable → publicado; desmarcar → vuelve atrás).
 
 ## 2026-12-29 — UI/UX fase 9: Sistema y Ajustes · **fase 9 cerrada**
 

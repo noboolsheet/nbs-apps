@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PORTFOLIO_ITEM_STATUS, PORTFOLIO_ITEM_VISIBILITY } from '@ct/domain';
+import { PORTFOLIO_CONFIDENTIALITY_CHECKS, PORTFOLIO_ITEM_STATUS, PORTFOLIO_ITEM_VISIBILITY } from '@ct/domain';
 
 /** Esquemas Zod del módulo Portfolio (ADR-001). Catálogo simple, no CMS. */
 
@@ -38,5 +38,19 @@ export const updatePortfolioItemSchema = z.object({
   projectId: z.string().uuid().nullish(),
   assetId: z.string().uuid().nullish(),
   externalUrl: z.string().trim().url().max(1000).nullish(),
+  /** Fase 10: portada. Sólo imágenes en data URL (la CSP no deja cargar imágenes de fuera) y con tope de tamaño. */
+  coverImage: z
+    .string()
+    .max(600_000)
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
+    .nullish(),
 });
 export type UpdatePortfolioItemInput = z.infer<typeof updatePortfolioItemSchema>;
+
+/** Fase 10: la comprobación de confidencialidad, un booleano por punto. Lo que no venga, se queda como estaba. */
+export const updatePortfolioConfidentialitySchema = z.object({
+  checks: z.object(Object.fromEntries(PORTFOLIO_CONFIDENTIALITY_CHECKS.map((k) => [k, z.boolean().optional()])) as Record<
+    (typeof PORTFOLIO_CONFIDENTIALITY_CHECKS)[number],
+    z.ZodOptional<z.ZodBoolean>
+  >),
+});

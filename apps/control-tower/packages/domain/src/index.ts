@@ -16,3 +16,4 @@ export * from './contactability';
 export * from './sop/index';
 export * from './fiscal/forfettario';
 export * from './integration-config';
+export * from './portfolio';

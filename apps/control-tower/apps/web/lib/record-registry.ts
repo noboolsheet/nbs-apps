@@ -561,6 +561,8 @@ export const RECORDS: Record<string, RecordSpec> = {
     listPath: '/portfolio',
     createPath: '/api/v1/portfolio-items',
     itemPath: (id) => `/api/v1/portfolio-items/${id}`,
+    // Fase 10 UI/UX: la ficha tiene portada y la comprobación de confidencialidad, que no caben en el panel.
+    detailPath: (id) => `/portfolio/${id}`,
     fields: [
       { name: 'name', label: t('field.name'), type: 'text', required: true },
       { name: 'status', label: t('field.status'), type: 'select', options: selectableStatus(PORTFOLIO_ITEM_STATUS), commitPath: (id) => `/api/v1/portfolio-items/${id}/status` },

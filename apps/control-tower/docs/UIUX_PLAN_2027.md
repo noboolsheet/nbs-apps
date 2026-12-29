@@ -14,7 +14,7 @@
 > | 7 · Conocimiento y Documentos | ✅ 2026-12-29. Portada con buscador, captura y reciente · canales de la Bandeja en Sistema › Integraciones · Biblioteca agrupada por tema · Ruta en columnas con avance por tema · Decisiones en línea temporal con su cadena · Reutilizables en galería · Documentos como explorador de carpetas con vista previa (M54) |
 > | 8 · MariFer | ✅ 2026-12-29. Seis cifras (Facturado · Cobrado · Pendiente · Gastos · Por apartar · Disponible, con «Estimado») · gráfico mensual · «Registrar movimiento» empieza por el tipo · calendario fiscal anual con estados · lo estimado frente a lo pagado · facturas pendientes a un clic |
 > | 9 · Sistema y Ajustes | ✅ hecho (2026-12-29) |
-> | 10 · Portafolio | ⬜ pendiente |
+> | 10 · Portafolio | ✅ hecho (2026-12-29) |
 > | 11 · Validación (accesibilidad, responsive, objetivos medibles) | ⬜ pendiente |
 
 **Fuente:** `~/Downloads/Analisis UI_UX.docx` (análisis heurístico encargado por la owner, 2026-12-27), contrastado con
@@ -194,6 +194,24 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   está en el panel: sale de la tabla en la fase 6.
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
+
+## Fase 10 — hecho (2026-12-29)
+
+Lo que se apartó de la tabla de abajo, y por qué:
+- **Publicable frente a publicado** es una regla, no sólo dos insignias (addendum de ADR-001): no se marca publicable
+  sin la comprobación de confidencialidad completa, y no se publica lo que no es publicable. Lo vigila el servidor
+  (`portfolioBlocker` en `@ct/domain/portfolio`, con test). Desmarcar un punto lo devuelve a interno o a en preparación
+  y avisa de retirarlo de donde esté publicado.
+- **La comprobación son cinco casillas** propuestas por CT: el cliente lo autoriza, sin datos personales, sin
+  condiciones comerciales, sin secretos, imágenes autorizadas. Cada casilla se guarda al marcarla
+  (`updatePortfolioConfidentiality`). La owner puede pedir cambiar la lista: está en `PORTFOLIO_CONFIDENTIALITY_CHECKS`
+  y en `portfolio.check.*`.
+- **Portada** (M55): se sube desde la ficha, se recorta a 16:9 en el navegador y se guarda como data URL, igual que la
+  foto de perfil. Sin portada, la tarjeta enseña el icono de su tipo.
+- **Vistas**: Todos · Candidatos · En preparación · Publicables · Publicados (`?stage=`), con «Descartados» sólo si hay
+  alguno, y la tabla de antes en `?layout=table`. El orden a mano sólo está en «Todos».
+- **Ficha**: portada, «Siguiente paso» con su botón (marcar publicable / publicado), la comprobación, y la
+  colaboración y el reutilizable con nombre y enlace (antes salían sus ids). El panel lleva ya a la ficha.
 
 ## Fase 9 — hecho (2026-12-29)
 

@@ -8,8 +8,13 @@ import {
   updatePortfolioItemStatus,
   updatePortfolioItemVisibility,
   listPortfolioItems,
+  getPortfolioItem,
+  updatePortfolioConfidentiality,
   type OrgContext,
 } from '@ct/application';
+import { PORTFOLIO_CONFIDENTIALITY_CHECKS } from '@ct/domain';
+
+const ALL_CHECKS = Object.fromEntries(PORTFOLIO_CONFIDENTIALITY_CHECKS.map((k) => [k, true]));
 
 /** M08 — casos de uso del módulo Portfolio (ADR-001) contra PostgreSQL real. */
 const db = getDb();
@@ -91,6 +96,8 @@ describe('portfolio use cases', () => {
       const item = await createPortfolioItem(tx, ctx, { name: 'X', status: 'CANDIDATE' });
       const prep = await updatePortfolioItemStatus(tx, ctx, item.id, 'IN_PREPARATION');
       expect(prep.status).toBe('IN_PREPARATION');
+      await updatePortfolioConfidentiality(tx, ctx, item.id, { checks: ALL_CHECKS });
+      await updatePortfolioItemVisibility(tx, ctx, item.id, { visibility: 'PUBLISHABLE' });
       const pub = await updatePortfolioItemStatus(tx, ctx, item.id, 'PUBLISHED');
       expect(pub.status).toBe('PUBLISHED');
       await expect(updatePortfolioItemStatus(tx, ctx, item.id, 'CANDIDATE')).rejects.toMatchObject({
@@ -99,12 +106,48 @@ describe('portfolio use cases', () => {
     });
   });
 
-  it('cambia visibilidad a PUBLISHABLE', async () => {
+  it('publicable pide la comprobación completa; publicado pide publicable (fase 10)', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      const item = await createPortfolioItem(tx, ctx, { name: 'X' });
+      const item = await createPortfolioItem(tx, ctx, { name: 'X', status: 'IN_PREPARATION' });
+      await expect(updatePortfolioItemVisibility(tx, ctx, item.id, { visibility: 'PUBLISHABLE' })).rejects.toMatchObject({
+        code: 'PORTFOLIO_CONFIDENTIALITY_PENDING',
+      });
+      await expect(updatePortfolioItemStatus(tx, ctx, item.id, 'PUBLISHED')).rejects.toMatchObject({
+        code: 'PORTFOLIO_NOT_PUBLISHABLE',
+      });
+      await expect(createPortfolioItem(tx, ctx, { name: 'Y', visibility: 'PUBLISHABLE' })).rejects.toMatchObject({
+        code: 'PORTFOLIO_CONFIDENTIALITY_PENDING',
+      });
+
+      const partial = await updatePortfolioConfidentiality(tx, ctx, item.id, { checks: { clientConsent: true } });
+      expect(partial.confidentialityCheckedAt).toBeNull();
+      const full = await updatePortfolioConfidentiality(tx, ctx, item.id, { checks: ALL_CHECKS });
+      expect(full.confidentialityCheckedAt).not.toBeNull();
       const updated = await updatePortfolioItemVisibility(tx, ctx, item.id, { visibility: 'PUBLISHABLE' });
       expect(updated.visibility).toBe('PUBLISHABLE');
+      await updatePortfolioItemStatus(tx, ctx, item.id, 'PUBLISHED');
+      // Retirar el permiso a algo publicado no se puede a mano…
+      await expect(updatePortfolioItemVisibility(tx, ctx, item.id, { visibility: 'INTERNAL' })).rejects.toMatchObject({
+        code: 'PORTFOLIO_NOT_PUBLISHABLE',
+      });
+      // …pero desmarcar un punto lo devuelve todo atrás en el mismo cambio.
+      const demoted = await updatePortfolioConfidentiality(tx, ctx, item.id, { checks: { noSecrets: false } });
+      expect(demoted).toMatchObject({ demoted: true, visibility: 'INTERNAL', status: 'IN_PREPARATION', confidentialityCheckedAt: null });
+    });
+  });
+
+  it('la lista y la ficha traen el nombre de la colaboración, y la portada se guarda', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const p = await makeProject(tx, ctx);
+      const item = await createPortfolioItem(tx, ctx, { name: 'Caso', projectId: p.id });
+      await updatePortfolioItem(tx, ctx, item.id, { coverImage: 'data:image/jpeg;base64,AAAA' });
+      const [listed] = await listPortfolioItems(tx, ctx);
+      expect(listed!.projectName).toBe('P');
+      const got = await getPortfolioItem(tx, ctx, item.id);
+      expect(got.coverImage).toBe('data:image/jpeg;base64,AAAA');
+      await expect(updatePortfolioItem(tx, ctx, item.id, { coverImage: 'https://ejemplo.com/a.png' })).rejects.toBeTruthy();
     });
   });
 
