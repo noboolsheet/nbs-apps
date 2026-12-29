@@ -49,6 +49,13 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
 
+## 2026-12-30 — Ficha de colaboración: fuera las etiquetas que no dicen nada (owner)
+
+- Junto al nombre ya no salen «Activo», «Saludable» ni «Sin planificación»: son el caso normal y el estado y la salud
+  ya están en la pestaña Resumen. Si la colaboración se sale de lo normal (bloqueada, en espera, cerrada, en
+  riesgo…), su etiqueta vuelve a salir, porque entonces sí avisa de algo. La barra de progreso sigue cuando hay tareas.
+  `app/(app)/projects/[id]/page.tsx`.
+
 ## 2026-12-30 — UI/UX fase 11: validación · **fase 11 cerrada, plan UI/UX completo**
 
 - **`scripts/uiux-validate.mjs`** (+ `uiux-objectives.mjs`; dependencia de desarrollo nueva: `axe-core`):

@@ -176,13 +176,12 @@ export default async function ProjectDetailPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{project.name}</h1>
-        <StatusBadge status={project.status} />
-        <HealthBadge health={project.health} />
-        {project.taskTotal > 0 ? (
-          <ProgressBar value={project.progress} />
-        ) : (
-          <span className="text-xs text-fg-subtle">{t('home.collabNoPlan')}</span>
-        )}
+        {/* Junto al nombre sólo lo que avisa de algo (owner 2026-12-30): «Activo», «Saludable» y «Sin planificación»
+            son lo normal y no dicen nada nuevo; el estado y la salud siguen en Resumen. Si se sale de lo normal
+            (bloqueada, en riesgo, cerrada…), la etiqueta vuelve. */}
+        {project.status !== 'ACTIVE' && <StatusBadge status={project.status} />}
+        {project.health !== 'ON_TRACK' && <HealthBadge health={project.health} />}
+        {project.taskTotal > 0 && <ProgressBar value={project.progress} />}
         <RecordLink entity="project" id={project.id} className="ml-auto rounded-lg border bg-surface border-line px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-muted">
           {t('common.edit')}
         </RecordLink>
