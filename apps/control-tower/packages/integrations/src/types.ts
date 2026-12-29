@@ -120,6 +120,9 @@ export interface NormalizedDriveFile {
   name: string;
   mimeType?: string;
   url?: string;
+  /** Carpeta relativa a la raíz configurada (`''` = la raíz). Sin carpeta configurada, `undefined`. */
+  folderPath?: string;
+  modifiedAt?: Date;
 }
 export interface DrivePullResult {
   files: NormalizedDriveFile[];

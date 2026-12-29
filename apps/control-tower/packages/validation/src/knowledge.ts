@@ -106,6 +106,8 @@ export const createDocumentSchema = z.object({
   externalUrl: optionalUrl,
   externalProvider: z.string().trim().max(60).optional(),
   externalId: z.string().trim().max(200).optional(),
+  folderPath: z.string().trim().max(1000).optional(),
+  modifiedAt: z.coerce.date().optional(),
   status: z.string().trim().min(1).max(40).default('ACTIVE'),
   projectId: z.string().uuid().optional(),
   clientId: z.string().uuid().optional(),

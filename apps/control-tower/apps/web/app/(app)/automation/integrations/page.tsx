@@ -1,10 +1,11 @@
 import { getDb } from '@ct/db';
-import { listIntegrations, latestSyncRunByProvider } from '@ct/application';
+import { listInboxChannels, listIntegrations, latestSyncRunByProvider } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ConnectProviderButton, SyncNowButton, IntegrationMenu, IntegrationConfigForm } from '@/components/integrations/controls';
 import { SyncRunSummary } from '@/components/integrations/sync-run-summary';
+import { InboxChannels } from '@/components/knowledge/inbox-channels';
 import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
 
@@ -27,9 +28,10 @@ export default async function IntegrationsPage() {
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
-  const [rows, lastRuns] = await Promise.all([
+  const [rows, lastRuns, channels] = await Promise.all([
     listIntegrations(db, ctx.org),
     latestSyncRunByProvider(db, ctx.org), // F-16: último run por proveedor
+    listInboxChannels(db, ctx.org),
   ]);
   const connectedProviders = new Set(rows.map((r) => r.provider));
 
@@ -100,6 +102,14 @@ export default async function IntegrationsPage() {
           )}
         </div>
       </div>
+
+      {/* Fase 7 UI/UX: los canales de captura de la Bandeja vivían en la propia Bandeja; son configuración (tokens
+          para n8n, correo, la extensión) y por eso están aquí, con el resto de conexiones. */}
+      <section id="canales" className="flex scroll-mt-4 flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+        <h2 className="text-block font-semibold">{t('knowledge.captureChannelsTitle')}</h2>
+        <p className="text-xs text-fg-muted">{t('knowledge.captureChannelsHint')}</p>
+        <InboxChannels channels={channels} canManage={ctx.org.role === 'OWNER'} />
+      </section>
     </div>
   );
 }

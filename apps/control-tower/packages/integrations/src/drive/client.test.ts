@@ -22,6 +22,7 @@ describe('drive datasource (recursivo)', () => {
     const ds = new HttpDriveDataSource({ accessToken: 'x', folderId: 'root', fetchImpl: fakeFetch(tree) });
     const files = await ds.files();
     expect(files.map((f) => f.id).sort()).toEqual(['fA', 'fB', 'fC']);
+    expect(Object.fromEntries(files.map((f) => [f.id, f.folderPath]))).toEqual({ fA: '', fB: 'Sub1', fC: 'Sub1/Sub2' });
   });
 
   it('no entra en bucle infinito si hay un ciclo de carpetas', async () => {

@@ -49,7 +49,14 @@ export async function syncDrive(
       if (existing) {
         await db
           .update(documents)
-          .set({ name: file.name, mimeType: file.mimeType, externalUrl: file.url, updatedAt: new Date() })
+          .set({
+            name: file.name,
+            mimeType: file.mimeType,
+            externalUrl: file.url,
+            folderPath: file.folderPath ?? null,
+            modifiedAt: file.modifiedAt ?? null,
+            updatedAt: new Date(),
+          })
           .where(and(eq(documents.id, existing), orgEq(documents.organizationId, ctx)));
         await upsertIdentity(db, ctx, { provider: P, externalType: 'file', externalId: file.externalId, internalType: 'document', internalId: existing, metadata: { url: file.url } });
         summary.files.updated++;
@@ -60,6 +67,8 @@ export async function syncDrive(
           externalUrl: file.url,
           externalProvider: P,
           externalId: file.externalId,
+          folderPath: file.folderPath,
+          modifiedAt: file.modifiedAt,
           status: 'ACTIVE',
         });
         await upsertIdentity(db, ctx, { provider: P, externalType: 'file', externalId: file.externalId, internalType: 'document', internalId: doc.id, metadata: { url: file.url } });

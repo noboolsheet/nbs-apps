@@ -72,7 +72,7 @@ export class HttpDriveDataSource implements DriveDataSource {
     do {
       const params = new URLSearchParams({
         pageSize: '100',
-        fields: 'nextPageToken,files(id,name,mimeType,webViewLink)',
+        fields: 'nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)',
       });
       if (folderId) params.set('q', `'${folderId}' in parents and trashed = false`);
       if (pageToken) params.set('pageToken', pageToken);
@@ -90,16 +90,20 @@ export class HttpDriveDataSource implements DriveDataSource {
     if (!this.folderId) return (await this.listChildren(undefined)).filter((f) => !isFolder(f));
 
     // Con carpeta: recorrido recursivo (BFS). Las carpetas se recorren; solo los ficheros se emiten.
+    // Fase 7 UI/UX: cada fichero lleva la ruta de su carpeta **relativa a la raíz** («Clientes/Alondra»; la raíz es
+    // «»), que es lo que pinta el explorador de Documentos. Sale del propio recorrido: no cuesta ninguna llamada más.
     const out: DriveRawFile[] = [];
     const visited = new Set<string>();
-    const queue: string[] = [this.folderId];
+    const queue: Array<{ id: string; path: string }> = [{ id: this.folderId, path: '' }];
     while (queue.length > 0) {
       const folder = queue.shift()!;
-      if (visited.has(folder)) continue;
-      visited.add(folder);
-      for (const child of await this.listChildren(folder)) {
-        if (isFolder(child)) queue.push(child.id);
-        else out.push(child);
+      if (visited.has(folder.id)) continue;
+      visited.add(folder.id);
+      for (const child of await this.listChildren(folder.id)) {
+        if (isFolder(child)) {
+          const name = typeof child.name === 'string' ? child.name : child.id;
+          queue.push({ id: child.id, path: folder.path ? `${folder.path}/${name}` : name });
+        } else out.push({ ...child, folderPath: folder.path });
       }
     }
     return out;

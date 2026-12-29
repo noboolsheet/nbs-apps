@@ -74,6 +74,8 @@ export function LibraryList({ items, lockedType = false }: { items: LibraryRow[]
       empty={{ title: t('knowledge.libraryEmpty'), hint: t('knowledge.libraryEmptyHint') }}
       selectable
       archive={{ entityType: 'knowledge_item' }}
+      // Fase 7 UI/UX: la Biblioteca se hojea por **tema**. Agrupar por fuente (u otra faceta) está en la barra.
+      defaultGroup={t('field.sector')}
     />
   );
 }

@@ -1,5 +1,6 @@
 import { getDb } from '@ct/db';
-import { LIST_LIMIT, listInbox, listInboxChannels } from '@ct/application';
+import Link from 'next/link';
+import { LIST_LIMIT, listInbox } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { type Column } from '@/components/ui/entity-table';
 import { RecordTable } from '@/components/ui/record-table';
@@ -7,7 +8,6 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { CaptureForm } from '@/components/knowledge/forms';
 import { RecordLink } from '@/components/ui/record-link';
-import { InboxChannels } from '@/components/knowledge/inbox-channels';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
 
@@ -19,8 +19,7 @@ export default async function InboxPage() {
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
-  const [rows, channels] = await Promise.all([listInbox(db, ctx.org, LIST_LIMIT), listInboxChannels(db, ctx.org)]);
-  const canManage = ctx.org.role === 'OWNER';
+  const rows = await listInbox(db, ctx.org, LIST_LIMIT);
 
   const columns: Column<InboxItem>[] = [
     {
@@ -42,11 +41,11 @@ export default async function InboxPage() {
       <h1 className="text-title font-semibold tracking-tight">{t('knowledge.inboxTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span></h1>
       <CaptureForm />
 
-      <section className="flex flex-col gap-2 rounded-lg border bg-surface border-line p-4">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-fg-muted">{t('knowledge.captureChannelsTitle')}</h2>
-        <p className="text-xs text-fg-muted">{t('knowledge.captureChannelsHint')}</p>
-        <InboxChannels channels={channels} canManage={canManage} />
-      </section>
+      {/* Fase 7 UI/UX: los canales (tokens de n8n, correo…) son configuración y viven en Sistema › Integraciones. */}
+      <p className="text-xs text-fg-muted">
+        {t('knowledge.channelsMoved')}{' '}
+        <Link href="/automation/integrations#canales" className="text-link hover:underline">{t('knowledge.channelsMovedLink')}</Link>
+      </p>
 
       {/* `RecordTable` en vez de `EntityTable`: así la bandeja gana orden por columna, buscador y facetas como
           el resto de las listas. Con `EntityTable` no tenía ninguna de las tres. */}

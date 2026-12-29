@@ -1,4 +1,4 @@
-import { and, eq, asc, desc, isNull, isNotNull, type SQL } from 'drizzle-orm';
+import { and, eq, asc, desc, ilike, isNull, isNotNull, type SQL } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { knowledgeInbox, knowledgeItems, learningItems, decisions, documents, assets, reviewItems } from '@ct/db/schema';
 import { SECTOR_SUGGESTIONS } from '@ct/domain';
@@ -163,11 +163,13 @@ export async function getDocument(db: Database, ctx: OrgContext, id: string) {
 export function listDocuments(
   db: Database,
   ctx: OrgContext,
-  filter?: { projectId?: string; clientId?: string },
+  filter?: { projectId?: string; clientId?: string; /** Subcadena del nombre (buscador de Conocimiento). */ q?: string },
   limit?: number,
 ) {
   const extra: (SQL | undefined)[] = [];
   if (filter?.projectId) extra.push(eq(documents.projectId, filter.projectId));
+  // Los documentos no tienen `search_vector` (sólo hay nombre): basta un ILIKE, con los comodines escapados.
+  if (filter?.q?.trim()) extra.push(ilike(documents.name, `%${filter.q.trim().replace(/[%_\\]/g, (m) => `\\${m}`)}%`));
   if (filter?.clientId) extra.push(eq(documents.clientId, filter.clientId));
   extra.push(isNull(documents.archivedAt));
   return db

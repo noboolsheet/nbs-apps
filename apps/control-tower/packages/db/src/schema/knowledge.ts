@@ -129,6 +129,10 @@ export const documents = pgTable(
     externalUrl: text('external_url'),
     externalProvider: varchar('external_provider'),
     externalId: varchar('external_id'),
+    // M54 (fase 7 UI/UX): carpeta de Drive relativa a la raíz configurada ('' = la raíz) y fecha de modificación
+    // en Drive. Metadatos para el explorador; el contenido sigue sin entrar (doc 4 §30).
+    folderPath: text('folder_path'),
+    modifiedAt: timestamp('modified_at', { withTimezone: true }),
     status: varchar('status').notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

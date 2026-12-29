@@ -7,9 +7,9 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
 > **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 6 cerradas** (la 6, CRM y Negocio, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 7 cerradas** (la 7, Conocimiento y Documentos, el 2026-12-29). La 2 (2026-12-28) trajo la barra lateral en grupos,
 > Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
-> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 7** (Conocimiento y Documentos). El
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 8** (MariFer). El
 > worker local se recreó el 2026-12-29 y la cola está al día.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
@@ -48,6 +48,21 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-29 — UI/UX fase 7: Conocimiento y Documentos · **fase 7 cerrada**
+
+- **Portada de Conocimiento**: buscador acotado a Conocimiento (búsqueda global filtrada + documentos por nombre, nuevo
+  filtro `q` de `listDocuments`), captura rápida y lo reciente; las siete tarjetas con número pasan a accesos.
+- **Documentos como explorador** (M54, `0038_m54_document_folder.sql`): `folder_path` y `modified_at`, que trae el sync
+  de Drive (ruta desde el recorrido BFS, fecha de `modifiedTime`; tests del cliente y del mapper). Árbol de carpetas
+  (`?folder=`), lista con fecha de modificación y vista previa de metadatos (`?doc=`). Aplicada en local y los 119
+  documentos ya tienen carpeta.
+- **Ruta de aprendizaje** en columnas por estado con el avance por tema derivado del estado (decisión de la owner).
+- **Decisiones** en línea temporal por mes con su cadena; **Reutilizables** en galería; **Biblioteca** agrupada por tema.
+- **Canales de captura** de la Bandeja → Sistema › Integraciones.
+- `lib/knowledge-views.ts` (árbol, familias de fichero, temas, cadenas, meses) con 7 tests.
+- Verificado: typecheck · lint · unit **297** · integración **255** · build · e2e, y en el navegador (claro y oscuro,
+  organización temporal borrada).
 
 ## 2026-12-29 — UI/UX fase 6: CRM y Negocio · **fase 6 cerrada**
 

@@ -11,7 +11,7 @@
 > | 4 · Inicio y Tareas | ✅ 2026-12-29. Saludo y fecha · cuatro indicadores · trabajo de hoy (65 %) y agenda (35 %) en el primer pantallazo · sistema en una línea si va bien · «Sin planificación» y «＋ Definir próxima acción» · Tareas con siete vistas y entrada rápida. los indicadores, confirmados por la owner |
 > | 5 · Colaboraciones y Calendario | ✅ 2026-12-29. Colaboraciones en tabla · tablero · tarjetas · cronograma; ficha en ocho pestañas con «＋ Definir / Cambiar la próxima acción»; Calendario con Semana y Día en cuadrícula horaria (solapes, franja de día completo, línea de la hora), Agenda, leyenda que filtra y popover por cosa |
 > | 6 · CRM y Negocio | ✅ 2026-12-29. Resumen comercial en `/crm` · Clientes en vistas General/Comercial/Operativa/Financiera · contactos con avatar · Oportunidades en tablero o tabla · Negocio como tablero de objetivos y servicios · tipo de servicio en cuatro valores fijos (M53) y fuera el `slug` |
-> | 7 · Conocimiento y Documentos | ⬜ pendiente |
+> | 7 · Conocimiento y Documentos | ✅ 2026-12-29. Portada con buscador, captura y reciente · canales de la Bandeja en Sistema › Integraciones · Biblioteca agrupada por tema · Ruta en columnas con avance por tema · Decisiones en línea temporal con su cadena · Reutilizables en galería · Documentos como explorador de carpetas con vista previa (M54) |
 > | 8 · MariFer | ⬜ pendiente |
 > | 9 · Sistema y Ajustes | ⬜ pendiente |
 > | 10 · Portafolio | ⬜ pendiente |
@@ -194,6 +194,21 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   está en el panel: sale de la tabla en la fase 6.
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
+
+## Fase 7 — hecho (2026-12-29)
+
+Lo que se apartó de la tabla de abajo, y por qué:
+- **Ruta de aprendizaje sin niveles ni % por ítem.** La owner quitó el «Progreso (%)» el 2026-09-27 y el 2026-12-29
+  eligió **derivarlo del estado**: el avance de cada tema es completados / total (`learningTopics`). No hay campo nuevo.
+- **Documentos (M54, `0038_m54_document_folder.sql`):** `documents.folder_path` (relativa a la carpeta configurada,
+  `''` = la raíz) y `modified_at`. Las trae el sync de Drive: la ruta sale del propio recorrido recursivo (sin llamadas
+  de más) y la fecha, de `modifiedTime`. La vista previa es **sólo metadatos**; el tipo va como **icono**, no como
+  columna (la owner la quitó el 2026-09-27).
+- **Buscador de la portada:** la búsqueda global acotada a Conocimiento más los documentos **por nombre** (no tienen
+  `search_vector`; ⌘K sigue sin documentos).
+- **Vistas:** Ruta, Decisiones y Reutilizables abren en la vista nueva y guardan la tabla en `?view=table`.
+- **Canales de captura:** de la Bandeja a **Sistema › Integraciones** (`#canales`); la Bandeja deja una línea que
+  lleva allí.
 
 ## Fase 6 — hecho (2026-12-29)
 

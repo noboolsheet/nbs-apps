@@ -77,6 +77,11 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   El **tipo de servicio** es un enum cerrado (`SERVICE_TYPE`, M53: Consultoría · Desarrollo · Automatización ·
   Marketing) y lo que llega de Notion pasa por `parseServiceType`. **Una página no escribe su ruta de navegación**
   (la pinta el shell) y un `<nav>` de página lleva `aria-label`: lo vigila `components/ui/breadcrumbs.test.ts`.
+- **Conocimiento (fase 7 UI/UX, 2026-12-29):** la portada busca sólo en Conocimiento (búsqueda global filtrada + los
+  documentos por nombre). **Documentos** es un explorador: `documents.folder_path`/`modified_at` (**M54**) los rellena
+  el sync de Drive, y el árbol, la ruta de aprendizaje y la cadena de decisiones salen de `lib/knowledge-views.ts`
+  (puro, con test). El avance de la ruta **se deriva del estado** (owner): no vuelvas a poner un % por ítem. Los
+  canales de la Bandeja se configuran en **Sistema › Integraciones**.
 - **Tablas y panel (fase 3 UI/UX, 2026-12-29):** toda lista sale por `RecordTable` → `DataTable`, que trae la barra
   común (buscar · Filtrar · Ordenar · Agrupar · Columnas · densidad · Vistas) desde `TOOLBAR_MIN_ROWS` (6) filas, el
   menú contextual por fila y el encabezado fijo; la lógica pura vive en `lib/table-view.ts`. **Agrupar** usa las
