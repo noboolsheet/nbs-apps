@@ -43,12 +43,15 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
     (una línea si todo va bien) y la actividad reciente.
 
   Inicio es sólo lectura salvo «Completar» y reprogramar una tarea vencida.
-- **Calendario** — mes o semana, con todo lo que tiene fecha en un solo sitio:
+- **Calendario** — todo lo que tiene fecha en un solo sitio:
   - los **eventos de Google Calendar**, de un mes atrás a tres meses adelante;
   - y de Control Tower: **tareas**, **vencimientos fiscales**, **fines de contrato** y **cobros de facturas**.
 
-  Cada cosa abre su ficha o su panel; un evento abre Google Calendar. Lo hecho o pagado se ve tachado. Cada tipo
-  tiene su color, con la leyenda arriba. Un clic en un día abre su semana.
+  Cuatro vistas: **Mes**, **Semana** y **Día** (por horas, con lo que no tiene hora en una franja arriba, los
+  eventos que coinciden uno al lado del otro y una línea roja en la hora actual) y **Agenda** (los próximos 30 días
+  en lista). La leyenda de arriba es también un **filtro**: pulsa un tipo para esconderlo o volver a verlo. Al pulsar
+  cualquier cosa se abre una tarjeta con lo que es, de dónde viene, cuándo, y el enlace para abrirla (su panel, o
+  Google Calendar si es un evento). Lo hecho o pagado se ve tachado. Un clic en un día abre ese día.
 - **Business** — gobernanza: áreas estratégicas, capacidades, servicios, objetivos (goals) y **Procesos (SOP)**.
 - **CRM** — clientes, contactos y oportunidades (pipeline de ventas). Se alimenta de Twenty. **La ficha de cada
   cliente** es donde se gestiona tu relación con él: sus **contratos** (pestaña propia), sus colaboraciones, sus
@@ -56,8 +59,12 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 - **Colaboraciones** — **todos tus encargos en una sola lista**, sea cual sea el trabajo o el cliente (antes se
   llamaba «Proyectos»). Cada fila dice para quién es, qué **servicio** es (el tipo del encargo), su estado y la
   **próxima acción** con su fecha; se ordena por esa fecha y se filtra por cliente, servicio o estado. Dentro de la
-  ficha, arriba del todo, lo que hay que saber de un vistazo: **objetivos**, **punto actual** (con la fecha en que lo
-  escribiste), **próxima acción**, **horas contratadas** e **importe acordado**. Se edita con «Editar». **Tareas** es
+  lista se ve como **Tabla**, **Tablero** (una columna por estado; el estado se cambia en cada tarjeta),
+  **Tarjetas** o **Cronograma** (una barra de inicio a fecha objetivo, con hoy marcado). En la ficha, arriba, la
+  **próxima acción** (con «Definir» o «Cambiar», que abre el panel ya en ese campo), el **punto actual** y los
+  **objetivos**; debajo, pestañas: Resumen · Tareas (con fases y entregables) · Calendario (todo lo que tiene fecha
+  en esa colaboración) · Documentos (con decisiones y reutilizables) · Recursos · Finanzas (horas, importe acordado
+  y facturas) · Notas · Actividad. Se edita con «Editar». **Tareas** es
   sección propia del menú (en «Mi espacio»), y su número rojo son las **vencidas**. Tiene vistas: **Mi día** (lo
   vencido, lo de hoy y lo bloqueado; es la que se abre) · **Semana** · **Próximas** · **Vencidas** · **Sin fecha** ·
   **Por colaboración** (todas, agrupadas) · **Completadas**. Arriba, una **entrada rápida**: escribes y Enter. La tarea

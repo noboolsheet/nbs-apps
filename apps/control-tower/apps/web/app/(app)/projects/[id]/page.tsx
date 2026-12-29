@@ -35,14 +35,29 @@ import { RecordLink } from '@/components/ui/record-link';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { enumLabel } from '@/lib/labels';
-import { t } from '@/lib/i18n';
+import { t, type MessageKey } from '@/lib/i18n';
+import Link from 'next/link';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/i18n/format';
 import { Card } from '@/components/ui/card';
+import { RecordNotes } from '@/components/ui/record-notes';
+import { RecordHistory } from '@/components/ui/record-history';
+import { RECORDS } from '@/lib/record-registry';
+import { projectDates } from '@/lib/project-dates';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
+/** Pestañas de la ficha (fase 5 del plan UI/UX), en el orden en que se pintan. `?tab=` abre una concreta. */
+const PROJECT_TABS = ['resumen', 'tareas', 'calendario', 'documentos', 'recursos', 'finanzas', 'notas', 'actividad'] as const;
+
+export default async function ProjectDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { id } = await params;
+  const tabParam = (await searchParams).tab;
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
 
@@ -145,31 +160,56 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     { header: t('common.actions'), className: 'w-24', cell: (ph) => <PhaseActions phaseId={ph.id} frozen={closed} /> },
   ];
 
+  const dates = projectDates({ project, tasks, invoices: projectInvoices, contract, today });
+  const tabIndex = Math.max(0, PROJECT_TABS.indexOf((tabParam ?? '') as (typeof PROJECT_TABS)[number]));
+  const sub = (title: string, action: React.ReactNode, children: React.ReactNode) => (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-block font-semibold">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{project.name}</h1>
         <StatusBadge status={project.status} />
         <HealthBadge health={project.health} />
-        <ProgressBar value={project.progress} />
+        {project.taskTotal > 0 ? (
+          <ProgressBar value={project.progress} />
+        ) : (
+          <span className="text-xs text-fg-subtle">{t('home.collabNoPlan')}</span>
+        )}
         <RecordLink entity="project" id={project.id} className="ml-auto rounded-lg border bg-surface border-line px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-muted">
           {t('common.edit')}
         </RecordLink>
       </div>
 
-      {/* ADR-011 — lo que hay que saber de la colaboración de un vistazo, antes de las pestañas. Se edita en el panel. */}
-      <section aria-label={t('projects.engagement')} className="grid gap-3 md:grid-cols-2">
+      {/* ADR-011 — lo que hay que saber de la colaboración de un vistazo, antes de las pestañas. Se edita en el panel;
+          la próxima acción, con un enlace que abre el panel con el cursor en su campo (fase 5: ≤2 interacciones). */}
+      <section aria-label={t('projects.engagement')} className="grid gap-3 md:grid-cols-3">
         <Card className="p-4">
-          <h2 className="text-sm font-semibold">{t('projects.objectives')}</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm">
-            {project.objectives ?? <span className="text-fg-muted">{t('projects.objectivesEmpty')}</span>}
-          </p>
+          <h2 className="text-sm font-semibold">{t('projects.nextAction')}</h2>
+          {project.nextAction || project.nextActionDate ? (
+            <p className={`mt-2 text-sm ${project.nextActionDate && project.nextActionDate < today ? 'text-danger' : ''}`}>
+              {project.nextAction ?? '—'}
+              {project.nextActionDate ? <span className="ml-2 text-xs text-fg-muted">{formatDate(project.nextActionDate)}</span> : null}
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-fg-muted">{t('projects.nextActionEmpty')}</p>
+          )}
+          <RecordLink entity="project" id={project.id} focus="nextAction" className="mt-2 inline-block text-xs font-medium text-link underline-offset-2 hover:underline">
+            {project.nextAction ? t('projects.nextActionChange') : t('home.collabDefineNext')}
+          </RecordLink>
         </Card>
         <Card className="p-4">
           <h2 className="text-sm font-semibold">{t('projects.statusSummary')}</h2>
           {project.statusSummary ? (
             <>
-              <p className="mt-2 whitespace-pre-wrap text-sm">{project.statusSummary}</p>
+              <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm">{project.statusSummary}</p>
               {project.statusSummaryAt ? (
                 <p className="mt-1 text-xs text-fg-muted">{t('projects.statusSummaryAt', { fecha: formatDateTime(project.statusSummaryAt) })}</p>
               ) : null}
@@ -179,47 +219,19 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           )}
         </Card>
         <Card className="p-4">
-          <h2 className="text-sm font-semibold">{t('projects.nextAction')}</h2>
-          {project.nextAction || project.nextActionDate ? (
-            <p className="mt-2 text-sm">
-              {project.nextAction ?? '—'}
-              {project.nextActionDate ? <span className="ml-2 text-xs text-fg-muted">{formatDate(project.nextActionDate)}</span> : null}
-            </p>
-          ) : (
-            <p className="mt-2 text-sm text-fg-muted">{t('projects.nextActionEmpty')}</p>
-          )}
-        </Card>
-        <Card className="p-4">
-          <h2 className="text-sm font-semibold">{t('projects.hoursAndMoney')}</h2>
-          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            <dt className="text-fg-muted">{t('projects.contractedHours')}</dt>
-            <dd className="tabular-nums">{project.contractedHours != null ? Number(project.contractedHours) : '—'}</dd>
-            <dt className="text-fg-muted">{t('projects.agreedAmount')}</dt>
-            <dd className="tabular-nums">{project.agreedAmount != null ? formatMoney(project.agreedAmount, project.currencyCode) : '—'}</dd>
-            {money.size === 0 ? (
-              <>
-                <dt className="text-fg-muted">{t('projects.moneyInvoiced')}</dt>
-                <dd className="text-fg-subtle">{t('projects.moneyNone')}</dd>
-              </>
-            ) : (
-              [...money.entries()].map(([cur, m]) => (
-                <span key={cur} className="contents">
-                  <dt className="text-fg-muted">{t('projects.moneyInvoiced')}</dt>
-                  <dd className="tabular-nums">{formatMoney(m.invoiced, cur)}</dd>
-                  <dt className="text-fg-muted">{t('projects.moneyPaid')}</dt>
-                  <dd className="tabular-nums">{formatMoney(m.paid, cur)}</dd>
-                  <dt className="text-fg-muted">{t('projects.moneyOutstanding')}</dt>
-                  <dd className="tabular-nums">{formatMoney(m.outstanding, cur)}</dd>
-                </span>
-              ))
-            )}
-          </dl>
+          <h2 className="text-sm font-semibold">{t('projects.objectives')}</h2>
+          <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm">
+            {project.objectives ?? <span className="text-fg-muted">{t('projects.objectivesEmpty')}</span>}
+          </p>
         </Card>
       </section>
 
       <Tabs
+        urlParam="tab"
+        defaultIndex={tabIndex}
         tabs={[
           {
+            key: 'resumen',
             label: t('common.summary'),
             // Un dato por línea (`DescriptionList`): antes iban encadenados con «·» y salían líneas larguísimas.
             content: (
@@ -249,7 +261,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                   { label: t('field.projectScope'), value: enumLabel(project.type) },
                   { label: t('projects.colRelated'), value: project.clientName ?? project.contactName ?? null },
                   // La salud es derivada, así que el MOTIVO también: «En riesgo» a secas no dice qué mirar.
-                  // Sólo se pinta la fila si el proyecto no está saludable (si lo está, no hay nada que explicar).
                   ...(project.healthReason
                     ? [
                         {
@@ -270,8 +281,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                       ]
                     : []),
                   { label: t('projects.activePhases'), value: activePhases.map((p) => p.name).join(' · ') || null },
-                  { label: t('projects.phases'), value: String(phases.length) },
                   { label: t('projects.tasks'), value: `${project.taskDone}/${project.taskTotal}` },
+                  { label: t('field.startDate'), value: project.startDate ? formatDate(project.startDate) : null },
                   { label: t('projects.targetDate'), value: formatDate(project.targetDate) },
                   { label: t('field.description'), value: project.description },
                 ]}
@@ -279,127 +290,162 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             ),
           },
           {
-            label: `${t('projects.phases')} (${phases.length})`,
-            content: (
-              <div className="flex flex-col gap-3">
-                {!closed && (
-                  <div className="flex justify-end">
-                    <ContextNewButton entity="project_phase" ctxKey="project" parentId={project.id} label={t('projects.newPhase')} />
-                  </div>
-                )}
-                {phases.length === 0 ? (
-                  <EmptyState title={t('projects.phasesEmpty')} hint={t('projects.phasesEmptyHint')} />
-                ) : (
-                  <RecordTable
-                    columns={phaseCols}
-                    rows={phases}
-                    getKey={(ph) => ph.id}
-                    reorder={{ entityType: 'project_phase' }}
-                  />
-                )}
-              </div>
-            ),
-          },
-          {
+            // Tareas, con sus fases y entregables: es «el trabajo» de la colaboración, en una sola pestaña.
+            key: 'tareas',
             label: `${t('projects.tasks')} (${tasks.length})`,
             content: (
-              <div className="flex flex-col gap-3">
-                {!closed && (
-                  <div className="flex justify-end">
-                    <ContextNewButton entity="task" ctxKey="project" parentId={project.id} label={t('projects.newTask')} />
-                  </div>
+              <div className="flex flex-col gap-8">
+                {sub(
+                  t('projects.tasks'),
+                  !closed && <ContextNewButton entity="task" ctxKey="project" parentId={project.id} label={t('projects.newTask')} />,
+                  tasks.length === 0 ? (
+                    <EmptyState title={t('projects.tasksEmpty')} hint={t('projects.tasksEmptyHint')} />
+                  ) : (
+                    <RecordTable
+                      columns={taskCols}
+                      rows={tasks}
+                      getKey={(task) => task.id}
+                      selectable
+                      archive={{ entityType: 'task' }}
+                      remove={{ entityType: 'task' }}
+                    />
+                  ),
                 )}
-                {tasks.length === 0 ? (
-                  <EmptyState title={t('projects.tasksEmpty')} hint={t('projects.tasksEmptyHint')} />
-                ) : (
-                  <RecordTable
-                    columns={taskCols}
-                    rows={tasks}
-                    getKey={(task) => task.id}
-                    selectable
-                    archive={{ entityType: 'task' }}
-                    remove={{ entityType: 'task' }}
-                  />
+                {sub(
+                  `${t('projects.phases')} (${phases.length})`,
+                  !closed && <ContextNewButton entity="project_phase" ctxKey="project" parentId={project.id} label={t('projects.newPhase')} />,
+                  phases.length === 0 ? (
+                    <EmptyState title={t('projects.phasesEmpty')} hint={t('projects.phasesEmptyHint')} />
+                  ) : (
+                    <RecordTable columns={phaseCols} rows={phases} getKey={(ph) => ph.id} reorder={{ entityType: 'project_phase' }} />
+                  ),
+                )}
+                {sub(
+                  `${t('projects.deliverables')} (${deliverables.length})`,
+                  <ContextNewButton entity="deliverable" ctxKey="project" parentId={project.id} label={t('projects.newDeliverable')} />,
+                  deliverables.length === 0 ? (
+                    <EmptyState title={t('projects.deliverablesEmpty')} />
+                  ) : (
+                    <RecordTable
+                      columns={delivCols}
+                      rows={deliverables}
+                      getKey={(d) => d.id}
+                      selectable
+                      archive={{ entityType: 'deliverable' }}
+                      reorder={{ entityType: 'deliverable' }}
+                    />
+                  ),
                 )}
               </div>
             ),
           },
           {
-            label: `${t('marifer.tabInvoices')} (${projectInvoices.length})`,
+            // Lo que tiene fecha en esta colaboración: inicio y objetivo, próxima acción, tareas, cobros y fin del
+            // contrato. Primero lo que viene; lo pasado, debajo.
+            key: 'calendario',
+            label: `${t('projects.tabCalendar')} (${dates.upcoming.length})`,
             content: (
-              <div className="flex flex-col gap-3">
-                <div className="flex justify-end">
-                  <ContextNewButton entity="invoice" ctxKey="project" parentId={project.id} label={t('crm.newInvoice')} />
-                </div>
-                <InvoiceTable rows={projectInvoices} today={today} showClient={false} empty={{ title: t('projects.moneyNone') }} />
+              <div className="flex flex-col gap-6">
+                {[
+                  { title: t('projects.datesUpcoming'), rows: dates.upcoming, empty: t('projects.datesUpcomingEmpty') },
+                  { title: t('projects.datesPast'), rows: dates.past, empty: null },
+                ].map((g) =>
+                  g.rows.length === 0 && !g.empty ? null : (
+                    <section key={g.title} className="flex flex-col gap-2">
+                      <h3 className="text-block font-semibold">{g.title}</h3>
+                      {g.rows.length === 0 ? (
+                        <p className="text-sm text-fg-muted">{g.empty}</p>
+                      ) : (
+                        <ul className="flex flex-col gap-1.5">
+                          {g.rows.map((d) => (
+                            <li key={`${d.kind}-${d.id}`} className={`flex items-baseline gap-3 text-sm ${d.done ? 'text-fg-subtle line-through' : ''}`}>
+                              <span className={`w-24 shrink-0 text-xs tabular-nums ${d.late ? 'font-medium text-danger' : 'text-fg-muted'}`}>
+                                {formatDate(d.date)}
+                              </span>
+                              <span className="w-28 shrink-0 text-xs text-fg-muted">{t(`projects.dateKind.${d.kind}` as MessageKey)}</span>
+                              {d.kind === 'task' ? (
+                                <RecordLink entity="task" id={d.id} className="min-w-0 truncate hover:underline">{d.title}</RecordLink>
+                              ) : d.kind === 'invoice_due' ? (
+                                <RecordLink entity="invoice" id={d.id} className="min-w-0 truncate hover:underline">
+                                  {t('home.agendaInvoice', { number: d.title ?? '' })}
+                                </RecordLink>
+                              ) : d.kind === 'contract_end' ? (
+                                <RecordLink entity="contract" id={d.id} className="min-w-0 truncate hover:underline">{d.title}</RecordLink>
+                              ) : (
+                                <RecordLink entity="project" id={project.id} focus={d.kind === 'next_action' ? 'nextAction' : d.kind === 'start' ? 'startDate' : 'targetDate'} className="min-w-0 truncate hover:underline">
+                                  {d.title ?? project.name}
+                                </RecordLink>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  ),
+                )}
+                <Link className="self-start text-sm text-link underline-offset-2 hover:underline" href="/calendar">
+                  {t('home.openCalendar')}
+                </Link>
               </div>
             ),
           },
           {
-            label: `${t('projects.deliverables')} (${deliverables.length})`,
+            // Lo documental: documentos, decisiones y reutilizables enlazados.
+            key: 'documentos',
+            label: `${t('documents.title')} (${documents.length + decisions.length + linkedAssets.length})`,
             content: (
-              <div className="flex flex-col gap-3">
-                <div className="flex justify-end">
-                  <ContextNewButton entity="deliverable" ctxKey="project" parentId={project.id} label={t('projects.newDeliverable')} />
-                </div>
-                {deliverables.length === 0 ? (
-                  <EmptyState title={t('projects.deliverablesEmpty')} />
-                ) : (
-                  <RecordTable
-                    columns={delivCols}
-                    rows={deliverables}
-                    getKey={(d) => d.id}
-                    selectable
-                    archive={{ entityType: 'deliverable' }}
-                    reorder={{ entityType: 'deliverable' }}
-                  />
+              <div className="flex flex-col gap-8">
+                {sub(
+                  `${t('documents.title')} (${documents.length})`,
+                  null,
+                  <div className="flex flex-col gap-3">
+                    <CreateDocumentForm projectId={project.id} />
+                    {documents.length === 0 ? (
+                      <EmptyState title={t('documents.empty')} hint={t('documents.emptyHint')} />
+                    ) : (
+                      <ul className="flex flex-col gap-2">
+                        {documents.map((doc) => (
+                          <li key={doc.id} className="flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+                            <span>{doc.name}</span>
+                            <SourceBadge source={doc.externalProvider} url={doc.externalUrl} linkLabel={t('common.open')} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>,
+                )}
+                {sub(
+                  `${t('decisions.title')} (${decisions.length})`,
+                  <ContextNewButton entity="decision" ctxKey="project" parentId={project.id} label={t('decisions.new')} />,
+                  decisions.length === 0 ? (
+                    <EmptyState title={t('decisions.empty')} />
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {decisions.map((d) => (
+                        <li key={d.id} className="flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-sm">
+                          <RecordLink entity="decision" id={d.id} className="font-medium underline-offset-2 hover:underline">{d.title}</RecordLink>
+                          <DecisionStatusControl id={d.id} current={d.status} />
+                        </li>
+                      ))}
+                    </ul>
+                  ),
+                )}
+                {/* A-3 (ADR-007): los REUTILIZABLES del catálogo (plantillas, repos), no los recursos del proyecto. */}
+                {sub(
+                  `${t('projects.reusables')} (${linkedAssets.length})`,
+                  !closed && <ContextNewButton entity="asset" ctxKey="project" parentId={project.id} label={t('projects.newReusable')} />,
+                  <ProjectAssets
+                    projectId={project.id}
+                    linked={linkedAssets}
+                    catalog={assetCatalog.map((a) => ({ id: a.id, name: a.name }))}
+                    frozen={closed}
+                  />,
                 )}
               </div>
             ),
           },
           {
-            label: `${t('decisions.title')} (${decisions.length})`,
-            content: (
-              <div className="flex flex-col gap-3">
-                <div className="flex justify-end">
-                  <ContextNewButton entity="decision" ctxKey="project" parentId={project.id} label={t('decisions.new')} />
-                </div>
-                {decisions.length === 0 ? (
-                  <EmptyState title={t('decisions.empty')} />
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {decisions.map((d) => (
-                      <li key={d.id} className="flex items-center justify-between rounded border border-line px-3 py-2 text-sm">
-                        <RecordLink entity="decision" id={d.id} className="font-medium underline-offset-2 hover:underline">{d.title}</RecordLink>
-                        <DecisionStatusControl id={d.id} current={d.status} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ),
-          },
-          {
-            label: `${t('documents.title')} (${documents.length})`,
-            content: (
-              <div className="flex flex-col gap-3">
-                <CreateDocumentForm projectId={project.id} />
-                {documents.length === 0 ? (
-                  <EmptyState title={t('documents.empty')} hint={t('documents.emptyHint')} />
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {documents.map((doc) => (
-                      <li key={doc.id} className="flex items-center justify-between rounded border border-line px-3 py-2 text-sm">
-                        <span>{doc.name}</span>
-                        <SourceBadge source={doc.externalProvider} url={doc.externalUrl} linkLabel={t('common.open')} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ),
-          },
-          {
+            key: 'recursos',
             label: `${t('resources.title')} (${projectResources.length})`,
             content: (
               <div className="flex flex-col gap-3">
@@ -411,21 +457,61 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             ),
           },
           {
-            // A-3 (ADR-007). Distinto de la pestaña «Activos» (resources = accesos/apps del proyecto):
-            // aquí van los activos REUTILIZABLES del catálogo (plantillas, repos, componentes).
-            label: `${t('projects.reusables')} (${linkedAssets.length})`,
+            // Horas y dinero acordados, lo facturado/cobrado/pendiente y las facturas (M49).
+            key: 'finanzas',
+            label: `${t('projects.tabFinance')} (${projectInvoices.length})`,
             content: (
-              <div className="flex flex-col gap-3">
-                {!closed && (
-                  <div className="flex justify-end">
-                    <ContextNewButton entity="asset" ctxKey="project" parentId={project.id} label={t('projects.newReusable')} />
-                  </div>
+              <div className="flex flex-col gap-6">
+                <dl className="grid max-w-xl grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+                  <dt className="text-fg-muted">{t('projects.contractedHours')}</dt>
+                  <dd className="tabular-nums">{project.contractedHours != null ? Number(project.contractedHours) : '—'}</dd>
+                  <dt className="text-fg-muted">{t('projects.agreedAmount')}</dt>
+                  <dd className="tabular-nums">{project.agreedAmount != null ? formatMoney(project.agreedAmount, project.currencyCode) : '—'}</dd>
+                  {money.size === 0 ? (
+                    <>
+                      <dt className="text-fg-muted">{t('projects.moneyInvoiced')}</dt>
+                      <dd className="text-fg-subtle">{t('projects.moneyNone')}</dd>
+                    </>
+                  ) : (
+                    [...money.entries()].map(([cur, m]) => (
+                      <span key={cur} className="contents">
+                        <dt className="text-fg-muted">{t('projects.moneyInvoiced')}</dt>
+                        <dd className="tabular-nums">{formatMoney(m.invoiced, cur)}</dd>
+                        <dt className="text-fg-muted">{t('projects.moneyPaid')}</dt>
+                        <dd className="tabular-nums">{formatMoney(m.paid, cur)}</dd>
+                        <dt className="text-fg-muted">{t('projects.moneyOutstanding')}</dt>
+                        <dd className="tabular-nums">{formatMoney(m.outstanding, cur)}</dd>
+                      </span>
+                    ))
+                  )}
+                </dl>
+                {sub(
+                  `${t('marifer.tabInvoices')} (${projectInvoices.length})`,
+                  <ContextNewButton entity="invoice" ctxKey="project" parentId={project.id} label={t('crm.newInvoice')} />,
+                  <InvoiceTable rows={projectInvoices} today={today} showClient={false} empty={{ title: t('projects.moneyNone') }} />,
                 )}
-                <ProjectAssets
-                  projectId={project.id}
-                  linked={linkedAssets}
-                  catalog={assetCatalog.map((a) => ({ id: a.id, name: a.name }))}
-                  frozen={closed}
+              </div>
+            ),
+          },
+          {
+            key: 'notas',
+            label: t('notes.title'),
+            content: (
+              <div className="max-w-2xl">
+                <RecordNotes entity="project" id={project.id} />
+              </div>
+            ),
+          },
+          {
+            key: 'actividad',
+            label: t('projects.tabActivity'),
+            content: (
+              <div className="max-w-2xl">
+                <RecordHistory
+                  entity="project"
+                  id={project.id}
+                  standalone
+                  labels={Object.fromEntries((RECORDS.project?.fields ?? []).map((f) => [f.name, f.label]))}
                 />
               </div>
             ),

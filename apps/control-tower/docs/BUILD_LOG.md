@@ -7,10 +7,10 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
 > **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 4 cerradas** (la 4, Inicio y Tareas, el 2026-12-29; sus
-> indicadores esperan el visto bueno de la owner por F-39). La 2 (2026-12-28) trajo la barra lateral en grupos,
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 5 cerradas** (la 5, Colaboraciones y Calendario, el
+> 2026-12-29; los indicadores de Inicio, confirmados). La 2 (2026-12-28) trajo la barra lateral en grupos,
 > Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
-> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 5** (Colaboraciones y Calendario). El
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 6** (CRM y Negocio). El
 > worker local se recreó el 2026-12-29 y la cola está al día.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
@@ -49,6 +49,24 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-29 — UI/UX fase 5: Colaboraciones y Calendario · **fase 5 cerrada**
+
+- **La owner confirma los cuatro indicadores de Inicio** (addendum de F-39 cerrado).
+- **Colaboraciones** (`app/(app)/projects/page.tsx`, lógica en `lib/project-views.ts` con test): vistas tabla ·
+  tablero por estado (sin arrastrar) · tarjetas · cronograma, con `?view=` independiente de la pestaña de estado. La
+  tarjeta sale a `components/projects/collab-card.tsx` y la usan Inicio, Tarjetas y Tablero.
+- **Ficha** (`projects/[id]`): ocho pestañas con `?tab=` (Resumen · Tareas con fases y entregables · Calendario ·
+  Documentos con decisiones y reutilizables · Recursos · Finanzas · Notas · Actividad). La pestaña Calendario sale de
+  `lib/project-dates.ts` (con test); `getProjectDetail` devuelve ahora el fin del contrato. `Tabs` escribe la
+  pestaña en la URL con `history.replaceState` (sin volver al servidor) y `RecordHistory` tiene modo `standalone`.
+- **Calendario**: vistas Mes · Semana · Día · Agenda. Semana y Día en cuadrícula horaria (`components/calendar/
+  hour-grid.tsx`): franja de día completo, solapes en columnas (`lib/calendar-layout.ts`, con test), línea de la hora
+  actual y apertura a las 7:00. La leyenda filtra (`?hide=`, `lib/calendar-view.ts`) y cada cosa abre un popover
+  con su origen (`components/calendar/item.tsx`). `CalendarItem` lleva `endTime`.
+- Verificado: typecheck · lint · unit **281** · integración **255** · build · e2e, y en el navegador (claro y oscuro,
+  con eventos sembrados que se solapan, en una organización temporal ya borrada): solapes repartidos, línea de la
+  hora, popover, filtro por URL, pestaña que sobrevive a la recarga.
 
 ## 2026-12-29 — UI/UX fase 4: Inicio y Tareas · **fase 4 cerrada**
 

@@ -73,6 +73,11 @@ claro y oscuro** (el token se voltea solo), así que en clases nuevas **no hace 
 - **`popover.tsx`** (fase 3): `<Popover label icon count? align?>{(close) => …}</Popover>`, un botón de 32 px con
   borde que abre un panel con **controles** (no acciones: para eso `DropdownMenu`). Con `count` > 0 el botón se pinta
   en índigo suave y lleva el número: se ve qué está aplicado sin abrirlo. Escape lo cierra aunque el foco se pierda.
+  Desde la fase 5 admite `trigger` (contenido propio del botón, con `label` como nombre accesible), `className`/`style`
+  para colocarlo (los eventos de la cuadrícula horaria van `absolute`) y `panelClassName` para el ancho.
+- **Calendario** (fase 5): colores por tipo en `lib/calendar-kinds.ts` (borde `KIND_CLS` + relleno suave `KIND_FILL`
+  en la cuadrícula), siempre con su etiqueta en la leyenda y en el popover. Hoy va en `primary`; la hora actual, en
+  `danger`. Ojo: un módulo `'use client'` no puede exportar constantes al servidor, por eso viven fuera del componente.
 - **Tablas** (fase 3): barra de 32 px de alto (buscar + `Popover`s + densidad), etiquetas de lo aplicado como
   píldoras con ✕ (`rounded-full`, `bg-surface`), filas de grupo con `bg-surface-muted`, encabezado `sticky` con la
   línea inferior hecha con `shadow-[inset_0_-1px_0_var(--line)]` (un `border` no se pega con `border-collapse`).

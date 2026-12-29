@@ -20,6 +20,8 @@ export interface CalendarItem {
   date: string;
   /** Hora local `HH:mm` de un evento con hora; `null` en lo que es de día entero. */
   time: string | null;
+  /** Hora local de fin de un evento con hora (la cuadrícula horaria la usa para el alto). */
+  endTime: string | null;
   title: string | null;
   /** Vencimiento de plantilla: la vista lo nombra por su tipo. */
   fiscalKind?: string;
@@ -105,6 +107,7 @@ export async function listCalendarRange(db: Database, ctx: OrgContext, from: str
       id: e.id,
       date: e.isAllDay || !e.startAt ? (e.startDate ?? '') : dayFmt.format(e.startAt),
       time: e.isAllDay || !e.startAt ? null : timeFmt.format(e.startAt),
+      endTime: e.isAllDay || !e.startAt || !e.endAt ? null : timeFmt.format(e.endAt),
       title: e.title,
       done: e.status === 'cancelled',
       context: e.location ?? null,
@@ -115,6 +118,7 @@ export async function listCalendarRange(db: Database, ctx: OrgContext, from: str
       id: tk.id,
       date: tk.dueDate!,
       time: null,
+      endTime: null,
       title: tk.title,
       done: DONE_TASK.includes(tk.status),
       context: tk.projectName ?? null,
@@ -125,6 +129,7 @@ export async function listCalendarRange(db: Database, ctx: OrgContext, from: str
       id: o.id,
       date: o.dueDate,
       time: null,
+      endTime: null,
       title: o.label,
       fiscalKind: o.kind,
       done: o.status === 'PAID',
@@ -136,6 +141,7 @@ export async function listCalendarRange(db: Database, ctx: OrgContext, from: str
       id: c.id,
       date: c.endDate!,
       time: null,
+      endTime: null,
       title: c.title,
       done: c.status === 'EXPIRED',
       context: c.clientName,
@@ -148,6 +154,7 @@ export async function listCalendarRange(db: Database, ctx: OrgContext, from: str
         id: i.id,
         date: i.dueDate!,
         time: null,
+      endTime: null,
         title: i.number,
         done: i.outstanding <= 0.005,
         context: i.clientName,

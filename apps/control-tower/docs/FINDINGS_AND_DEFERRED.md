@@ -1474,13 +1474,13 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   crece tanto, lo que hay que hacer es vaciarlo) y no admite más destinos que esos cuatro — añadir uno es una línea en
   `QUICK_NOTE_DESTINATIONS` y su caso en `fileQuickNote`.
 
-- **Addendum 2026-12-29 (fase 4 del plan UI/UX) — pendiente de que la owner lo confirme.** El plan pedía «cuatro
+- **Addendum 2026-12-29 (fase 4 del plan UI/UX) — ✅ confirmado por la owner el 2026-12-29** («me valen los cuatro»). El plan pedía «cuatro
   indicadores que se pueden pulsar: tareas de hoy, eventos de hoy, requieren atención y cobros pendientes» y a la vez
   «se respeta F-39». Las dos cosas no caben enteras: tres de esos indicadores tienen su lista en la página. Se hizo
   así: los indicadores son el **índice** de sus bloques (el número lleva al bloque con un ancla) y el bloque **ya no
   repite el número** en su título, de modo que la misma cosa sale **dos** veces (resumen + lista), no tres como antes
-  de F-39. «Cobros pendientes» no tiene lista en Inicio (va a MariFer) y por eso salió de la franja de dinero. Si la
-  owner prefiere la regla estricta, los tres indicadores con lista se quitan y queda sólo el de cobros.
+  de F-39. «Cobros pendientes» no tiene lista en Inicio (va a MariFer) y por eso salió de la franja de dinero. La regla
+  queda así: **un resumen arriba que lleva a su lista sí; un segundo contador o una alerta de lo mismo, no.**
 
 ### F-38 · Las políticas de archivado: dos «archivados» que no se hablaban, sin cascada y sin forma de borrar ✅ RESUELTO (2026-09-27)
 

@@ -8,8 +8,8 @@
 > | 1 · Sistema de diseño | ✅ 2026-12-28. Paleta y `scripts/check-contrast.mjs` · escala tipográfica y radios · Lucide · primitivas (`Badge`, `confirmDialog`, `toast` con Deshacer, `Tooltip`, ruta de navegación en el shell, `Button` con `icon`/`loading`, `EmptyState` con tres variantes). `sync-status` pasa a la fase 9 |
 > | 2 · Navegación y búsqueda | ✅ 2026-12-28. Barra en cinco grupos con subpáginas, contadores y modo contraído · Tareas como sección · Favoritos (M51) y Recientes · «＋ Crear» · paleta ⌘K con acciones y filtros · atajos `?` `/` `N` `G H/C/P/T`. Desvíos, abajo |
 > | 3 · Tablas, formularios y fichas | ✅ 2026-12-29. Barra común en `DataTable` (filtrar, ordenar, agrupar, columnas, densidad, vistas), etiquetas de lo aplicado, encabezado fijo, alcance de la selección y menú contextual · vistas guardadas (M52) · panel en grupos, 560 px, barra fija y errores por campo. Las pestañas de la ficha, en la fase 5 (como estaba escrito). Desvíos, abajo |
-> | 4 · Inicio y Tareas | ✅ 2026-12-29. Saludo y fecha · cuatro indicadores · trabajo de hoy (65 %) y agenda (35 %) en el primer pantallazo · sistema en una línea si va bien · «Sin planificación» y «＋ Definir próxima acción» · Tareas con siete vistas y entrada rápida. ⚑ Los indicadores rozan F-39: pendiente de confirmar con la owner |
-> | 5 · Colaboraciones y Calendario | ⬜ pendiente |
+> | 4 · Inicio y Tareas | ✅ 2026-12-29. Saludo y fecha · cuatro indicadores · trabajo de hoy (65 %) y agenda (35 %) en el primer pantallazo · sistema en una línea si va bien · «Sin planificación» y «＋ Definir próxima acción» · Tareas con siete vistas y entrada rápida. los indicadores, confirmados por la owner |
+> | 5 · Colaboraciones y Calendario | ✅ 2026-12-29. Colaboraciones en tabla · tablero · tarjetas · cronograma; ficha en ocho pestañas con «＋ Definir / Cambiar la próxima acción»; Calendario con Semana y Día en cuadrícula horaria (solapes, franja de día completo, línea de la hora), Agenda, leyenda que filtra y popover por cosa |
 > | 6 · CRM y Negocio | ⬜ pendiente |
 > | 7 · Conocimiento y Documentos | ⬜ pendiente |
 > | 8 · MariFer | ⬜ pendiente |
@@ -195,12 +195,28 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
 
+## Fase 5 — hecho (2026-12-29)
+
+Lo que se apartó de la tabla de abajo, y por qué:
+- **Tablero sin arrastrar**, como el de Oportunidades: el estado se cambia con el selector de la tarjeta. Las
+  pestañas de estado no filtran el tablero (lo dejarían en una columna); en las otras tres vistas, sí.
+- **Cronograma** = una barra de inicio a fecha objetivo. Sin fecha de fin, la barra llega a hoy y se pinta abierta;
+  con sólo la fecha objetivo, un hito. Las que no tienen ninguna salen debajo, y pulsarlas abre el panel en «Inicio».
+- **Pestañas de la ficha**: las ocho del plan, agrupando lo que había: **Tareas** lleva también fases y entregables,
+  **Documentos** también decisiones y reutilizables, y **Finanzas** las horas, el importe y las facturas (antes era
+  una tarjeta fija arriba). Arriba quedan tres tarjetas: próxima acción (con su enlace), punto actual y objetivos.
+- **Calendario**: el día entero tiene scroll y se abre a las 7:00. Un evento sin hora de fin dura media hora y el que
+  cruza la medianoche llega hasta el final del día; los de varios días con hora se ven sólo en el primero. La hora
+  actual se mueve cada minuto. La leyenda filtra por URL (`?hide=`), así que un filtro se puede enlazar.
+- **Criterios:** una colaboración se abre con un clic desde cualquiera de las cuatro vistas; la próxima acción se
+  define con dos gestos (pulsar «＋ Definir próxima acción» y escribir) desde Inicio, las tarjetas, el tablero y la ficha.
+
 ## Fase 4 — hecho (2026-12-29)
 
 Lo que se apartó de la tabla de abajo, y por qué:
 - **Indicadores y F-39.** Tres de los cuatro (tareas de hoy, eventos, atención) tienen su lista en la página. Son su
-  índice (ancla al bloque) y el bloque ya no repite el número: la misma cosa sale dos veces, no tres. **Pendiente de
-  que la owner lo confirme** (addendum de F-39 en el backlog); si no, quedan sólo los cobros.
+  índice (ancla al bloque) y el bloque ya no repite el número: la misma cosa sale dos veces, no tres. **Confirmado
+  por la owner el 2026-12-29** (addendum de F-39 en el backlog).
 - **Lo que salió de Inicio:** las tres cifras de antes (tareas abiertas, oportunidades abiertas, capturas por
   procesar) y lo pendiente de cobro de la franja de dinero, que ahora es el cuarto indicador. La bandeja ya tenía su
   contador en la barra lateral.

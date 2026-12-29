@@ -4,10 +4,9 @@ import { getDb } from '@ct/db';
 import { getHomeDashboard, type FinanceSummary, type AgendaItem, type ProjectWithDerived } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { HealthBadge } from '@/components/ui/health-badge';
-import { ProgressBar } from '@/components/ui/progress-bar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RecordLink } from '@/components/ui/record-link';
+import { CollabCard } from '@/components/projects/collab-card';
 import { auditEntityTarget } from '@/lib/record-registry';
 import { TaskCompleteButton, TaskDueDateControl } from '@/components/projects/forms';
 import { enumLabel } from '@/lib/labels';
@@ -565,58 +564,11 @@ function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: st
         <EmptyState title={t('home.activeProjectsEmpty')} hint={t('home.activeProjectsEmptyHint')} />
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
-          {rows.map((p) => {
-            const late = p.nextActionDate != null && p.nextActionDate < today;
-            const who = [p.clientName, p.serviceName].filter(Boolean).join(' · ');
-            return (
-              <li key={p.id} className="flex flex-col gap-1.5 rounded-lg border bg-surface border-line px-3 py-2.5 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <Link className="min-w-0 truncate font-medium underline-offset-2 hover:underline" href={`/projects/${p.id}`}>
-                    {p.name}
-                  </Link>
-                  <span className="flex shrink-0 items-center gap-2">
-                    {p.status !== 'ACTIVE' && <StatusBadge status={p.status} />}
-                    {p.health === 'AT_RISK' && <HealthBadge health={p.health} />}
-                    {/* Sin tareas, «0 %» parecía «no ha avanzado»; en realidad es que no hay nada planificado. */}
-                    {p.taskTotal > 0 ? (
-                      <ProgressBar value={p.progress} />
-                    ) : (
-                      <span className="text-xs text-fg-subtle">{t('home.collabNoPlan')}</span>
-                    )}
-                  </span>
-                </div>
-                {who && <span className="text-xs text-fg-muted">{who}</span>}
-                {p.statusSummary && (
-                  <p className="line-clamp-2 text-fg-muted">
-                    {p.statusSummary}
-                    {p.statusSummaryAt && (
-                      <span className="text-xs text-fg-subtle"> · {formatDate(p.statusSummaryAt)}</span>
-                    )}
-                  </p>
-                )}
-                {p.nextAction ? (
-                  <p className={late ? 'text-danger' : ''}>
-                    <span className="text-fg-muted">→ </span>
-                    {p.nextAction}
-                    {p.nextActionDate && (
-                      <span className={`text-xs ${late ? 'font-medium' : 'text-fg-subtle'}`}> · {formatDate(p.nextActionDate)}</span>
-                    )}
-                  </p>
-                ) : (
-                  // El encargo vivo sin siguiente paso es justo lo que se olvida: se define desde aquí, con el
-                  // panel abierto y el cursor ya en el campo (dos gestos: pulsar y escribir).
-                  <RecordLink
-                    entity="project"
-                    id={p.id}
-                    focus="nextAction"
-                    className="self-start text-xs font-medium text-warning underline-offset-2 hover:underline"
-                  >
-                    {t('home.collabDefineNext')}
-                  </RecordLink>
-                )}
-              </li>
-            );
-          })}
+          {rows.map((p) => (
+            <li key={p.id}>
+              <CollabCard p={p} today={today} />
+            </li>
+          ))}
         </ul>
       )}
     </Section>

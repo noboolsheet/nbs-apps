@@ -33,7 +33,9 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   que bloquean el resto; hoy **no existe canal de notificación al humano**).
 - **⚑ Plan de transformación 2027 (2026-12-27):** `docs/TRANSFORMATION_PLAN_2027.md` (progreso por fase arriba) +
   **ADR-011**. **Proyectos se llama ahora «Colaboraciones» en la interfaz** (tabla, API y `/projects` sin cambios); el
-  **tipo** de una colaboración es su **servicio** (`service_id`); el antiguo `type` se muestra como «Ámbito». **No hay
+  **tipo** de una colaboración es su **servicio** (`service_id`); la lista tiene cuatro vistas (`?view=` tabla ·
+  tablero por estado · tarjetas · cronograma, lógica en `lib/project-views.ts`) y la ficha ocho pestañas (`?tab=`,
+  fase 5 del plan UI/UX); el antiguo `type` se muestra como «Ámbito». **No hay
   espacios ni selector**: todos los encargos van en una sola lista. **Contratos** (M48, tabla `contracts`): se crean
   desde la **ficha del cliente**, siempre de un cliente; una colaboración solo cuelga de un contrato **de su mismo
   cliente** (`CONTRACT_CLIENT_MISMATCH`), y `projects.contract_id` es `ON DELETE SET NULL`. **MariFer** (M49,
@@ -55,8 +57,8 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   y hoy) junto a «Agenda» (35 %: eventos y **agenda de 30 días**, `AgendaItem`, los 8 primeros), los dos en el primer
   pantallazo a 1512×821 · **colaboraciones vivas** («Sin planificación» si no tienen tareas; «＋ Definir próxima
   acción» abre el panel con `&focus=nextAction`) · «Seguimiento» (atención, decisiones en revisión, dinero del año,
-  estado del sistema —una línea si la base responde— y actividad). ⚑ Los indicadores son un **desvío pendiente de
-  confirmar** de la regla F-39 (ver su addendum). Inicio es **sólo lectura** salvo completar/reprogramar tareas. **Jerarquía (2026-12-27), tres niveles y sólo tres:** `h1` de página → **`Section`** (`h2`
+  estado del sistema —una línea si la base responde— y actividad). Los indicadores son una excepción a F-39 **confirmada
+  por la owner** (2026-12-29, addendum de F-39): un resumen que lleva a su lista sí; un segundo contador, no. Inicio es **sólo lectura** salvo completar/reprogramar tareas. **Jerarquía (2026-12-27), tres niveles y sólo tres:** `h1` de página → **`Section`** (`h2`
   `text-lg` con línea debajo) → bloque (`h3` con `BLOCK_TITLE`, negrita sin mayúsculas) → texto. No vuelvas a poner
   los títulos de bloque como rótulo gris en mayúsculas: así eran todos antes y no se distinguían las secciones.
 - **Barra lateral (2026-12-27):** fija (`sticky`, alto de pantalla; scrollea sólo su parte de arriba). Lleva el
@@ -350,7 +352,8 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
 - **GitHub / Drive**: sólo pull (referencias; nunca contenido de ficheros). Drive con service-account (`GOOGLE_SA_KEY_B64`);
   el listado es **recursivo** con `configuration.folderId` (recorre subcarpetas, salta las carpetas, indexa ficheros a
   cualquier profundidad).
-- **Google Calendar**: sólo pull, eventos de una **ventana** (`CALENDAR_WINDOW`: 31 días atrás, 90 adelante, Fase 5)
+- **Google Calendar** (vistas Mes · Semana · Día · Agenda desde la fase 5 del plan UI/UX; la cuadrícula horaria
+  coloca los solapes con `lib/calendar-layout.ts` y la leyenda filtra con `?hide=`): sólo pull, eventos de una **ventana** (`CALENDAR_WINDOW`: 31 días atrás, 90 adelante, Fase 5)
   → caché `calendar_events` (reconcilia borrados). La vista **`/calendar`** (`listCalendarRange`) los junta con tareas,
   vencimientos fiscales, fines de contrato y cobros, cada uno en su día **local**; Inicio sigue leyendo sólo los de hoy. `GCAL_CALENDAR_ID`
   admite varios calendarios por coma. Ver `docs/INFORMATION_ORGANIZATION.md` para la organización de Drive/Notion.

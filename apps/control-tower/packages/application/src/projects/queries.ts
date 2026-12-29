@@ -208,7 +208,7 @@ export async function getProjectDetail(db: Database, ctx: OrgContext, id: string
   // M48: el contrato que cubre la colaboración, para enlazarlo desde la ficha.
   const contract = project.contractId
     ? ((await db
-        .select({ id: contracts.id, title: contracts.title, status: contracts.status })
+        .select({ id: contracts.id, title: contracts.title, status: contracts.status, endDate: contracts.endDate })
         .from(contracts)
         .where(and(eq(contracts.id, project.contractId), orgEq(contracts.organizationId, ctx))))[0] ?? null)
     : null;
