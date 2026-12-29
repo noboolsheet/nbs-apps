@@ -5,11 +5,12 @@ Estado autoritativo del progreso. Ver el plan completo en [`IMPLEMENTATION_ROADM
 
 Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
-> **⚑ DÓNDE NOS QUEDAMOS (2026-12-28).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
+> **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0, 1 y 2 cerradas**. La 2 (2026-12-28) trajo la barra lateral en
-> grupos, Tareas como sección, Favoritos (M51, migración `0035`), «＋ Crear», la paleta ⌘K con acciones y los atajos de
-> teclado. Sigue la **fase 3** (tablas, formularios y fichas).
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 3 cerradas**. La 2 (2026-12-28) trajo la barra lateral en grupos,
+> Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 4** (Inicio y Tareas). En local, el
+> worker está parado desde el 2026-12-28 (F-46): recrearlo.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
 > el mismo día:
@@ -47,6 +48,28 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-29 — UI/UX fase 3: tablas, formularios y fichas · **fase 3 cerrada**
+
+- **Barra lateral (petición de la owner):** fuera «Recientes» (los favoritos lo cubren). `FrequentLinks` pasa a ser
+  `VisitTracker`, que no pinta nada y sigue anotando visitas para la paleta ⌘K. Con la barra expandida, el nombre va al
+  lado de la foto (`UserMenu showName`).
+- **Tablas** (`components/ui/data-table.tsx`, lógica pura en `lib/table-view.ts` con test): barra común desde 6 filas
+  —buscar · Filtrar · Ordenar · Agrupar · Columnas (ocultar y mover) · densidad · Vistas—, etiquetas con ✕ de lo
+  aplicado, encabezado fijo, filas de grupo con su número, la barra de selección dice el alcance («de 12 que coinciden
+  con el filtro») y menú contextual por fila (abrir, otra pestaña, seleccionar y las acciones en lote para esa fila).
+  Primitiva nueva `Popover`.
+- **Vistas guardadas** (M52, migración `0036`, tabla `saved_views`; `packages/application/src/saved-views/`, API
+  `api/v1/saved-views`): de la persona, por nombre de columna; mismo nombre = sustituir; borrar ofrece Deshacer.
+- **Panel lateral:** campos en grupos (`group` en `PanelField`, `fieldGroup`; abiertos «Esencial» y «Planificación»),
+  560 px, barra de acciones fija abajo (Crear/Cancelar, o Abrir ficha completa/Cerrar), asterisco rojo en lo
+  obligatorio y el error **debajo del campo**: obligatorios vacíos antes de enviar, validación del servidor y fallo al
+  autoguardar. Test: un formulario de 8 campos o más tiene algo plegado.
+- **F-46:** los tests de la cola de trabajos se llevaban los syncs reales de la base de dev; aislados en una
+  transacción. Visto de paso: el worker local está parado desde el 2026-12-28 06:11 (sync de Drive colgado).
+- Verificado: typecheck · lint · unit **267** · integración **255** · build · e2e J1–J21, y en el navegador con un
+  usuario y una organización temporales (borrados): agrupar por estado, ocultar una columna y que siga oculta al
+  recargar, guardar una vista y aplicarla, menú contextual, y «Crear» vacío marcando el nombre como obligatorio.
 
 ## 2026-12-28 — UI/UX fase 2: navegación y búsqueda · **fase 2 cerrada**
 

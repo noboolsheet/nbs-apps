@@ -64,55 +64,70 @@ async function cleanupOrg(ctx: OrgContext) {
 const sync = (c: OrgContext): OrgContext => ({ ...c, userId: 'system' });
 
 
+/**
+ * La cola es **compartida**: `claimNextJob` coge el primer PENDING de toda la tabla, y en la base de dev el worker
+ * encola syncs reales. Estos tests se los llevaban y los marcaban «sin handler» (pasó el 2026-12-29: tres syncs
+ * quedaron con un intento gastado). Ahora cada test corre en una transacción que **aparta los trabajos ajenos**
+ * —los borra dentro de ella— y se deshace al terminar: el test sólo ve los suyos y los reales no se tocan.
+ */
+const ROLLBACK = new Error('__rollback__');
+async function inIsolatedQueue(fn: (tx: typeof db) => Promise<void>) {
+  try {
+    await db.transaction(async (tx) => {
+      await tx.delete(s.jobs).where(sql`${s.jobs.status} in ('PENDING', 'PROCESSING')`);
+      await fn(tx as typeof db);
+      throw ROLLBACK;
+    });
+  } catch (e) {
+    if (e !== ROLLBACK) throw e;
+  }
+}
+
 describe('job queue', () => {
   it('procesa un job con handler → COMPLETED', async () => {
-    const ran: string[] = [];
-    const registry: JobRegistry = { 'test.ok': async (job) => { ran.push(job.id); } };
-    const job = await enqueueJob(db, { jobType: 'test.ok', payload: { x: 1 } });
-    try {
-      const r = await processNextJob(db, registry, WORKER);
+    await inIsolatedQueue(async (tx) => {
+      const ran: string[] = [];
+      const registry: JobRegistry = { 'test.ok': async (job) => { ran.push(job.id); } };
+      const job = await enqueueJob(tx, { jobType: 'test.ok', payload: { x: 1 } });
+      const r = await processNextJob(tx, registry, WORKER);
       expect(r).toBe('completed');
       expect(ran).toContain(job.id);
-      const [row] = await db.select().from(s.jobs).where(eq(s.jobs.id, job.id));
+      const [row] = await tx.select().from(s.jobs).where(eq(s.jobs.id, job.id));
       expect(row!.status).toBe('COMPLETED');
       expect(row!.attempts).toBe(1);
-    } finally {
-      await db.delete(s.jobs).where(eq(s.jobs.id, job.id));
-    }
+    });
   });
 
   it('reintenta con backoff y agota a FAILED (retryable → failed)', async () => {
-    const registry: JobRegistry = { 'test.fail': async () => { throw new Error('boom'); } };
-    const job = await enqueueJob(db, { jobType: 'test.fail', maxAttempts: 2, availableAt: new Date(0) });
-    try {
-      const r1 = await processNextJob(db, registry, WORKER);
+    await inIsolatedQueue(async (tx) => {
+      const registry: JobRegistry = { 'test.fail': async () => { throw new Error('boom'); } };
+      const job = await enqueueJob(tx, { jobType: 'test.fail', maxAttempts: 2, availableAt: new Date(0) });
+      const r1 = await processNextJob(tx, registry, WORKER);
       expect(r1).toBe('retry');
       // fuerza disponibilidad inmediata (evita esperar el backoff)
-      await db.update(s.jobs).set({ availableAt: new Date(0) }).where(eq(s.jobs.id, job.id));
-      const r2 = await processNextJob(db, registry, WORKER);
+      await tx.update(s.jobs).set({ availableAt: new Date(0) }).where(eq(s.jobs.id, job.id));
+      const r2 = await processNextJob(tx, registry, WORKER);
       expect(r2).toBe('failed');
-      const [row] = await db.select().from(s.jobs).where(eq(s.jobs.id, job.id));
+      const [row] = await tx.select().from(s.jobs).where(eq(s.jobs.id, job.id));
       expect(row!.status).toBe('FAILED');
       expect(row!.attempts).toBe(2);
       expect(row!.lastError).toContain('boom');
-    } finally {
-      await db.delete(s.jobs).where(eq(s.jobs.id, job.id));
-    }
+    });
   });
 
   it('no hay handler → falla controlado', async () => {
-    const job = await enqueueJob(db, { jobType: 'test.unknown', maxAttempts: 1 });
-    try {
-      const r = await processNextJob(db, {}, WORKER);
+    await inIsolatedQueue(async (tx) => {
+      await enqueueJob(tx, { jobType: 'test.unknown', maxAttempts: 1 });
+      const r = await processNextJob(tx, {}, WORKER);
       expect(r).toBe('failed');
-    } finally {
-      await db.delete(s.jobs).where(eq(s.jobs.id, job.id));
-    }
+    });
   });
 
   it('processNextJob idle cuando no hay jobs disponibles', async () => {
-    const r = await processNextJob(db, {}, WORKER);
-    expect(r).toBe('idle');
+    await inIsolatedQueue(async (tx) => {
+      const r = await processNextJob(tx, {}, WORKER);
+      expect(r).toBe('idle');
+    });
   });
 });
 
@@ -218,13 +233,13 @@ describe('oportunidad ganada → colaboración (sólo a petición)', () => {
         .select()
         .from(s.jobs)
         .where(and(eq(s.jobs.jobType, 'demo.export.org'), eq(s.jobs.organizationId, ctx.organizationId)));
-      // F-41 — `processNextJob` reclama el job PENDING **más antiguo de toda la base**, no el de esta organización:
-      // si otro fichero de tests dejó uno pendiente, procesaba el ajeno y este test fallaba según el orden de
-      // ejecución (pasó una vez el 2026-09-27 y pasaba solo al repetirlo). Se le da a ESTE una antigüedad imposible
-      // de superar, así que es el que se reclama. El worker real hace bien en coger cualquiera: el fallo era del test.
+      // F-41 — `processNextJob` reclama el primer PENDING **de toda la base**, no el de esta organización: si había
+      // otro pendiente, procesaba el ajeno. ⚑ 2026-12-29: el arreglo de entonces envejecía `created_at`, pero la cola
+      // ordena por `priority` y luego `available_at`, así que no servía —y con syncs reales en la cola, el test se
+      // los llevaba y los marcaba «sin handler»—. Ahora este job va primero por las dos claves de verdad.
       await db
         .update(s.jobs)
-        .set({ jobType: 'demo.export.fail', maxAttempts: 1, createdAt: new Date('2000-01-01T00:00:00Z') })
+        .set({ jobType: 'demo.export.fail', maxAttempts: 1, priority: 1_000_000, availableAt: new Date(0) })
         .where(eq(s.jobs.id, job!.id));
       await processNextJob(db, failing, WORKER);
 

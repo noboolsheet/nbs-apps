@@ -12,9 +12,16 @@ import { t } from '@/lib/i18n';
 /**
  * Menú de usuario (estilo cuenta de Google): un avatar al pie de la barra lateral que despliega, **hacia arriba**, un
  * menú con la identidad, el selector de tema (claro/oscuro/sistema), Ajustes y cerrar sesión. Desde 2026-12-27 el
- * botón es sólo el círculo: el nombre ya sale en la cabecera del menú.
+ * botón era sólo el círculo; desde 2026-12-29, con la barra expandida, lleva el nombre al lado (`showName`).
  */
-export function UserMenu({ user }: { user: { name: string; email: string; image?: string | null } }) {
+export function UserMenu({
+  user,
+  showName = false,
+}: {
+  user: { name: string; email: string; image?: string | null };
+  /** Con la barra expandida, el nombre va al lado de la foto (owner 2026-12-29). Contraída, sólo el círculo. */
+  showName?: boolean;
+}) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
@@ -45,17 +52,20 @@ export function UserMenu({ user }: { user: { name: string; email: string; image?
   }
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${showName ? 'min-w-0 flex-1' : ''}`}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={user.name}
+        aria-label={showName ? undefined : user.name}
         title={user.name}
-        className="rounded-full p-0.5 transition-colors hover:bg-surface-muted"
+        className={`transition-colors hover:bg-surface-muted ${
+          showName ? 'flex w-full min-w-0 items-center gap-2 rounded-lg p-1 text-left' : 'rounded-full p-0.5'
+        }`}
       >
         <Avatar name={user.name} image={user.image} size="md" />
+        {showName && <span className="min-w-0 truncate text-sm font-medium text-fg">{user.name}</span>}
       </button>
 
       {open && (

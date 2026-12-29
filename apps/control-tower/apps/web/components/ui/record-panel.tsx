@@ -2,15 +2,23 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { postJson, patchJson } from '@/lib/client';
-import { RECORDS, createLabel, type PanelField } from '@/lib/record-registry';
+import {
+  RECORDS,
+  createLabel,
+  fieldGroup,
+  FIELD_GROUPS,
+  OPEN_GROUPS,
+  type PanelField,
+} from '@/lib/record-registry';
 import { PROVIDER_LABEL } from '@ct/domain';
 import { enumLabel } from '@/lib/labels';
 import { TaskPanelActions } from '@/components/projects/forms';
 import { InboxPanelActions, ReviewItemPanelActions } from '@/components/knowledge/forms';
 import { fieldCls } from './input';
-import { btnPrimary, buttonCls } from './button';
+import { btnPrimary, btnSecondary, buttonCls } from './button';
 import { SearchableSelect } from './searchable-select';
 import { SourceBadge } from './source-badge';
 import { ExternalSourceLink } from './external-source-link';
@@ -72,11 +80,17 @@ export function RecordPanel() {
   const presetValue = presetIdx > 0 ? setParam!.slice(presetIdx + 1) : undefined;
 
   const [values, setValues] = useState<Values>({});
+  /** Error por campo, pintado debajo de él (fase 3): obligatorios vacíos, validación del servidor, fallo al guardar. */
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [raw, setRaw] = useState<Record<string, unknown> | null>(null);
   const [source, setSource] = useState<Source | null>(null);
   const [mirrors, setMirrors] = useState<Mirror[]>([]);
-  const [lockedMeta, setLockedMeta] = useState<{ locked: boolean; reason?: string }>({ locked: false });
-  const [relOptions, setRelOptions] = useState<Record<string, { value: string; label: string; dep: string | null }[]>>({});
+  const [lockedMeta, setLockedMeta] = useState<{ locked: boolean; reason?: string }>({
+    locked: false,
+  });
+  const [relOptions, setRelOptions] = useState<
+    Record<string, { value: string; label: string; dep: string | null }[]>
+  >({});
   const [suggestOptions, setSuggestOptions] = useState<Record<string, string[]>>({});
   const [derived, setDerived] = useState<Record<string, string>>({}); // valores solo-lectura heredados del padre
   const [loading, setLoading] = useState(false);
@@ -88,7 +102,9 @@ export function RecordPanel() {
    * guardan automáticamente» al final, debajo de todos los campos, y nada decía si un cambio concreto se había
    * guardado. `failed` guarda el último intento para «Reintentar» sin volver a escribirlo.
    */
-  const [saveState, setSaveState] = useState<'idle' | 'editing' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveState, setSaveState] = useState<'idle' | 'editing' | 'saving' | 'saved' | 'error'>(
+    'idle',
+  );
   const [failed, setFailed] = useState<{ field: PanelField; value: string } | null>(null);
 
   // Cerrar/navegar preservando el resto de la query (p. ej. el filtro ?status= de la lista).
@@ -107,7 +123,10 @@ export function RecordPanel() {
     [spStr, pathname],
   );
   // `scroll: false`: cerrar el panel no debe devolver la página al principio (se abrió sin moverla).
-  const close = useCallback(() => router.push(withoutRec(), { scroll: false }), [router, withoutRec]);
+  const close = useCallback(
+    () => router.push(withoutRec(), { scroll: false }),
+    [router, withoutRec],
+  );
 
   useEffect(() => {
     if (!rec) return;
@@ -178,14 +197,18 @@ export function RecordPanel() {
       .then((r) => r.json())
       .then((json) => {
         if (cancelled) return;
-        const record = (spec.pick ? spec.pick(json.data) : json.data) as Record<string, unknown> | undefined;
+        const record = (spec.pick ? spec.pick(json.data) : json.data) as
+          Record<string, unknown> | undefined;
         const v: Values = {};
         for (const f of spec.fields) v[f.name] = toStr(record?.[f.name]);
         setValues(v);
         setRaw(record ?? null);
         setSource((json.meta?.source as Source | undefined) ?? null);
         setMirrors((json.meta?.mirrors as Mirror[] | undefined) ?? []);
-        setLockedMeta({ locked: json.meta?.readOnly === true, reason: json.meta?.readOnlyReason as string | undefined });
+        setLockedMeta({
+          locked: json.meta?.readOnly === true,
+          reason: json.meta?.readOnlyReason as string | undefined,
+        });
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -202,7 +225,9 @@ export function RecordPanel() {
   // Cargar opciones de los campos de relación (GET de lista existente).
   useEffect(() => {
     if (!spec) return;
-    const sources = [...new Set(spec.fields.filter((f) => f.relation).map((f) => f.relation!.source))];
+    const sources = [
+      ...new Set(spec.fields.filter((f) => f.relation).map((f) => f.relation!.source)),
+    ];
     if (sources.length === 0) return;
     let cancelled = false;
     Promise.all(
@@ -214,7 +239,12 @@ export function RecordPanel() {
           const dep = field.relation!.dependsOn;
           const opts = (json.data ?? []).map((row) => ({
             value: String(row.id),
-            label: labelFields.map((k) => row[k]).filter(Boolean).join(' ').trim() || String(row.id),
+            label:
+              labelFields
+                .map((k) => row[k])
+                .filter(Boolean)
+                .join(' ')
+                .trim() || String(row.id),
             // Clave por la que se acota la lista (p. ej. el cliente al que pertenece el contacto).
             dep: dep ? (row[dep.rowKey] == null ? null : String(row[dep.rowKey])) : null,
           }));
@@ -267,11 +297,18 @@ export function RecordPanel() {
         const df = f.derivedFrom!;
         const parentSpec = RECORDS[df.entity];
         // id del padre: en creación contextual = parentId (si el contexto es esa entidad); en edición = FK propia.
-        const parentIdVal = isNew ? (ctxKey === df.entity ? parentId : undefined) : toStr(raw?.[df.idField]) || undefined;
+        const parentIdVal = isNew
+          ? ctxKey === df.entity
+            ? parentId
+            : undefined
+          : toStr(raw?.[df.idField]) || undefined;
         if (parentIdVal && parentSpec) {
           try {
-            const json = (await (await fetch(parentSpec.itemPath(parentIdVal))).json()) as { data?: unknown };
-            const parent = (parentSpec.pick ? parentSpec.pick(json.data) : json.data) as Record<string, unknown> | undefined;
+            const json = (await (await fetch(parentSpec.itemPath(parentIdVal))).json()) as {
+              data?: unknown;
+            };
+            const parent = (parentSpec.pick ? parentSpec.pick(json.data) : json.data) as
+              Record<string, unknown> | undefined;
             next[f.name] = toStr(parent?.[df.valueField]);
           } catch {
             next[f.name] = '';
@@ -322,12 +359,22 @@ export function RecordPanel() {
     const res = await patchJson(endpoint, { [key]: value === '' ? null : coerce(f, value) });
     setBusyField(null);
     if (res.error) {
-      setError(res.error.message);
+      // El error va junto al campo que falló; arriba sólo queda el estado («No se pudo guardar · Reintentar»).
+      setFieldErrors((e) => ({
+        ...e,
+        [f.name]: friendlyFieldError(res.error!, key) ?? res.error!.message,
+      }));
       setSaveState('error');
       setFailed({ field: f, value });
     } else {
       setSaveState('saved');
       setFailed(null);
+      setFieldErrors((e) => {
+        if (!(f.name in e)) return e;
+        const next = { ...e };
+        delete next[f.name];
+        return next;
+      });
       router.refresh();
     }
   }
@@ -339,6 +386,28 @@ export function RecordPanel() {
     const usingOverride = !!(ctxCfg?.createPath && parentId);
     const createPath = usingOverride ? ctxCfg!.createPath!(parentId!) : spec!.createPath;
     if (!createPath) return;
+    // Obligatorios vacíos: se dicen junto a cada campo antes de mandar nada, y el foco va al primero.
+    const missing = spec!.fields.filter(
+      (f) =>
+        f.required &&
+        !(ctxCfg && f.name === ctxCfg.presetField) &&
+        !f.derivedFrom &&
+        !f.context &&
+        !f.readOnly &&
+        !isHidden(f) &&
+        (values[f.name] ?? '').trim() === '',
+    );
+    if (missing.length > 0) {
+      setFieldErrors(Object.fromEntries(missing.map((f) => [f.name, t('panel.fieldRequired')])));
+      setError(t('panel.fixFields'));
+      asideRef.current
+        ?.querySelector<HTMLElement>(
+          `[data-field="${missing[0]!.name}"] :is(input, textarea, select, button)`,
+        )
+        ?.focus();
+      return;
+    }
+    setFieldErrors({});
     setCreating(true);
     setError(null);
     const payload: Record<string, unknown> = {};
@@ -354,14 +423,20 @@ export function RecordPanel() {
     const res = await postJson<{ id: string }>(createPath, payload);
     setCreating(false);
     if (res.error) {
-      setError(res.error.message);
+      // Validación del servidor: si dice qué campos, se marcan; el mensaje general queda abajo.
+      const byField = serverFieldErrors(res.error);
+      if (Object.keys(byField).length > 0) {
+        setFieldErrors(byField);
+        setError(t('panel.fixFields'));
+      } else setError(res.error.message);
       return;
     }
     router.refresh();
     // Creación contextual (desde la sección de un padre): se vuelve al padre → cerrar el panel.
     // Creación normal (a nivel de lista): pasar a edición del nuevo registro (autoguardado por campo).
     const contextual = !!(ctxCfg && parentId);
-    if (!contextual && res.data?.id) router.push(withRec(`${spec!.entity}:${res.data.id}`), { scroll: false });
+    if (!contextual && res.data?.id)
+      router.push(withRec(`${spec!.entity}:${res.data.id}`), { scroll: false });
     else close();
   }
 
@@ -375,11 +450,14 @@ export function RecordPanel() {
         aria-label={isNew ? createLabel(spec.entity) : spec.label}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-line bg-surface-overlay shadow-xl outline-none"
+        // 560 px (fase 3): con 448 los selectores de relación cortaban los nombres. En móvil, toda la pantalla.
+        className="fixed right-0 top-0 z-50 flex h-full w-full flex-col border-l border-line bg-surface-overlay shadow-xl outline-none sm:max-w-[560px]"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <h2 className="truncate text-sm font-semibold">{isNew ? createLabel(spec.entity) : spec.label}</h2>
+            <h2 className="truncate text-sm font-semibold">
+              {isNew ? createLabel(spec.entity) : spec.label}
+            </h2>
             {!isNew && (
               <span role="status" aria-live="polite" className="shrink-0 text-xs">
                 {saveState === 'error' ? (
@@ -413,15 +491,13 @@ export function RecordPanel() {
                 )}
               </span>
             )}
-            {/* La ficha completa solo para entidades con secciones internas. Una SUBTAREA (task con
-                parentTaskId) es panel-only: no ofrece ficha ni, por tanto, sub-subtareas. */}
-            {!isNew && id && spec.detailPath && !raw?.parentTaskId && (
-              <Link href={spec.detailPath(id)} className="shrink-0 text-xs text-link underline">
-                {t('panel.openFullRecord')}
-              </Link>
-            )}
           </div>
-          <button type="button" onClick={close} aria-label={t('common.close')} className={`${buttonCls('ghost', 'sm')} shrink-0`}>
+          <button
+            type="button"
+            onClick={close}
+            aria-label={t('common.close')}
+            className={`${buttonCls('ghost', 'sm')} shrink-0`}
+          >
             ✕
           </button>
         </header>
@@ -443,62 +519,93 @@ export function RecordPanel() {
                   🗄️ {t('panel.archivedReadOnly')}
                 </div>
               )}
-              {spec.fields
-                .filter(
-                  (f) =>
-                    !(ctxCfg && f.name === ctxCfg.presetField) &&
-                    !isHidden(f) &&
-                    !f.context,
-                )
-                .map((f) => {
-                // Bloqueo por procedencia: si el registro vino de un proveedor que posee este campo, es de solo lectura.
-                const ownedByProvider = !isNew && !!source && !!f.ownedBy?.includes(source.provider);
-                const locked = !!f.readOnly || ownedByProvider || lockedMeta.locked || archived;
-                // Nota: los campos heredados (`derivedFrom`/`context`) se filtran arriba y se muestran en "Contexto".
-                return (
-                <div key={f.name} className="flex flex-col gap-1 text-sm">
-                  <span className="text-fg-muted">
-                    {f.label}
-                    {f.required && ' *'}
-                    {ownedByProvider && <span className="ml-1 text-fg-subtle">🔒</span>}
-                  </span>
-                  <FieldControl
-                    field={f}
-                    value={values[f.name] ?? ''}
-                    options={f.relation ? relatedOptions(f, relOptions, values) : undefined}
-                    suggestions={f.suggest ? suggestOptions[f.suggest] ?? [] : undefined}
-                    disabled={busyField === f.name || locked}
-                    onChange={(v) => setVal(f.name, v)}
-                    onCommit={isNew || locked ? undefined : (v) => void commitField(f, v)}
-                  />
-                  {ownedByProvider && source && (
-                    <span className="text-xs text-fg-subtle">
-                      {t('panel.ownedByProvider', { provider: PROVIDER_LABEL[source.provider] ?? source.provider })}
-                    </span>
-                  )}
-                  {f.localOnly && !isNew && source && PROVIDER_LABEL[source.provider] && (
-                    <span className="text-xs text-fg-subtle">
-                      {t('panel.localOnly', { provider: PROVIDER_LABEL[source.provider]! })}
-                    </span>
-                  )}
-                </div>
+              {(() => {
+                const visible = spec.fields.filter(
+                  (f) => !(ctxCfg && f.name === ctxCfg.presetField) && !isHidden(f) && !f.context,
                 );
-              })}
+                const renderField = (f: PanelField) => {
+                  // Bloqueo por procedencia: si el registro vino de un proveedor que posee este campo, es de solo lectura.
+                  const ownedByProvider =
+                    !isNew && !!source && !!f.ownedBy?.includes(source.provider);
+                  const locked = !!f.readOnly || ownedByProvider || lockedMeta.locked || archived;
+                  // Nota: los campos heredados (`derivedFrom`/`context`) se filtran arriba y se muestran en "Contexto".
+                  return (
+                    <div key={f.name} data-field={f.name} className="flex flex-col gap-1 text-sm">
+                      <span className="text-fg-muted">
+                        {f.label}
+                        {f.required && !locked && (
+                          <span className="ml-0.5 text-danger" title={t('panel.required')}>
+                            *
+                          </span>
+                        )}
+                        {ownedByProvider && <span className="ml-1 text-fg-subtle">🔒</span>}
+                      </span>
+                      <FieldControl
+                        field={f}
+                        value={values[f.name] ?? ''}
+                        options={f.relation ? relatedOptions(f, relOptions, values) : undefined}
+                        suggestions={f.suggest ? (suggestOptions[f.suggest] ?? []) : undefined}
+                        disabled={busyField === f.name || locked}
+                        onChange={(v) => {
+                          setVal(f.name, v);
+                          if (fieldErrors[f.name] && isNew)
+                            setFieldErrors(({ [f.name]: _drop, ...rest }) => rest);
+                        }}
+                        onCommit={isNew || locked ? undefined : (v) => void commitField(f, v)}
+                      />
+                      {fieldErrors[f.name] && (
+                        <span role="alert" className="text-xs text-danger">
+                          {fieldErrors[f.name]}
+                        </span>
+                      )}
+                      {ownedByProvider && source && (
+                        <span className="text-xs text-fg-subtle">
+                          {t('panel.ownedByProvider', {
+                            provider: PROVIDER_LABEL[source.provider] ?? source.provider,
+                          })}
+                        </span>
+                      )}
+                      {f.localOnly && !isNew && source && PROVIDER_LABEL[source.provider] && (
+                        <span className="text-xs text-fg-subtle">
+                          {t('panel.localOnly', { provider: PROVIDER_LABEL[source.provider]! })}
+                        </span>
+                      )}
+                    </div>
+                  );
+                };
+                const groups = FIELD_GROUPS.map((g) => ({
+                  g,
+                  fields: visible.filter((f) => fieldGroup(f) === g),
+                })).filter((x) => x.fields.length > 0);
+                // Con un solo grupo no hay nada que desplegar: los campos van tal cual.
+                if (groups.length <= 1) return visible.map(renderField);
+                return groups.map(({ g, fields }) => (
+                  <details
+                    key={g}
+                    // Un grupo cerrado con un error dentro se abre: si no, el aviso «revisa los campos» no se ve.
+                    open={
+                      OPEN_GROUPS.has(g) || fields.some((f) => fieldErrors[f.name]) || undefined
+                    }
+                    className="group/grp border-t border-line-subtle pt-2 first:border-0 first:pt-0"
+                  >
+                    <summary className="mb-2 flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-fg-subtle hover:text-fg-muted">
+                      <ChevronRight
+                        size={14}
+                        aria-hidden
+                        className="transition-transform group-open/grp:rotate-90"
+                      />
+                      {t(`panel.group.${g}`)}
+                    </summary>
+                    <div className="flex flex-col gap-3">{fields.map(renderField)}</div>
+                  </details>
+                ));
+              })()}
               {error && <p className="text-sm text-danger">{error}</p>}
-              {isNew && !canCreate ? (
+              {isNew && !canCreate && (
                 // Entidad que NO se crea desde aquí (p. ej. opportunity: nace en Twenty). Sin esto el botón «Crear»
                 // se quedaba sin hacer nada al pulsarlo, que es la peor forma de decir que no se puede.
                 <p className="text-sm text-fg-muted">{t('panel.notCreatableHere')}</p>
-              ) : isNew ? (
-                <button
-                  type="button"
-                  onClick={() => void create()}
-                  disabled={creating}
-                  className={`mt-1 self-start ${btnPrimary}`}
-                >
-                  {creating ? t('panel.creating') : t('common.create')}
-                </button>
-              ) : null}
+              )}
 
               {/* Botones de fecha específicos de tarea/subtarea (Reprogramar + Pasar a hoy). */}
               {spec.entity === 'task' && !isNew && id && (
@@ -507,7 +614,14 @@ export function RecordPanel() {
 
               {/* Captura: Procesar/Descartar si no está resuelta; Eliminar siempre (también en solo lectura). */}
               {spec.entity === 'knowledge_inbox' && !isNew && id && (
-                <InboxPanelActions id={id} resolved={lockedMeta.locked} onDone={() => { router.refresh(); close(); }} />
+                <InboxPanelActions
+                  id={id}
+                  resolved={lockedMeta.locked}
+                  onDone={() => {
+                    router.refresh();
+                    close();
+                  }}
+                />
               )}
 
               {/* «Por revisar»: pasar a la biblioteca (sólo si está revisado) o enlace a lo ya guardado. */}
@@ -533,7 +647,9 @@ export function RecordPanel() {
                 <p className="mt-1">
                   <ExternalSourceLink
                     url={source.url}
-                    label={t('panel.openInProvider', { provider: PROVIDER_LABEL[source.provider] ?? source.provider })}
+                    label={t('panel.openInProvider', {
+                      provider: PROVIDER_LABEL[source.provider] ?? source.provider,
+                    })}
                   />
                 </p>
               )}
@@ -546,22 +662,27 @@ export function RecordPanel() {
                   <p key={m.provider} className="mt-2 text-xs">
                     <ExternalSourceLink
                       url={m.url}
-                      label={t('panel.openInProvider', { provider: PROVIDER_LABEL[m.provider] ?? m.provider })}
+                      label={t('panel.openInProvider', {
+                        provider: PROVIDER_LABEL[m.provider] ?? m.provider,
+                      })}
                     />
                   </p>
                 ))}
 
               {!isNew && (raw || source) && (
                 <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
-                  <span className="text-xs font-medium uppercase tracking-wide text-fg-subtle">{t('field.context')}</span>
+                  <span className="text-xs font-medium uppercase tracking-wide text-fg-subtle">
+                    {t('field.context')}
+                  </span>
                   {/* Campos heredados de solo lectura (p. ej. Proyecto/Oportunidad de una tarea): solo si tienen valor. */}
                   {spec.fields
                     .filter((f) => f.context)
                     .map((f) => {
-                      const val = f.derivedFrom ? derived[f.name] ?? '' : values[f.name] ?? '';
+                      const val = f.derivedFrom ? (derived[f.name] ?? '') : (values[f.name] ?? '');
                       if (!val) return null;
                       const label = f.relation
-                        ? relOptions[f.relation.source]?.find((o) => o.value === val)?.label ?? val
+                        ? (relOptions[f.relation.source]?.find((o) => o.value === val)?.label ??
+                          val)
                         : f.type === 'select'
                           ? enumLabel(val)
                           : val;
@@ -577,8 +698,12 @@ export function RecordPanel() {
                       <SourceBadge source={source.provider} />
                     </ContextRow>
                   )}
-                  {raw?.createdAt != null && <ContextRow label={t('meta.createdAt')}>{fmtDate(raw.createdAt)}</ContextRow>}
-                  {raw?.updatedAt != null && <ContextRow label={t('meta.updatedAt')}>{fmtDate(raw.updatedAt)}</ContextRow>}
+                  {raw?.createdAt != null && (
+                    <ContextRow label={t('meta.createdAt')}>{fmtDate(raw.createdAt)}</ContextRow>
+                  )}
+                  {raw?.updatedAt != null && (
+                    <ContextRow label={t('meta.updatedAt')}>{fmtDate(raw.updatedAt)}</ContextRow>
+                  )}
                 </div>
               )}
               {/* E-15: notas del registro («qué hablamos»). Va ANTES del historial: se escribe y se lee a
@@ -595,6 +720,43 @@ export function RecordPanel() {
             </div>
           )}
         </div>
+
+        {/* Barra de acciones fija abajo (fase 3): crear se ve siempre, por largo que sea el formulario. Editando,
+            lleva la ficha completa (antes apretada en la cabecera) y cerrar. */}
+        {!loading && (
+          <footer className="flex items-center justify-between gap-2 border-t border-line px-4 py-3">
+            {isNew ? (
+              <span className="text-xs text-fg-subtle">
+                {spec.fields.some((f) => f.required) && t('panel.requiredHint')}
+              </span>
+            ) : (
+              <span>
+                {/* La ficha completa solo para entidades con secciones internas. Una SUBTAREA (task con
+                    parentTaskId) es panel-only: no ofrece ficha ni, por tanto, sub-subtareas. */}
+                {id && spec.detailPath && !raw?.parentTaskId && (
+                  <Link href={spec.detailPath(id)} className="text-sm text-link underline">
+                    {t('panel.openFullRecord')}
+                  </Link>
+                )}
+              </span>
+            )}
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={close} className={btnSecondary}>
+                {isNew ? t('common.cancel') : t('common.close')}
+              </button>
+              {isNew && canCreate && (
+                <button
+                  type="button"
+                  onClick={() => void create()}
+                  disabled={creating}
+                  className={btnPrimary}
+                >
+                  {creating ? t('panel.creating') : t('common.create')}
+                </button>
+              )}
+            </div>
+          </footer>
+        )}
       </aside>
     </>
   );
@@ -617,6 +779,23 @@ function relatedOptions(
   if (!parent) return opts; // sin cliente elegido, se ofrecen todos
   const current = values[field.name];
   return opts.filter((o) => o.dep === parent || o.value === current);
+}
+
+/** Errores de validación del servidor (Zod `flatten()`), por campo y con texto nuestro: el de Zod sale en inglés. */
+function serverFieldErrors(err: { details?: unknown }): Record<string, string> {
+  const fe = (err.details as { fieldErrors?: Record<string, string[] | undefined> } | undefined)
+    ?.fieldErrors;
+  if (!fe) return {};
+  return Object.fromEntries(
+    Object.entries(fe)
+      .filter(([, v]) => v && v.length > 0)
+      .map(([k]) => [k, t('panel.fieldInvalid')]),
+  );
+}
+
+/** Al autoguardar: si la validación señala justo este campo, el aviso corto; si no, el mensaje del servidor. */
+function friendlyFieldError(err: { details?: unknown }, key: string): string | null {
+  return serverFieldErrors(err)[key] ?? null;
 }
 
 function ContextRow({ label, children }: { label: string; children: ReactNode }) {

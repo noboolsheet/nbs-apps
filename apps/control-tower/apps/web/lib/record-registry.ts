@@ -46,8 +46,27 @@ import { NAV_SECTIONS, sectionOf } from './nav';
  */
 export type FieldType = 'text' | 'textarea' | 'select' | 'relation' | 'date' | 'number' | 'boolean';
 
+/**
+ * Grupo del panel (plan UI/UX, fase 3): los campos se pintan en secciones desplegables y sólo «esencial» y
+ * «planificación» salen abiertas. Sin `group`, lo decide `fieldGroup` (las notas a «detalles», el orden manual a
+ * «avanzado», el resto a «esencial»): así una entidad corta no necesita declarar nada.
+ */
+export type FieldGroup = 'essential' | 'planning' | 'details' | 'advanced';
+export const FIELD_GROUPS: readonly FieldGroup[] = ['essential', 'planning', 'details', 'advanced'];
+/** Los grupos que se abren solos. */
+export const OPEN_GROUPS: ReadonlySet<FieldGroup> = new Set(['essential', 'planning']);
+
+export function fieldGroup(f: { name: string; group?: FieldGroup }): FieldGroup {
+  if (f.group) return f.group;
+  if (f.name === 'notes') return 'details';
+  if (f.name === 'sortOrder') return 'advanced';
+  return 'essential';
+}
+
 export interface PanelField {
   name: string;
+  /** Sección del panel. Ver `FieldGroup`. */
+  group?: FieldGroup;
   label: string;
   type: FieldType;
   options?: readonly string[]; // enums (type 'select')
@@ -268,12 +287,12 @@ export const RECORDS: Record<string, RecordSpec> = {
       // F-44: empresa y contacto escritos en la oportunidad, para el prospecto que aún no es empresa del CRM.
       { name: 'companyName', label: t('field.prospectCompany'), type: 'text', ownedBy: ['TWENTY'] },
       { name: 'contactName', label: t('field.prospectContact'), type: 'text', ownedBy: ['TWENTY'] },
-      { name: 'estimatedValue', label: t('field.estimatedValue'), type: 'number', ownedBy: ['TWENTY'] },
-      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, ownedBy: ['TWENTY'] },
-      { name: 'expectedCloseDate', label: t('field.expectedCloseDate'), type: 'date', ownedBy: ['TWENTY'] },
-      { name: 'primaryContactId', label: t('field.primaryContactId'), type: 'relation', relation: CONTACT_OF_CLIENT_REL, readOnly: true },
-      { name: 'source', label: t('field.source'), type: 'text', readOnly: true },
-      { name: 'notes', label: t('field.notes'), type: 'textarea', readOnly: true },
+      { name: 'estimatedValue', group: 'planning', label: t('field.estimatedValue'), type: 'number', ownedBy: ['TWENTY'] },
+      { name: 'currencyCode', group: 'planning', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, ownedBy: ['TWENTY'] },
+      { name: 'expectedCloseDate', group: 'planning', label: t('field.expectedCloseDate'), type: 'date', ownedBy: ['TWENTY'] },
+      { name: 'primaryContactId', group: 'advanced', label: t('field.primaryContactId'), type: 'relation', relation: CONTACT_OF_CLIENT_REL, readOnly: true },
+      { name: 'source', group: 'advanced', label: t('field.source'), type: 'text', readOnly: true },
+      { name: 'notes', group: 'advanced', label: t('field.notes'), type: 'textarea', readOnly: true },
     ],
   },
 
@@ -294,7 +313,7 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'status', label: t('field.status'), type: 'select', options: selectableStatus(PROJECT_STATUS), commitPath: (id) => `/api/v1/projects/${id}/status` },
       // A-1 (ADR-005): tipo. CLIENT exige cliente (el back rechaza lo contrario con PROJECT_CLIENT_REQUIRED).
       // ADR-011: el «tipo» de la colaboración es su SERVICIO (abajo). Esto es el ámbito: interno, de cliente o laboratorio.
-      { name: 'type', label: t('field.projectScope'), type: 'select', options: PROJECT_TYPE, defaultValue: 'INTERNAL', hidden: (v) => v.personal === 'true' },
+      { name: 'type', group: 'details', label: t('field.projectScope'), type: 'select', options: PROJECT_TYPE, defaultValue: 'INTERNAL', hidden: (v) => v.personal === 'true' },
       { name: 'description', label: t('field.description'), type: 'textarea' },
       { name: 'clientId', label: t('entity.client'), type: 'relation', relation: CLIENT_REL, hidden: (v) => v.personal === 'true' },
       { name: 'contactId', label: t('entity.contact'), type: 'relation', relation: CONTACT_OF_CLIENT_REL, hidden: (v) => v.personal === 'true' },
@@ -302,19 +321,19 @@ export const RECORDS: Record<string, RecordSpec> = {
       // cerró, así que reasignarla desde el panel no tiene sentido. El enlace entre ambos se ve en la ficha de la
       // oportunidad («Proyecto») y lo fija quien crea el proyecto desde ella.
       { name: 'serviceId', label: t('field.projectService'), type: 'relation', relation: SERVICE_REL, hidden: (v) => v.personal === 'true' },
-      { name: 'priority', label: t('field.priority'), type: 'select', options: PRIORITY },
-      { name: 'startDate', label: t('field.startDate'), type: 'date' },
-      { name: 'targetDate', label: t('projects.targetDate'), type: 'date' },
+      { name: 'priority', group: 'planning', label: t('field.priority'), type: 'select', options: PRIORITY },
+      { name: 'startDate', group: 'planning', label: t('field.startDate'), type: 'date' },
+      { name: 'targetDate', group: 'planning', label: t('projects.targetDate'), type: 'date' },
       // M47 (ADR-011) — la colaboración: qué se quiere, dónde estamos, qué toca, cuánto se acordó.
-      { name: 'objectives', label: t('field.objectives'), type: 'textarea' },
-      { name: 'statusSummary', label: t('field.statusSummary'), type: 'textarea' },
-      { name: 'nextAction', label: t('field.nextAction'), type: 'text' },
-      { name: 'nextActionDate', label: t('field.nextActionDate'), type: 'date' },
-      { name: 'contractedHours', label: t('field.contractedHours'), type: 'number' },
-      { name: 'agreedAmount', label: t('field.agreedAmount'), type: 'number' },
-      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
+      { name: 'objectives', group: 'planning', label: t('field.objectives'), type: 'textarea' },
+      { name: 'statusSummary', group: 'planning', label: t('field.statusSummary'), type: 'textarea' },
+      { name: 'nextAction', group: 'planning', label: t('field.nextAction'), type: 'text' },
+      { name: 'nextActionDate', group: 'planning', label: t('field.nextActionDate'), type: 'date' },
+      { name: 'contractedHours', group: 'details', label: t('field.contractedHours'), type: 'number' },
+      { name: 'agreedAmount', group: 'details', label: t('field.agreedAmount'), type: 'number' },
+      { name: 'currencyCode', group: 'details', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
       // M48: el contrato que la cubre. Sólo los del cliente elegido; el back rechaza uno de otro cliente.
-      { name: 'contractId', label: t('entity.contract'), type: 'relation', relation: CONTRACT_OF_CLIENT_REL, hidden: (v) => v.personal === 'true' },
+      { name: 'contractId', group: 'details', label: t('entity.contract'), type: 'relation', relation: CONTRACT_OF_CLIENT_REL, hidden: (v) => v.personal === 'true' },
     ],
   },
   task: {
@@ -336,10 +355,10 @@ export const RECORDS: Record<string, RecordSpec> = {
       // Estado por defecto al crear: "Por hacer" (TODO); editable como cualquier otro campo.
       { name: 'status', label: t('field.status'), type: 'select', options: TASK_STATUS, defaultValue: 'TODO', commitPath: (id) => `/api/v1/tasks/${id}/status` },
       { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'priority', label: t('field.priority'), type: 'select', options: PRIORITY },
+      { name: 'priority', group: 'planning', label: t('field.priority'), type: 'select', options: PRIORITY },
       // ADR-009: la fecha de una task de Twenty también es de Twenty (antes se reprogramaba en CT y se empujaba
       // con `taskPatch`; ese write-back se retiró). En una task nativa de CT sigue siendo editable.
-      { name: 'dueDate', label: t('field.dueDate'), type: 'date', ownedBy: ['TWENTY'] },
+      { name: 'dueDate', group: 'planning', label: t('field.dueDate'), type: 'date', ownedBy: ['TWENTY'] },
       // F-8: proyecto SELECCIONABLE. Al crear desde la vista global (`/tasks`) permite elegir proyecto en vez de
       // dejar la tarea huérfana; en edición permite reasignarla (el comando aplica la exclusión proyecto/
       // oportunidad/personal). Se oculta cuando es heredado: subtarea (parentTaskId) o tarea de preventa.
@@ -374,8 +393,8 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'name', label: t('field.name'), type: 'text', required: true },
       { name: 'status', label: t('field.status'), type: 'select', options: selectableStatus(DELIVERABLE_STATUS), commitPath: (id) => `/api/v1/deliverables/${id}/status` },
       { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'dueDate', label: t('field.dueDate'), type: 'date' },
-      { name: 'externalUrl', label: t('field.externalUrl'), type: 'text' },
+      { name: 'dueDate', group: 'planning', label: t('field.dueDate'), type: 'date' },
+      { name: 'externalUrl', group: 'details', label: t('field.externalUrl'), type: 'text' },
     ],
   },
 
@@ -403,9 +422,9 @@ export const RECORDS: Record<string, RecordSpec> = {
     fields: [
       { name: 'name', label: t('field.name'), type: 'text', required: true },
       { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'priority', label: t('field.priority'), type: 'select', options: PRIORITY },
+      { name: 'priority', group: 'planning', label: t('field.priority'), type: 'select', options: PRIORITY },
       { name: 'strategicAreaId', label: t('entity.strategic_area'), type: 'relation', relation: AREA_REL },
-      { name: 'targetDate', label: t('field.targetDateGoal'), type: 'date' },
+      { name: 'targetDate', group: 'planning', label: t('field.targetDateGoal'), type: 'date' },
     ],
   },
   capability: {
@@ -423,7 +442,7 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'name', label: t('field.name'), type: 'text', required: true },
       { name: 'status', label: t('field.status'), type: 'select', options: CAPABILITY_STATUS, commitPath: (id) => `/api/v1/capabilities/${id}/status` },
       { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'maturity', label: t('field.maturity'), type: 'select', options: CAPABILITY_MATURITY },
+      { name: 'maturity', group: 'details', label: t('field.maturity'), type: 'select', options: CAPABILITY_MATURITY },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -439,7 +458,7 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'name', label: t('field.name'), type: 'text', required: true },
       { name: 'status', label: t('field.status'), type: 'select', options: SERVICE_STATUS, commitPath: (id) => `/api/v1/services/${id}/status` },
       { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'serviceType', label: t('field.kind'), type: 'text' },
+      { name: 'serviceType', group: 'details', label: t('field.kind'), type: 'text' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -490,7 +509,7 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'decision', label: t('entity.decision'), type: 'textarea', required: true },
       { name: 'rationale', label: t('field.rationale'), type: 'textarea' },
       // A-2 (ADR-006): al fijarlo, la decisión elegida pasa a SUPERSEDED (debe estar APROBADA) y queda el enlace.
-      { name: 'supersedesDecisionId', label: t('field.supersedesDecisionId'), type: 'relation', relation: DECISION_REL },
+      { name: 'supersedesDecisionId', group: 'advanced', label: t('field.supersedesDecisionId'), type: 'relation', relation: DECISION_REL },
     ],
   },
   asset: {
@@ -508,9 +527,9 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'status', label: t('field.status'), type: 'select', options: selectableStatus(ASSET_STATUS), commitPath: (id) => `/api/v1/assets/${id}/status` },
       { name: 'assetType', label: t('field.kind'), type: 'text', required: true },
       { name: 'description', label: t('field.description'), type: 'textarea', ownedBy: ['GITHUB'] },
-      { name: 'version', label: t('field.version'), type: 'text' },
-      { name: 'externalUrl', label: t('field.externalUrl'), type: 'text', ownedBy: ['GITHUB'] },
-      { name: 'repositoryUrl', label: t('field.repositoryUrl'), type: 'text', ownedBy: ['GITHUB'] },
+      { name: 'version', group: 'details', label: t('field.version'), type: 'text' },
+      { name: 'externalUrl', group: 'details', label: t('field.externalUrl'), type: 'text', ownedBy: ['GITHUB'] },
+      { name: 'repositoryUrl', group: 'details', label: t('field.repositoryUrl'), type: 'text', ownedBy: ['GITHUB'] },
     ],
   },
   learning: {
@@ -529,7 +548,7 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'status', label: t('field.status'), type: 'select', options: LEARNING_STATUS },
       { name: 'sector', label: t('field.sector'), type: 'text', suggest: '/api/v1/knowledge/sectors' },
       // «Progreso (%)» retirado (owner 2026-09-27): el estado del ítem ya dice por dónde va.
-      { name: 'url', label: t('field.url'), type: 'text' },
+      { name: 'url', group: 'details', label: t('field.url'), type: 'text' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -547,9 +566,9 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'visibility', label: t('field.visibility'), type: 'select', options: PORTFOLIO_ITEM_VISIBILITY, commitPath: (id) => `/api/v1/portfolio-items/${id}/visibility` },
       { name: 'type', label: t('field.kind'), type: 'select', options: PORTFOLIO_ITEM_TYPE },
       { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'externalUrl', label: t('field.externalUrl'), type: 'text' },
-      { name: 'projectId', label: t('entity.project'), type: 'relation', relation: PROJECT_REL },
-      { name: 'assetId', label: t('entity.asset'), type: 'relation', relation: ASSET_REL },
+      { name: 'externalUrl', group: 'details', label: t('field.externalUrl'), type: 'text' },
+      { name: 'projectId', group: 'details', label: t('entity.project'), type: 'relation', relation: PROJECT_REL },
+      { name: 'assetId', group: 'details', label: t('entity.asset'), type: 'relation', relation: ASSET_REL },
     ],
   },
 
@@ -565,7 +584,7 @@ export const RECORDS: Record<string, RecordSpec> = {
       // Tipo y sector son etiquetas libres con sugerencias: la lista no tiene por qué ser cerrada.
       { name: 'kind', label: t('field.kind'), type: 'select', options: REVIEW_ITEM_KIND_SUGGESTIONS },
       { name: 'status', label: t('field.status'), type: 'select', options: REVIEW_ITEM_STATUS, defaultValue: 'TO_REVIEW', commitPath: (id) => `/api/v1/review-items/${id}/status` },
-      { name: 'sector', label: t('field.sector'), type: 'text', suggest: '/api/v1/knowledge/sectors' },
+      { name: 'sector', group: 'details', label: t('field.sector'), type: 'text', suggest: '/api/v1/knowledge/sectors' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -591,8 +610,8 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'invoiceId', label: t('field.invoice'), type: 'relation', relation: INVOICE_OF_CLIENT_REL, hidden: movementIsOut },
       // Sólo en SALIDA: a quién le pagas (texto libre; un proveedor no tiene por qué estar en el CRM).
       { name: 'payeeLabel', label: t('field.payeeLabel'), type: 'text', hidden: (v) => !movementIsOut(v) },
-      { name: 'projectId', label: t('entity.project'), type: 'relation', relation: PROJECT_REL },
-      { name: 'dueDate', label: t('field.paymentDueDate'), type: 'date' },
+      { name: 'projectId', group: 'details', label: t('entity.project'), type: 'relation', relation: PROJECT_REL },
+      { name: 'dueDate', group: 'planning', label: t('field.paymentDueDate'), type: 'date' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -610,13 +629,13 @@ export const RECORDS: Record<string, RecordSpec> = {
       // Desde la ficha de una colaboración el cliente se hereda de ella: no hace falta pedirlo.
       { name: 'clientId', label: t('entity.client'), type: 'relation', relation: CLIENT_REL, hidden: (v) => !!v.projectId && !v.clientId },
       { name: 'projectId', label: t('entity.project'), type: 'relation', relation: PROJECT_OF_CLIENT_REL },
-      { name: 'contractId', label: t('entity.contract'), type: 'relation', relation: CONTRACT_OF_CLIENT_REL },
+      { name: 'contractId', group: 'planning', label: t('entity.contract'), type: 'relation', relation: CONTRACT_OF_CLIENT_REL },
       { name: 'taxableAmount', label: t('field.taxableAmount'), type: 'number', required: true },
       { name: 'stampDuty', label: t('field.stampDuty'), type: 'number' },
       { name: 'total', label: t('field.invoiceTotal'), type: 'number', readOnly: true },
       { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
-      { name: 'dueDate', label: t('field.invoiceDueDate'), type: 'date' },
-      { name: 'externalUrl', label: t('field.invoiceUrl'), type: 'text' },
+      { name: 'dueDate', group: 'planning', label: t('field.invoiceDueDate'), type: 'date' },
+      { name: 'externalUrl', group: 'details', label: t('field.invoiceUrl'), type: 'text' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -631,8 +650,8 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'kind', label: t('field.fiscalKind'), type: 'select', options: FISCAL_OBLIGATION_KIND, readOnly: true, hidden: (v) => !v.kind },
       { name: 'label', label: t('field.fiscalLabel'), type: 'text', required: true, hidden: (v) => !!v.kind && v.kind !== 'CUSTOM' },
       { name: 'dueDate', label: t('field.dueDate'), type: 'date', required: true },
-      { name: 'estimatedAmount', label: t('field.estimatedAmount'), type: 'number' },
-      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
+      { name: 'estimatedAmount', group: 'details', label: t('field.estimatedAmount'), type: 'number' },
+      { name: 'currencyCode', group: 'details', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -653,13 +672,13 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'status', label: t('field.status'), type: 'select', options: CONTRACT_STATUS, defaultValue: 'DRAFT', commitPath: (id) => `/api/v1/contracts/${id}/status` },
       // El cliente lo da la ficha desde la que se crea y no se cambia: un contrato con otro cliente es otro contrato.
       { name: 'clientId', label: t('entity.client'), type: 'relation', relation: CLIENT_REL, context: true },
-      { name: 'signedAt', label: t('field.signedAt'), type: 'date' },
-      { name: 'startDate', label: t('field.startDate'), type: 'date' },
-      { name: 'endDate', label: t('field.endDate'), type: 'date' },
-      { name: 'amount', label: t('field.amount'), type: 'number' },
-      { name: 'currencyCode', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
-      { name: 'hours', label: t('field.hours'), type: 'number' },
-      { name: 'documentUrl', label: t('field.documentUrl'), type: 'text' },
+      { name: 'signedAt', group: 'planning', label: t('field.signedAt'), type: 'date' },
+      { name: 'startDate', group: 'planning', label: t('field.startDate'), type: 'date' },
+      { name: 'endDate', group: 'planning', label: t('field.endDate'), type: 'date' },
+      { name: 'amount', group: 'details', label: t('field.amount'), type: 'number' },
+      { name: 'currencyCode', group: 'details', label: t('field.currencyCode'), type: 'select', options: CURRENCIES, defaultValue: 'EUR' },
+      { name: 'hours', group: 'details', label: t('field.hours'), type: 'number' },
+      { name: 'documentUrl', group: 'details', label: t('field.documentUrl'), type: 'text' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
@@ -684,9 +703,9 @@ export const RECORDS: Record<string, RecordSpec> = {
       // Contexto de solo lectura: un recurso creado dentro de un proyecto pertenece a ese proyecto. Se ve en
       // «Contexto», no como un desplegable que invite a moverlo de proyecto por accidente.
       { name: 'projectId', label: t('entity.project'), type: 'relation', relation: PROJECT_REL, context: true },
-      { name: 'provider', label: t('field.provider'), type: 'text' },
-      { name: 'url', label: t('field.url'), type: 'text' },
-      { name: 'credentialLocation', label: t('field.credentialLocation'), type: 'text' },
+      { name: 'provider', group: 'details', label: t('field.provider'), type: 'text' },
+      { name: 'url', group: 'details', label: t('field.url'), type: 'text' },
+      { name: 'credentialLocation', group: 'details', label: t('field.credentialLocation'), type: 'text' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },

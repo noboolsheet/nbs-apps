@@ -3,7 +3,13 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARCHIVABLE, NOTE_TARGETS } from '@ct/application';
 import { ARCHIVED_STATUS } from '@ct/domain';
-import { RECORDS, auditEntityTarget, globalCreateGroups } from './record-registry';
+import {
+  RECORDS,
+  OPEN_GROUPS,
+  auditEntityTarget,
+  fieldGroup,
+  globalCreateGroups,
+} from './record-registry';
 import { NAV_SECTIONS } from './nav';
 import { t } from './i18n';
 
@@ -56,7 +62,14 @@ describe('registro del panel ↔ notas', () => {
   });
 
   it('lo que NO se puede abrir devuelve null (y no un enlace roto)', () => {
-    for (const type of ['integration', 'organization', 'user', 'inbox_channel', 'automation', 'note']) {
+    for (const type of [
+      'integration',
+      'organization',
+      'user',
+      'inbox_channel',
+      'automation',
+      'note',
+    ]) {
       expect(auditEntityTarget(type), type).toBeNull();
     }
   });
@@ -71,7 +84,9 @@ describe('registro del panel ↔ notas', () => {
     let found = 0;
     for (const file of files) {
       const src = readFileSync(file, 'utf8');
-      for (const m of src.matchAll(/<ContextNewButton\s+entity="([a-z_]+)"\s+ctxKey="([a-z_]+)"/g)) {
+      for (const m of src.matchAll(
+        /<ContextNewButton\s+entity="([a-z_]+)"\s+ctxKey="([a-z_]+)"/g,
+      )) {
         found++;
         const [, entity, ctxKey] = m;
         if (!RECORDS[entity!]?.contextCreate?.[ctxKey!]) broken.push(`${entity}@${ctxKey}`);
@@ -81,7 +96,6 @@ describe('registro del panel ↔ notas', () => {
     expect(found).toBeGreaterThan(10);
     expect(broken).toEqual([]);
   });
-
 });
 
 /**
@@ -112,7 +126,8 @@ describe('el CRM no se crea desde CT', () => {
       const src = readFileSync(file, 'utf8');
       for (const m of src.matchAll(/<(?:NewRecord|ContextNew)Button\s+entity="([a-z_]+)"/g)) {
         encontrados++;
-        if ((DE_TWENTY as readonly string[]).includes(m[1]!)) montados.push(`${m[1]} (${file.split('/web/')[1]})`);
+        if ((DE_TWENTY as readonly string[]).includes(m[1]!))
+          montados.push(`${m[1]} (${file.split('/web/')[1]})`);
       }
     }
     // Si esto cae a 0, los botones cambiaron de forma y el test dejó de mirar nada: arréglalo aquí también.
@@ -140,7 +155,8 @@ describe('el estado «Archivado» no se elige a mano', () => {
   it('ningún control de estado de una lista lo ofrece tampoco', () => {
     // Los `StatusSelect` de las listas reciben el enum por `options={...}`: aquí se busca el enum CRUDO, que es la
     // forma de colarlo (el helper `selectableStatus(...)` es justo lo que hay que usar).
-    const crudos = /options=\{(PROJECT_STATUS|DELIVERABLE_STATUS|DECISION_STATUS|KNOWLEDGE_ITEM_STATUS|ASSET_STATUS|PORTFOLIO_ITEM_STATUS|LIFECYCLE_STATUS)\}/;
+    const crudos =
+      /options=\{(PROJECT_STATUS|DELIVERABLE_STATUS|DECISION_STATUS|KNOWLEDGE_ITEM_STATUS|ASSET_STATUS|PORTFOLIO_ITEM_STATUS|LIFECYCLE_STATUS)\}/;
     const culpables = viewFiles().filter((f) => crudos.test(readFileSync(f, 'utf8')));
     expect(culpables.map((f) => f.split('/web/')[1])).toEqual([]);
   });
@@ -158,7 +174,8 @@ describe('el CRM no se archiva desde CT', () => {
     for (const file of viewFiles()) {
       const src = readFileSync(file, 'utf8');
       for (const m of src.matchAll(/(archive|restore)=\{\{\s*entityType:\s*'([a-z_]+)'/g)) {
-        if (prohibidas.includes(m[2]!)) montados.push(`${m[1]} ${m[2]} (${file.split('/web/')[1]})`);
+        if (prohibidas.includes(m[2]!))
+          montados.push(`${m[1]} ${m[2]} (${file.split('/web/')[1]})`);
       }
     }
     expect(montados).toEqual([]);
@@ -192,7 +209,9 @@ describe('texto de creación por entidad (F-44)', () => {
 describe('«＋ Crear» global (plan UI/UX, fase 2)', () => {
   it('toda entidad que se puede crear sale en algún grupo, salvo las que sólo nacen dentro de su padre', () => {
     const listed = globalCreateGroups().flatMap((g) => g.entities);
-    const creatable = Object.values(RECORDS).filter((r) => r.createPath && r.globalCreate !== false).map((r) => r.entity);
+    const creatable = Object.values(RECORDS)
+      .filter((r) => r.createPath && r.globalCreate !== false)
+      .map((r) => r.entity);
     expect(listed.sort()).toEqual(creatable.sort());
     expect(listed).not.toContain('contract');
   });
@@ -200,5 +219,27 @@ describe('«＋ Crear» global (plan UI/UX, fase 2)', () => {
   it('cada grupo es una sección del menú: ninguna entidad cae en una lista sin sección', () => {
     const sections = new Set(NAV_SECTIONS.map((s) => t(s.key)));
     expect(globalCreateGroups().filter((g) => !sections.has(g.section))).toEqual([]);
+  });
+});
+
+describe('grupos del panel (plan UI/UX, fase 3)', () => {
+  it('un formulario largo no sale entero abierto: con 8 campos o más, algo va a un grupo cerrado', () => {
+    const long = Object.values(RECORDS).filter(
+      (s) => s.fields.filter((f) => !f.context).length >= 8,
+    );
+    expect(long.length).toBeGreaterThan(0);
+    const allOpen = long
+      .filter((s) =>
+        s.fields.filter((f) => !f.context).every((f) => OPEN_GROUPS.has(fieldGroup(f))),
+      )
+      .map((s) => s.entity);
+    expect(allOpen).toEqual([]);
+  });
+
+  it('las notas y el orden manual van fuera de lo esencial sin declararlo', () => {
+    expect(fieldGroup({ name: 'notes' })).toBe('details');
+    expect(fieldGroup({ name: 'sortOrder' })).toBe('advanced');
+    expect(fieldGroup({ name: 'name' })).toBe('essential');
+    expect(fieldGroup({ name: 'notes', group: 'essential' })).toBe('essential');
   });
 });

@@ -7,7 +7,7 @@
 > | 0 · Correcciones inmediatas | ✅ 2026-12-27 (F-44, los 13 puntos). Migración M50. Dato pendiente de la owner: zona horaria `Europe/Rome`. El «alondra» duplicado, archivado el 2026-12-28 |
 > | 1 · Sistema de diseño | ✅ 2026-12-28. Paleta y `scripts/check-contrast.mjs` · escala tipográfica y radios · Lucide · primitivas (`Badge`, `confirmDialog`, `toast` con Deshacer, `Tooltip`, ruta de navegación en el shell, `Button` con `icon`/`loading`, `EmptyState` con tres variantes). `sync-status` pasa a la fase 9 |
 > | 2 · Navegación y búsqueda | ✅ 2026-12-28. Barra en cinco grupos con subpáginas, contadores y modo contraído · Tareas como sección · Favoritos (M51) y Recientes · «＋ Crear» · paleta ⌘K con acciones y filtros · atajos `?` `/` `N` `G H/C/P/T`. Desvíos, abajo |
-> | 3 · Tablas, formularios y fichas | ⬜ pendiente |
+> | 3 · Tablas, formularios y fichas | ✅ 2026-12-29. Barra común en `DataTable` (filtrar, ordenar, agrupar, columnas, densidad, vistas), etiquetas de lo aplicado, encabezado fijo, alcance de la selección y menú contextual · vistas guardadas (M52) · panel en grupos, 560 px, barra fija y errores por campo. Las pestañas de la ficha, en la fase 5 (como estaba escrito). Desvíos, abajo |
 > | 4 · Inicio y Tareas | ⬜ pendiente |
 > | 5 · Colaboraciones y Calendario | ⬜ pendiente |
 > | 6 · CRM y Negocio | ⬜ pendiente |
@@ -178,6 +178,22 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   - Lo avanzado (el `slug`, por ejemplo) va en «Avanzado».
   - Ancho de 520–640 px, barra de acciones fija abajo, obligatorios marcados y la validación junto al campo.
 - **Ficha completa con pestañas**, con `components/ui/tabs.tsx`. Empieza por Colaboración, en la fase 5.
+
+**Hecho (2026-12-29).** Lo que se apartó de lo escrito, y por qué:
+- **La barra sale desde 6 filas** (`TOOLBAR_MIN_ROWS`) o si hay algo aplicado. Con una fila no aportaba nada, y en
+  Tareas se repetía sobre cada bloque. Ordenar por la cabecera sigue en todas las tablas.
+- **«Crear» no está en la barra de la tabla:** ya está arriba a la derecha de cada lista (`NewRecordButton`) y en
+  «＋ Crear». Repetirlo era otro botón con el mismo nombre.
+- **Las vistas guardadas son de la persona** (como los favoritos), no de la organización, y se guardan por nombre de
+  columna. Columnas ocultas, orden y densidad se recuerdan además en `localStorage` sin necesidad de vista.
+- **Los filtros siguen siendo de un valor por columna** (igual que antes, ahora dentro de «Filtrar»); varios valores
+  a la vez quedan para cuando una lista lo pida.
+- **Errores junto al campo:** los de Zod llegan en inglés, así que el panel sólo usa *qué* campo falló y pone su
+  propio texto («Revisa este valor: no es válido»).
+- **Grupos del panel:** sin `group`, las notas van a «Detalles» y `sortOrder` a «Avanzado». El `slug` de Servicios no
+  está en el panel: sale de la tabla en la fase 6.
+- **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
+  la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
 
 ## Fases 4–11
 

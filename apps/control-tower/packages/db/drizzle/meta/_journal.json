@@ -253,6 +253,13 @@
       "when": 1791400000000,
       "tag": "0035_m51_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1791500000000,
+      "tag": "0036_m52_saved_views",
+      "breakpoints": true
     }
   ]
 }

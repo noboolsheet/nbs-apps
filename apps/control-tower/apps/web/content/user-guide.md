@@ -97,7 +97,8 @@ cada **Cliente** o **Proyecto**.
 > procesar. Abajo, junto a tu foto, el botón de **contraer** la deja sólo con iconos (al pasar por encima dicen su
 > nombre). Lo que despliegas y contraes se recuerda en este navegador. La barra se queda **fija** al hacer scroll.
 >
-> **Tu perfil** es el círculo con tu foto, abajo del todo: ahí están el tema (claro/oscuro), Ajustes y cerrar sesión.
+> **Tu perfil** es tu foto con tu nombre, abajo del todo (con la barra contraída, sólo la foto): ahí están el tema
+> (claro/oscuro), Ajustes y cerrar sesión.
 >
 > **＋ Crear**, junto a la lupa, crea cualquier cosa desde cualquier página: abre el mismo panel que el botón de cada
 > lista, **sin moverte de donde estás**. Lo del CRM no se crea aquí (es de Twenty): el menú ofrece abrir Twenty.
@@ -123,10 +124,26 @@ cada **Cliente** o **Proyecto**.
 > vez la estrella, y sale. En la barra, al pasar por encima de un favorito, puedes subirlo, bajarlo o quitarlo. Los
 > favoritos son **tuyos** y se guardan en Control Tower, así que te siguen a cualquier navegador.
 
-> **Recientes** (antes «Más usados»). Al pie del menú aparece un desplegable con accesos directos a las páginas que más
-> visitas (una ficha de proyecto concreta, una lista…). Se aprende solo del uso y se guarda en **este navegador**, así
-> que no se comparte entre equipos ni entra en las copias de seguridad. Lo que quieras tener siempre, fíjalo en
-> Favoritos.
+> **Recientes.** Ya no salen en la barra lateral (desde el 2026-12-29): lo que quieras tener a mano, fíjalo en
+> Favoritos. Siguen en la búsqueda (⌘K): al abrirla vacía, enseña las páginas que más visitas. Se aprenden solos y se
+> guardan en **este navegador**.
+
+> **Las listas.** Todas comparten la misma barra encima de la tabla (sale cuando la lista tiene seis filas o más):
+> **buscar** en lo que se ve, **Filtrar** por los valores de una columna (estado, prioridad…), **Ordenar**,
+> **Agrupar** por una de esas columnas, **Columnas** para ocultar o mover columnas, la **densidad** (cómoda o
+> compacta) y **Vistas**. Lo que tengas aplicado sale debajo como etiquetas, y cada una se quita con su ✕. Las columnas
+> y la densidad se recuerdan en este navegador. Una **vista** guarda todo eso con un nombre para volver a ello con un
+> clic («Bloqueadas por cliente»); son tuyas y se guardan en Control Tower. Guardar con un nombre que ya existe la
+> sustituye. Al hacer scroll en una lista larga, los nombres de las columnas se quedan fijos arriba.
+>
+> **Clic derecho en una fila** (o la tecla de menú): abrir, abrir en otra pestaña, seleccionar y lo que se pueda hacer
+> con ella (archivar…). Con varias filas seleccionadas, la barra de arriba dice **sobre cuántas** vas a actuar y, si
+> hay un filtro puesto, que las que no se ven no entran.
+
+> **El panel lateral** (crear o editar un registro) agrupa los campos: **Esencial** y **Planificación** salen abiertos,
+> **Detalles** y **Avanzado** plegados (se abren con un clic). Los obligatorios llevan un asterisco rojo; si falta
+> alguno al pulsar «Crear», el aviso sale **debajo de ese campo**. «Crear», «Cancelar», «Cerrar» y «Abrir ficha
+> completa» están en una barra fija abajo, así que se ven por largo que sea el formulario.
 
 > **Idioma.** La interfaz está en español. Todo su texto vive en un único diccionario, así que añadir otro idioma en el
 > futuro no exige rehacer pantallas. **Lo que tú escribes no se traduce nunca**: nombres, títulos y notas se muestran

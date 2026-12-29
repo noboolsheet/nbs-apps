@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { NAV_COUNTS, NAV_GROUPS, navLabel, type NavCounts, type NavSection } from '@/lib/nav';
-import { FrequentLinks } from './frequent-links';
+import { VisitTracker } from './frequent-links';
 import { GlobalSearch } from './global-search';
 import { CreateMenu } from './create-menu';
 import { UserMenu } from './user-menu';
@@ -250,17 +250,17 @@ export function Sidebar({
         {!collapsed && (
           <>
             <FavoriteLinks favorites={favorites} />
-            {/* Debajo de los favoritos, el bloc de notas (a mano desde cualquier página) y los recientes. */}
+            {/* Debajo de los favoritos, el bloc de notas (a mano desde cualquier página). */}
             <hr className="my-2 border-line" />
             {quickNotes && <QuickNotes notes={quickNotes} />}
-            <FrequentLinks />
           </>
         )}
       </div>
       <div
         className={`flex items-center gap-2 p-3 pt-2 ${collapsed ? 'flex-col' : 'justify-between'}`}
       >
-        <UserMenu user={user} />
+        <VisitTracker />
+        <UserMenu user={user} showName={!collapsed} />
         <Tooltip label={collapsed ? t('nav.expand') : t('nav.collapse')} side="right">
           <button
             type="button"

@@ -17,3 +17,4 @@ export * from './quick-notes';
 export * from './contracts';
 export * from './finance';
 export * from './favorites';
+export * from './saved-views';

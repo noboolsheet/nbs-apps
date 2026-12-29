@@ -1,23 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   readFrequent as read,
   registerVisit,
   relabel,
-  topFrequent,
-  rankFrequent,
   writeFrequent as write,
-  type FrequentEntry,
 } from '@/lib/frequent';
-import { t } from '@/lib/i18n';
-import { isNavSection, sectionOf, staticTitle } from '@/lib/nav';
+import { isNavSection, staticTitle } from '@/lib/nav';
 
 /**
- * «Más usados»: accesos directos a las páginas **profundas** que más visitas (la ficha de un proyecto, una lista
- * concreta…). Se aprende solo del uso, sin configurar nada. La lógica de puntuación vive en `lib/frequent.ts`.
+ * Registro de visitas: anota las páginas **profundas** que visitas (la ficha de un proyecto, una lista concreta…) para
+ * los **Recientes** de la paleta ⌘K. La lógica de puntuación vive en `lib/frequent.ts`.
+ *
+ * ⚑ **No pinta nada desde el 2026-12-29.** Era la lista «Más usados» / «Recientes» de la barra lateral; la owner la
+ * quitó al llegar los Favoritos (lo que se quiere tener siempre, se fija). El registro se queda porque la paleta lo lee.
  *
  * Vive en `localStorage`, no en la base de datos: es una preferencia de navegación de ESTE navegador, no un dato de
  * negocio — y evita escribir en Postgres en cada clic. Se pierde al cambiar de equipo, que para esto es aceptable.
@@ -39,7 +37,6 @@ import { isNavSection, sectionOf, staticTitle } from '@/lib/nav';
  * entrada sin contar otra visita. La visita se cuenta a los 1,5 s de permanencia: pasar de largo por una página no
  * la convierte en «más usada».
  */
-const SHOWN = 4;
 /** Permanencia mínima para contar la visita. Pasar de largo no cuenta. */
 const DWELL_MS = 1500;
 /** Cuánto se espera a que la página pinte su `<h1>` antes de rendirse y quedarse con la ruta. */
@@ -49,25 +46,18 @@ function currentHeading(): string | null {
   return document.querySelector('main h1')?.textContent?.trim() || null;
 }
 
-export function FrequentLinks() {
+export function VisitTracker() {
   const pathname = usePathname();
-  const [entries, setEntries] = useState<FrequentEntry[]>([]);
 
   useEffect(() => {
-    const now = Date.now();
-    if (!pathname || isNavSection(pathname)) {
-      // En una sección del menú no se cuenta nada, pero sí se repunta la lista: el decaimiento depende de la fecha.
-      setEntries(rankFrequent(read(), now));
-      return;
-    }
+    // En una sección del menú no se cuenta nada: ya está a un clic.
+    if (!pathname || isNavSection(pathname)) return;
 
     // Página fija: el nombre sale del mapa de navegación y no hace falta mirar el DOM.
     const fixed = staticTitle(pathname);
     if (fixed) {
       const countId = window.setTimeout(() => {
-        const list = registerVisit(read(), pathname, fixed, Date.now());
-        write(list);
-        setEntries(list);
+        write(registerVisit(read(), pathname, fixed, Date.now()));
       }, DWELL_MS);
       return () => window.clearTimeout(countId);
     }
@@ -89,18 +79,14 @@ export function FrequentLinks() {
       observer.disconnect();
       // Si la visita ya se contó con una etiqueta provisional, se corrige ahora sin sumar otra.
       if (counted && label) {
-        const fixed = relabel(read(), pathname, label);
-        write(fixed);
-        setEntries(fixed);
+        write(relabel(read(), pathname, label));
       }
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
     const countId = window.setTimeout(() => {
       counted = true;
-      const list = registerVisit(read(), pathname, label ?? pathname, Date.now());
-      write(list);
-      setEntries(list);
+      write(registerVisit(read(), pathname, label ?? pathname, Date.now()));
     }, DWELL_MS);
 
     const giveUpId = window.setTimeout(() => observer.disconnect(), LABEL_WAIT_MS);
@@ -112,35 +98,5 @@ export function FrequentLinks() {
     };
   }, [pathname]);
 
-  const top = topFrequent(entries, Date.now(), SHOWN);
-  if (top.length === 0) return null; // hasta que haya costumbre, no se enseña nada
-
-  return (
-    <details open className="group mt-2 border-t border-line pt-2">
-      <summary className="flex cursor-pointer list-none items-center gap-1 px-2 py-1.5 text-xs font-medium uppercase tracking-wide text-fg-subtle hover:text-fg-muted">
-        <span aria-hidden className="transition-transform group-open:rotate-90">
-          ▸
-        </span>
-        {t('nav.frequent')}
-      </summary>
-      <div className="mt-1 flex flex-col gap-0.5">
-        {top.map((e) => {
-          const label = staticTitle(e.path) ?? e.label;
-          const section = sectionOf(e.path);
-          const sectionLabel = section ? t(section.key) : null;
-          return (
-            <Link
-              key={e.path}
-              href={e.path}
-              title={sectionLabel ? `${label} · ${sectionLabel}` : label}
-              className="truncate rounded px-2 py-1 text-sm text-fg-muted hover:bg-neutral-soft"
-            >
-              {label}
-              {sectionLabel && <span className="text-fg-subtle"> · {sectionLabel}</span>}
-            </Link>
-          );
-        })}
-      </div>
-    </details>
-  );
+  return null;
 }

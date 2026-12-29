@@ -70,6 +70,15 @@ claro y oscuro** (el token se voltea solo), así que en clases nuevas **no hace 
 - **`tooltip.tsx`**: `<Tooltip label side?>` alrededor de un control. Aparece con el ratón y con el teclado.
 - **`breadcrumbs.tsx`**: la ruta de navegación, montada en el shell. Una página sólo añade `<ParentCrumb>` si su
   antepasado es un dato.
+- **`popover.tsx`** (fase 3): `<Popover label icon count? align?>{(close) => …}</Popover>`, un botón de 32 px con
+  borde que abre un panel con **controles** (no acciones: para eso `DropdownMenu`). Con `count` > 0 el botón se pinta
+  en índigo suave y lleva el número: se ve qué está aplicado sin abrirlo. Escape lo cierra aunque el foco se pierda.
+- **Tablas** (fase 3): barra de 32 px de alto (buscar + `Popover`s + densidad), etiquetas de lo aplicado como
+  píldoras con ✕ (`rounded-full`, `bg-surface`), filas de grupo con `bg-surface-muted`, encabezado `sticky` con la
+  línea inferior hecha con `shadow-[inset_0_-1px_0_var(--line)]` (un `border` no se pega con `border-collapse`).
+  Densidad: `py-2` cómoda, `py-1` compacta.
+- **Panel lateral** (fase 3): 560 px (`sm:max-w-[560px]`), grupos con `<details>` y chevron, asterisco de obligatorio
+  en `text-danger`, error de campo `text-xs text-danger` con `role="alert"`, y barra de acciones fija abajo.
 
 Para un botón/campo nuevo: usa la primitiva o su cadena. **No** vuelvas a copiar `rounded bg-neutral-900 …`.
 

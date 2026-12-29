@@ -50,7 +50,7 @@ cleanup() {
     psql_t "delete from project_assets where project_id in (select id from projects where organization_id='$ORGID');" >/dev/null
     psql_t "delete from service_capabilities where service_id in (select id from services where organization_id='$ORGID');" >/dev/null
     psql_t "update projects set current_phase_id = null where organization_id='$ORGID';" >/dev/null
-    for t in favorites quick_notes notes learning_items resources inbox_channels audit_logs change_events \
+    for t in saved_views favorites quick_notes notes learning_items resources inbox_channels audit_logs change_events \
              outbox_events portfolio_items review_items fiscal_obligations payments invoices tasks deliverables decisions documents \
              knowledge_items knowledge_inbox external_identities integrations jobs automation_runs \
              automations sync_runs calendar_events log_archives projects contracts contacts opportunities clients \

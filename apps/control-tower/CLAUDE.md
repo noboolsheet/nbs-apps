@@ -57,15 +57,24 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   `text-lg` con línea debajo) → bloque (`h3` con `BLOCK_TITLE`, negrita sin mayúsculas) → texto. No vuelvas a poner
   los títulos de bloque como rótulo gris en mayúsculas: así eran todos antes y no se distinguían las secciones.
 - **Barra lateral (2026-12-27):** fija (`sticky`, alto de pantalla; scrollea sólo su parte de arriba). Lleva el
-  nombre de la app con la **lupa** de búsqueda (⌘K sigue), las secciones, un divisor, el **bloc de notas rápidas**,
-  «Más usados» y, abajo del todo y fuera de la zona con scroll (si no, su menú sale recortado), el **avatar** con el
-  menú de usuario. **No hay cabecera**: el layout `(app)` carga las notas (`listQuickNotes`) y se las pasa al shell.
+  nombre de la app con la **lupa** de búsqueda (⌘K sigue), las secciones, los **Favoritos**, un divisor, el **bloc de
+  notas rápidas** y, abajo del todo y fuera de la zona con scroll (si no, su menú sale recortado), el **avatar** con el
+  nombre al lado (contraída, sólo el avatar) y el menú de usuario. **«Más usados»/«Recientes» ya no se pinta**
+  (owner 2026-12-29): `VisitTracker` sigue anotando visitas porque las lee la paleta ⌘K. **No hay cabecera**: el layout `(app)` carga las notas (`listQuickNotes`) y se las pasa al shell.
 - **Navegación (fase 2 UI/UX, 2026-12-28):** el menú sale de **`NAV_GROUPS`** en `lib/nav.ts` (grupos → secciones →
   `children`); una subpágina nueva de un nivel **tiene que** ir en los `children` de su sección (lo vigila
   `nav.test.ts`) y, si su título no cabe, en `NAV_SHORT`. Un contador nuevo se declara en `NAV_COUNTS` y se calcula en
   `getNavCounts` (barato: es una consulta por página). **Favoritos** (tabla `favorites`, M51) son de la persona: se
   acotan por organización **y** usuario, sin auditoría y fuera de `REORDERABLE`. La paleta ⌘K y «＋ Crear» se nutren
   del registro (`globalCreateGroups`) y del menú: una entidad nueva con `createPath` aparece sola en los dos.
+- **Tablas y panel (fase 3 UI/UX, 2026-12-29):** toda lista sale por `RecordTable` → `DataTable`, que trae la barra
+  común (buscar · Filtrar · Ordenar · Agrupar · Columnas · densidad · Vistas) desde `TOOLBAR_MIN_ROWS` (6) filas, el
+  menú contextual por fila y el encabezado fijo; la lógica pura vive en `lib/table-view.ts`. **Agrupar** usa las
+  mismas columnas que las facetas (`facet: true`), así que no hay nada que declarar aparte. Las **vistas guardadas**
+  (tabla `saved_views`, M52) son de la persona, como los favoritos, y se guardan **por nombre de columna**: cambiar una
+  cabecera de una lista deja huérfanas sus vistas (no falla, simplemente no aplican esa parte). En el **panel**, cada
+  campo tiene `group` (`essential` · `planning` · `details` · `advanced`; por defecto lo decide `fieldGroup`) y un
+  test exige que un formulario de 8 campos o más tenga algo plegado: **al añadir un campo, piensa en qué grupo va**.
 - **Huella de las automatizaciones (E-8, M45):** tabla `automation_runs` — una fila por ejecución de cada barrido, con
   lo que hizo. Es lo que el panel de Sistema › Automatizaciones enseña como «última ejecución»; los `sync.*` la siguen sacando de
   la tabla `jobs`, porque ésos sí pasan por la cola.

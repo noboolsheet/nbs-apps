@@ -1775,3 +1775,18 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **El anillo de foco global no se podía sobreescribir**: estaba fuera de `@layer` y ganaba a cualquier utilidad de
   Tailwind. Se movió a `@layer base` (`globals.css`; anotado en `DESIGN_TOKENS.md`).
 
+### F-46 · Los tests de la cola de trabajos se llevaban los syncs reales de la base de dev ✅ RESUELTO (2026-12-29)
+
+- **Qué pasaba:** `processNextJob` reclama el primer PENDING **de toda la tabla** (es lo correcto para el worker), y
+  cinco tests de `automation.test.ts` lo llamaban sobre la base compartida. Con syncs reales en la cola, el test se los
+  llevaba, los procesaba con su registro de prueba y los dejaba con un intento gastado y el error «No hay handler para
+  el job type "integration.*.sync"». Hasta ahora pasaba sin verse porque la cola real solía estar vacía.
+- **El arreglo de F-41 no lo cubría:** envejecía `created_at`, pero la cola ordena por `priority` y luego por
+  `available_at`.
+- **Cómo se resolvió:** los cuatro tests de «job queue» corren en `inIsolatedQueue`, una transacción que aparta los
+  trabajos ajenos (los borra dentro de ella) y se deshace al terminar; el de errores recientes da a su job prioridad
+  máxima y `available_at` en 1970. Los tres syncs que se estropearon en local se devolvieron a 0 intentos y sin error.
+- **Visto de paso, sin tocar:** en la base local, el sync de Drive lleva en PROCESSING desde el 2026-12-28 06:11 y el
+  worker no escribe nada desde entonces, así que la cola no avanza. Lo arregla recrear el worker (el reaper reencola lo
+  colgado al arrancar).
+
