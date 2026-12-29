@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { listActiveTasks, listOverdueTasks, listCompletedTasks, getOrganization, listIdentitiesByInternalType } from '@ct/application';
 import { taskBoardBucket, priorityRank, type TaskBoardBucket, type TaskStatus } from '@ct/domain';
+import { TASK_VIEWS, VIEW_BUCKETS, parseTaskView, quickAddDueDate, viewCounts, type TaskView } from '@/lib/task-views';
+import { TaskQuickAdd } from '@/components/tasks/quick-add';
 import { getCurrentContext } from '@/lib/auth-context';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SourceBadge } from '@/components/ui/source-badge';
@@ -15,7 +17,7 @@ import { RecordTable } from '@/components/ui/record-table';
 import { ListPage } from '@/components/ui/list-page';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { enumLabel } from '@/lib/labels';
-import { t, tPlural } from '@/lib/i18n';
+import { t, type MessageKey } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
@@ -40,14 +42,15 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-// OVERDUE se renderiza en su propia sección (desde `listOverdueTasks`, que incluye subtareas y oportunidad).
-const BUCKETS: { key: TaskBoardBucket; label: string; hint?: string; tone: string }[] = [
-  { key: 'TODAY', label: t('common.today'), tone: 'text-fg' },
-  { key: 'THIS_WEEK', label: t('common.thisWeek'), tone: 'text-fg' },
-  { key: 'UPCOMING', label: t('common.upcoming'), tone: 'text-fg-muted' },
-  { key: 'BLOCKED', label: t('common.blocked'), tone: 'text-warning' },
-  { key: 'NO_DATE', label: t('common.noDate'), tone: 'text-fg-muted' },
-];
+/** Título y tono de cada cubo de fecha. OVERDUE va en su caja roja, desde `listOverdueTasks` (incluye subtareas). */
+const BUCKET_LABEL: Record<TaskBoardBucket, { label: string; tone: string }> = {
+  OVERDUE: { label: t('common.overdue'), tone: 'text-danger' },
+  TODAY: { label: t('common.today'), tone: 'text-fg' },
+  THIS_WEEK: { label: t('common.thisWeek'), tone: 'text-fg' },
+  UPCOMING: { label: t('common.upcoming'), tone: 'text-fg-muted' },
+  BLOCKED: { label: t('common.blocked'), tone: 'text-warning' },
+  NO_DATE: { label: t('common.noDate'), tone: 'text-fg-muted' },
+};
 
 type Task = Awaited<ReturnType<typeof listActiveTasks>>[number];
 type OverdueTask = Awaited<ReturnType<typeof listOverdueTasks>>[number];
@@ -90,13 +93,15 @@ function assocCell(task: {
  */
 function TasksLayout({
   view,
-  count,
+  counts,
   timezone,
+  quickAdd,
   children,
 }: {
-  view: 'active' | 'completed';
-  count: number;
+  view: TaskView;
+  counts: Record<TaskView, number>;
   timezone?: string | null;
+  quickAdd?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -104,19 +109,24 @@ function TasksLayout({
       title={t('tasks.allTitle')}
       subtitle={
         <span className="text-sm text-fg-muted">
-          {tPlural(view === 'active' ? 'tasks.countActive' : 'tasks.countCompleted', count)} ·{' '}
           {t('tasks.timezoneLabel')} {timezone ?? 'UTC'}
         </span>
       }
       action={<NewRecordButton entity="task" />}
       filters={
-        <FilterTabs
-          activeKey={view}
-          tabs={[
-            { key: 'active', label: t('tasks.tabActive'), href: '/tasks' },
-            { key: 'completed', label: t('tasks.tabCompleted'), href: '/tasks?view=completed' },
-          ]}
-        />
+        <div className="flex flex-col gap-4">
+          {/* Vistas (fase 4 del plan UI/UX): cortes de las mismas tareas. «Mi día» es la de por defecto. */}
+          <FilterTabs
+            activeKey={view}
+            tabs={TASK_VIEWS.map((v) => ({
+              key: v,
+              label: t(`tasks.view.${v}` as MessageKey),
+              href: v === 'today' ? '/tasks' : `/tasks?view=${v}`,
+              count: counts[v],
+            }))}
+          />
+          {quickAdd}
+        </div>
       }
     >
       {children}
@@ -128,16 +138,56 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
-  const view = (await searchParams).view === 'completed' ? 'completed' : 'active';
+  const view = parseTaskView((await searchParams).view);
   const [org, identities] = await Promise.all([
     getOrganization(db, ctx.org),
     listIdentitiesByInternalType(db, ctx.org, 'task'),
   ]);
   const providerByTask = new Map(identities.map((i) => [i.internalId, i.provider]));
+  const today = todayInTz(org.settings.timezone);
+  const weekEnd = addDays(today, 7);
+  // Board = tareas de nivel superior (proyecto/personales). Vencidas = TODAS las vencidas, incluidas subtareas
+  // y tareas de oportunidad (igual que Home), porque hay que reprogramarlas exista donde exista. Las completadas se
+  // cargan siempre: su número va en la pestaña.
+  const [rows, overdue, done] = await Promise.all([
+    listActiveTasks(db, ctx.org),
+    listOverdueTasks(db, ctx.org, today),
+    listCompletedTasks(db, ctx.org),
+  ]);
+  const byPriorityThenDate = (a: { priority: string; dueDate: string | null }, b: { priority: string; dueDate: string | null }) =>
+    priorityRank(b.priority) - priorityRank(a.priority) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999');
+  overdue.sort(byPriorityThenDate);
 
-  // --- Vista Completadas (hechas + canceladas), lista única ordenada por recencia de cierre ---
+  const grouped = new Map<TaskBoardBucket, Task[]>();
+  for (const task of rows) {
+    const bucket = taskBoardBucket(task.status as TaskStatus, task.dueDate, today, weekEnd);
+    // Las vencidas se pintan desde `overdue`; aquí evitamos duplicar las de nivel superior.
+    if (bucket === 'OVERDUE') continue;
+    grouped.set(bucket, [...(grouped.get(bucket) ?? []), task]);
+  }
+  for (const arr of grouped.values()) arr.sort(byPriorityThenDate);
+
+  const counts = viewCounts(
+    {
+      OVERDUE: overdue.length,
+      ...Object.fromEntries([...grouped.entries()].map(([k, v]) => [k, v.length])),
+    },
+    { active: rows.length, completed: done.length },
+  );
+  const due = quickAddDueDate(view, today);
+  const layout = (children: ReactNode) => (
+    <TasksLayout
+      view={view}
+      counts={counts}
+      timezone={org.settings.timezone}
+      quickAdd={view === 'completed' ? undefined : <TaskQuickAdd dueDate={due} />}
+    >
+      {children}
+    </TasksLayout>
+  );
+
+  // --- Completadas (hechas + canceladas), lista única ordenada por recencia de cierre ---
   if (view === 'completed') {
-    const done = await listCompletedTasks(db, ctx.org);
     const cols: Column<DoneTask>[] = [
       { header: t('entity.task'), cell: (task) => <RecordLink entity="task" id={task.id} className="font-medium underline-offset-2 hover:underline">{task.title}</RecordLink> },
       {
@@ -150,8 +200,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       { header: t('field.status'), className: 'w-36 whitespace-nowrap', value: (task) => enumLabel(task.status), facet: true, cell: (task) => <StatusBadge status={task.status} /> },
       { header: t('common.completed'), className: 'w-32', value: (task) => task.completedAt, cell: (task) => <span className="text-xs text-fg-muted">{fmtDate(task.completedAt)}</span> },
     ];
-    return (
-      <TasksLayout view="completed" count={done.length} timezone={org.settings.timezone}>
+    return layout(
+      <>
         <RecordTable
           columns={cols}
           rows={done}
@@ -174,36 +224,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             {t('tasks.retentionNoticeAfter')}
           </p>
         )}
-      </TasksLayout>
+      </>,
     );
   }
 
-  // --- Vista Activas (buckets por fecha) ---
-  const today = todayInTz(org.settings.timezone);
-  const weekEnd = addDays(today, 7);
-  // Board = tareas de nivel superior (proyecto/personales). Vencidas = TODAS las vencidas, incluidas subtareas
-  // y tareas de oportunidad (igual que Home), porque hay que reprogramarlas exista donde exista.
-  const [rows, overdue] = await Promise.all([
-    listActiveTasks(db, ctx.org),
-    listOverdueTasks(db, ctx.org, today),
-  ]);
-  overdue.sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
-
-  const grouped = new Map<TaskBoardBucket, Task[]>();
-  for (const t of rows) {
-    const bucket = taskBoardBucket(t.status as TaskStatus, t.dueDate, today, weekEnd);
-    // Las vencidas se pintan en su propia sección (desde `overdue`); aquí evitamos duplicar las de nivel superior.
-    if (bucket === 'OVERDUE') continue;
-    const arr = grouped.get(bucket) ?? [];
-    arr.push(t);
-    grouped.set(bucket, arr);
-  }
-  // Orden dentro de cada bucket: prioridad desc, luego fecha asc.
-  for (const arr of grouped.values()) {
-    arr.sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
-  }
-
-  // Columnas compartidas por todos los buckets. Con `fixedLayout` + anchos fijos, TODAS las tablas apiladas
+  // Columnas compartidas por todos los cubos. Con `fixedLayout` + anchos fijos, TODAS las tablas apiladas
   // (Vencidas/Hoy/Esta semana/…) usan exactamente las mismas anchuras → columnas alineadas entre secciones.
   const columns: Column<Task>[] = [
     {
@@ -216,6 +241,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       header: t('entity.project'),
       className: 'w-44',
       value: (task) => task.projectName ?? (task.personal ? t('projects.personal') : null),
+      // En «Por colaboración» es la columna por la que se agrupa; agrupar sólo se ofrece sobre facetas.
+      facet: view === 'byproject',
       cell: (task) => assocCell(task),
     },
     { header: t('field.priority'), className: 'w-24', value: (task) => enumLabel(task.priority), facet: true, cell: (task) => <span className="text-xs text-fg-muted">{enumLabel(task.priority)}</span> },
@@ -223,6 +250,24 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     { header: t('field.status'), className: 'w-40 whitespace-nowrap', value: (task) => enumLabel(task.status), facet: true, cell: (task) => <TaskStatusControl id={task.id} current={task.status} /> },
     { header: t('field.dueDate'), className: 'w-40', value: (task) => task.dueDate, cell: (task) => <TaskDueDateControl id={task.id} current={task.dueDate} /> },
   ];
+
+  // --- Por colaboración: todas las activas en una tabla, agrupadas por su colaboración ---
+  if (view === 'byproject') {
+    const all = [...rows].sort(byPriorityThenDate);
+    return layout(
+      <RecordTable
+        columns={columns}
+        rows={all}
+        getKey={(task) => task.id}
+        empty={{ title: t('tasks.viewEmpty.byproject') }}
+        selectable
+        archive={{ entityType: 'task' }}
+        remove={{ entityType: 'task' }}
+        fixedLayout
+        defaultGroup={t('entity.project')}
+      />,
+    );
+  }
 
   // Columnas de la sección "Vencidas": mismos anchos que `columns` (alineación con `fixedLayout`), pero sobre
   // `OverdueTask` (incluye subtareas y tareas de oportunidad, que `assocCell` etiqueta con su origen).
@@ -240,18 +285,22 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     { header: t('field.dueDate'), className: 'w-40', value: (task) => task.dueDate, cell: (task) => <TaskDueDateControl id={task.id} current={task.dueDate} /> },
   ];
 
-  return (
-    <TasksLayout view="active" count={rows.length} timezone={org.settings.timezone}>
-      {rows.length === 0 && overdue.length === 0 ? (
-        <EmptyState title={t('tasks.activeEmpty')} hint={t('tasks.activeEmptyHint')} />
-      ) : (
-        <>
-          {/* Vencidas: TODAS las activas con fecha pasada (incl. subtareas y tareas de oportunidad), arriba del todo. */}
-          {overdue.length > 0 && (
-            <section className="flex flex-col gap-2 rounded-lg border border-danger-border bg-danger-soft p-3">
+  // --- Vistas por cubos (Mi día, Semana, Próximas, Vencidas, Sin fecha) ---
+  const buckets = VIEW_BUCKETS[view];
+  if (counts[view] === 0) {
+    return layout(<EmptyState title={t(`tasks.viewEmpty.${view}` as MessageKey)} />);
+  }
+  return layout(
+    <>
+      {buckets.map((key) => {
+        if (key === 'OVERDUE') {
+          if (overdue.length === 0) return null;
+          // Vencidas: TODAS las activas con fecha pasada (incl. subtareas y tareas de oportunidad), en caja roja.
+          return (
+            <section key={key} className="flex flex-col gap-2 rounded-lg border border-danger-border bg-danger-soft p-3">
               <div className="flex items-baseline gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-danger">{t('common.overdue')}</h2>
-                <span className="text-xs font-normal text-fg-subtle">({overdue.length})</span>
+                <h2 className="text-block font-semibold text-danger">{BUCKET_LABEL.OVERDUE.label}</h2>
+                <span className="text-xs text-fg-subtle">({overdue.length})</span>
                 <span className="text-xs text-fg-subtle">{t('tasks.blockedHint')}</span>
               </div>
               <RecordTable
@@ -264,31 +313,28 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                 fixedLayout
               />
             </section>
-          )}
-          {BUCKETS.map(({ key, label, hint, tone }) => {
-            const items = grouped.get(key) ?? [];
-            if (items.length === 0) return null;
-            return (
-              <section key={key} className="flex flex-col gap-2">
-                <div className="flex items-baseline gap-2">
-                  <h2 className={`text-sm font-semibold uppercase tracking-wide ${tone}`}>{label}</h2>
-                  <span className="text-xs font-normal text-fg-subtle">({items.length})</span>
-                  {hint && <span className="text-xs text-fg-subtle">· {hint}</span>}
-                </div>
-                <RecordTable
-                  columns={columns}
-                  rows={items}
-                  getKey={(task) => task.id}
-                  selectable
-                  archive={{ entityType: 'task' }}
-                  remove={{ entityType: 'task' }}
-                  fixedLayout
-                />
-              </section>
-            );
-          })}
-        </>
-      )}
-    </TasksLayout>
+          );
+        }
+        const items = grouped.get(key) ?? [];
+        if (items.length === 0) return null;
+        return (
+          <section key={key} className="flex flex-col gap-2">
+            <div className="flex items-baseline gap-2">
+              <h2 className={`text-block font-semibold ${BUCKET_LABEL[key].tone}`}>{BUCKET_LABEL[key].label}</h2>
+              <span className="text-xs text-fg-subtle">({items.length})</span>
+            </div>
+            <RecordTable
+              columns={columns}
+              rows={items}
+              getKey={(task) => task.id}
+              selectable
+              archive={{ entityType: 'task' }}
+              remove={{ entityType: 'task' }}
+              fixedLayout
+            />
+          </section>
+        );
+      })}
+    </>,
   );
 }

@@ -41,19 +41,22 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   nunca se guarda), `fiscal_obligations` (plantilla del forfettario en `domain/fiscal/forfettario.ts`) y `payments`
   con **categoría que decide la dirección**. Reserva = **30 % de lo facturado** − F24/INPS pagados
   (`taxReserveSummary`, la misma en Inicio). **Inicio** rehecho (Fase 4, ver abajo) y **Calendario** (Fase 5): **plan completo**. Lo que se deja fuera: **E-20**.
-- **Secciones de la app:** Inicio · **Calendario** · **Tareas** (sección propia desde la fase 2 del plan UI/UX) · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · **Sistema** (ruta `/automation`; se llamaba «Automatización» hasta el 2026-12-27) ·
+- **Secciones de la app:** Inicio · **Calendario** · **Tareas** (sección propia desde la fase 2 del plan UI/UX; vistas
+  `?view=` en `lib/task-views.ts` y entrada rápida desde la fase 4) · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · **Sistema** (ruta `/automation`; se llamaba «Automatización» hasta el 2026-12-27) ·
   Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
   `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Los movimientos de MariFer (tabla `payments`, migración 0019/m35 + M49) son CT-nativos: cobros (IN, con cliente/contacto y factura) y salidas (OUT, con etiqueta
   libre), con estado pendiente/pagado y totales por moneda.
 - **Inicio (F-39, 2026-09-27):** es una **proyección** y sigue una regla — un dato está ahí si pide una acción o es
   señal de salud, y **si tiene lista en la página no tiene además contador ni alerta** (antes la misma cosa salía tres
-  veces). Orden (**Fase 4, 2026-12-27**): dinero (MariFer) · tres cifras sin lista · **colaboraciones vivas** a todo
-  el ancho (cliente · servicio, punto actual, próxima acción) · dos columnas, izquierda «Seguimiento» (atención —sólo
-  lo que no sale en otro bloque; incluye `fiscal_overdue`—, decisiones en revisión, estado del sistema, actividad
-  reciente) y derecha «Qué hay que hacer» (vencidas · hoy · **agenda de 30 días**: `AgendaItem` con tareas,
-  vencimientos fiscales, fines de contrato y cobros · eventos). Inicio es ya **sólo lectura**: el bloc de notas se fue a
-  la barra lateral. **Jerarquía (2026-12-27), tres niveles y sólo tres:** `h1` de página → **`Section`** (`h2`
+  veces). Orden (**fase 4 del plan UI/UX, 2026-12-29**): saludo y fecha (en la zona de la organización) · **cuatro
+  indicadores** (tareas de hoy · eventos de hoy · requieren atención · cobros pendientes) que son el **índice** de sus
+  bloques —anclas `#hoy`, `#agenda`, `#atencion`; el bloque ya no repite el número— · «Trabajo de hoy» (65 %: vencidas
+  y hoy) junto a «Agenda» (35 %: eventos y **agenda de 30 días**, `AgendaItem`, los 8 primeros), los dos en el primer
+  pantallazo a 1512×821 · **colaboraciones vivas** («Sin planificación» si no tienen tareas; «＋ Definir próxima
+  acción» abre el panel con `&focus=nextAction`) · «Seguimiento» (atención, decisiones en revisión, dinero del año,
+  estado del sistema —una línea si la base responde— y actividad). ⚑ Los indicadores son un **desvío pendiente de
+  confirmar** de la regla F-39 (ver su addendum). Inicio es **sólo lectura** salvo completar/reprogramar tareas. **Jerarquía (2026-12-27), tres niveles y sólo tres:** `h1` de página → **`Section`** (`h2`
   `text-lg` con línea debajo) → bloque (`h3` con `BLOCK_TITLE`, negrita sin mayúsculas) → texto. No vuelvas a poner
   los títulos de bloque como rótulo gris en mayúsculas: así eran todos antes y no se distinguían las secciones.
 - **Barra lateral (2026-12-27):** fija (`sticky`, alto de pantalla; scrollea sólo su parte de arriba). Lleva el

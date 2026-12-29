@@ -22,7 +22,9 @@ export function taskDateBucket(
  * Bucket efectivo para la vista global de tareas, con precedencia:
  * OVERDUE (hay que reprogramar) → BLOCKED → bucket por fecha. Sólo aplica a tareas activas.
  */
-export type TaskBoardBucket = 'OVERDUE' | 'BLOCKED' | 'TODAY' | 'THIS_WEEK' | 'UPCOMING' | 'NO_DATE';
+/** Los cubos del tablero, en una lista: la usa un test de la web para comprobar que todas las vistas los cubren. */
+export const TASK_BOARD_BUCKET = ['OVERDUE', 'BLOCKED', 'TODAY', 'THIS_WEEK', 'UPCOMING', 'NO_DATE'] as const;
+export type TaskBoardBucket = (typeof TASK_BOARD_BUCKET)[number];
 
 export function taskBoardBucket(
   status: TaskStatus,

@@ -38,7 +38,10 @@ export function RecordTable<T>({
   fixedLayout,
   truncatedAt,
   reorder,
+  defaultGroup,
 }: {
+  /** Cabecera de la columna por la que nace agrupada. Ver `DataTable`. */
+  defaultGroup?: string;
   columns: Column<T>[];
   rows: T[];
   getKey: (row: T) => string;
@@ -85,6 +88,7 @@ export function RecordTable<T>({
       filterable={anyValue}
       truncatedAt={truncatedAt}
       reorder={reorder}
+      defaultGroup={defaultGroup}
     />
   );
 }

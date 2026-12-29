@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { getHomeDashboard, type FinanceSummary, type AgendaItem, type ProjectWithDerived } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
-import { MetricCard } from '@/components/ui/metric-card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { HealthBadge } from '@/components/ui/health-badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -24,9 +23,20 @@ const BLOCK_TITLE = 'text-block font-semibold text-fg';
  * SECCIÓN de Inicio (2.º nivel): título grande con una línea debajo que la separa de lo anterior, y una acción
  * opcional a la derecha («Ver todas»). Agrupa bloques; los bloques llevan `BLOCK_TITLE`.
  */
-function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  action,
+  children,
+}: {
+  id?: string;
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-5">
+    // `scroll-mt`: al llegar desde un indicador (ancla), el título no queda pegado al borde.
+    <section id={id} className="flex scroll-mt-6 flex-col gap-5">
       <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
         <h2 className="text-section font-semibold tracking-tight text-fg">{title}</h2>
         {action}
@@ -47,220 +57,138 @@ export default async function HomePage() {
     );
   }
   const d = await getHomeDashboard(getDb(), ctx.org);
+  const tz = d.timezone ?? 'UTC';
+  const firstName = ctx.user.name.trim().split(/\s+/)[0] ?? '';
+  const outstanding = mainOutstanding(d.finance);
+  const systemOk = d.systemHealth.db;
 
   return (
     <div className="flex flex-col gap-10">
-      <div>
-        <h1 className="text-title font-semibold tracking-tight">{t('nav.home')}</h1>
-      </div>
+      {/* SALUDO Y FECHA (fase 4 del plan UI/UX). La fecha larga va en la zona de la organización, igual que «hoy». */}
+      <header className="flex flex-col gap-1">
+        <h1 className="text-title font-semibold tracking-tight">
+          {t(greetingKey(tz), { name: firstName })}
+        </h1>
+        <p className="text-sm text-fg-muted first-letter:uppercase">{longDate(tz)}</p>
+      </header>
 
-      {/* JERARQUÍA (owner 2026-12-27: «no queda claro cuáles son las diferentes secciones»). Tres niveles y sólo tres:
-          título de página (h1) → SECCIÓN (h2 grande, con línea debajo: `Section`) → bloque (h3 en negrita, sin
-          mayúsculas: `BLOCK_TITLE`) → contenido en texto normal. Antes todos los títulos eran el mismo rótulo gris
-          en mayúsculas y la página se leía como una lista plana de trece cosas. */}
+      {/* CUATRO INDICADORES que se pulsan (fase 4). ⚑ Desvío consciente de F-39: «tareas de hoy», «eventos» y «atención»
+          tienen su lista en esta página, y aquí son su **índice**: el número lleva al bloque (ancla) y el bloque ya no
+          repite el número en su título. Así la misma cosa sale dos veces —resumen y lista—, no tres como antes de
+          F-39. Los cobros pendientes no tienen lista aquí: llevan a MariFer. */}
+      <nav aria-label={t('home.indicators')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Indicator
+          href="#hoy"
+          label={t('home.indTodayTasks')}
+          value={String(d.todaysWork.length)}
+          sub={d.overdue.length > 0 ? tPlural('home.indOverdue', d.overdue.length) : t('home.indNothingOverdue')}
+          tone={d.overdue.length > 0 ? 'danger' : undefined}
+        />
+        <Indicator
+          href="#agenda"
+          label={t('home.indEvents')}
+          value={String(d.todaysEvents.length)}
+          sub={nextEventLabel(d.todaysEvents)}
+        />
+        <Indicator
+          href="#atencion"
+          label={t('home.indAttention')}
+          value={String(d.attention.length)}
+          sub={d.attention.length > 0 ? t('home.indAttentionSome') : t('home.indAttentionNone')}
+          tone={d.attention.some((a) => a.severity === 'high') ? 'danger' : d.attention.length > 0 ? 'warning' : undefined}
+        />
+        <Indicator
+          href="/marifer?tab=facturas"
+          label={t('home.indPendingIncome')}
+          value={outstanding ? formatMoney(outstanding.amount, outstanding.currency) : formatMoney(0, 'EUR')}
+          sub={
+            outstanding && outstanding.count > 0
+              ? `${tPlural('home.indInvoices', outstanding.count)}${
+                  outstanding.overdueCount > 0 ? ` · ${tPlural('home.indInvoicesOverdue', outstanding.overdueCount)}` : ''
+                }`
+              : t('home.indNoInvoices')
+          }
+          tone={outstanding && outstanding.overdueCount > 0 ? 'danger' : undefined}
+        />
+      </nav>
 
-      {/* RESUMEN — el dinero primero, porque es lo que no estaba en ninguna parte: cuánto te deben y cuánto debes; y
-          las tres cifras que NO tienen su lista en esta página (carga, embudo y bandeja). */}
-      <Section title={t('home.sectionSummary')}>
-        <MoneyStrip finance={d.finance} pending={d.money.pending} />
-        <div className="grid grid-cols-3 gap-3">
-          <MetricCard label={t('home.metricOpenTasks')} value={d.snapshot.tasksOpen} href="/tasks" />
-          <MetricCard label={t('home.metricOpenOpportunities')} value={d.snapshot.opportunitiesOpen} href="/crm/opportunities" />
-          <MetricCard label={t('home.metricInboxPending')} value={d.snapshot.inboxPending} href="/knowledge/inbox" />
-        </div>
-      </Section>
-
-      {/* COLABORACIONES ACTIVAS (Fase 4, ADR-011): una fila por encargo con lo que hace falta para saber cómo va sin
-          entrar en su ficha — cliente, servicio, en qué punto está y cuál es la próxima acción. A todo el ancho porque
-          es la «vista general» que pidió la owner, y ya no se repite en la columna de abajo. */}
-      <Collaborations rows={d.activeProjects} today={d.today} />
-
-      {/* El bloc de notas rápidas se fue a la barra lateral (owner 2026-12-27): así está a mano en cualquier página. */}
-
-      {/* DOS columnas continuas (no una rejilla por fila): así cada columna fluye con el alto de su contenido y no
-          quedan huecos cuando una lista es más larga que la de al lado.
-          Izquierda: atención → decisiones → estado del sistema → actividad reciente.
-          Derecha (lo que hay que hacer): vencidas → hoy → próximos 30 días → eventos del día. */}
-      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
-        {/* Columna izquierda */}
-        <Section title={t('home.sectionFollowUp')}>
-          {/* Attention Required */}
-          <section className="flex flex-col gap-3">
-            <h3 className={BLOCK_TITLE}>{t('home.attention')}</h3>
-            {d.attention.length === 0 ? (
-              <p className="text-sm text-fg-muted">{t('home.attentionEmpty')}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {d.attention.map((a, i) => (
-                  <li key={`${a.kind}-${i}`}>
-                    <Link
-                      href={a.href}
-                      className={`flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-muted/40 ${
-                        a.severity === 'high'
-                          ? 'border-danger-border'
-                          : 'border-warning-border'
-                      }`}
-                    >
-                      <span aria-hidden>{a.severity === 'high' ? '■' : '◐'}</span>
-                      {/* El texto se compone AQUÍ (F-40): la capa de aplicación manda el código del aviso y sus
-                          datos, no la frase. Un `kind` nuevo sin clave en el diccionario se ve como su propio código
-                          en vez de desaparecer, y hay un test que lo caza. */}
-                      {attentionLabel(a.kind, a.params)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Decisiones EN REVISIÓN (antes eran «las últimas», que era lectura y no pedía nada). */}
-          <section className="flex flex-col gap-3">
-            <h3 className={BLOCK_TITLE}>{t('home.decisionsInReview')}</h3>
-            {d.decisionsInReview.length === 0 ? (
-              <EmptyState title={t('home.decisionsInReviewEmpty')} hint={t('home.decisionsInReviewHint')} />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {d.decisionsInReview.map((dec) => (
-                  <li key={dec.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
-                    {/* `decision` es panel-only en el registro: su ficha ES el panel lateral, así que se entra con
-                        `RecordLink` (abre el drawer sobre Home) en vez de navegar a una página que no existe. */}
-                    <RecordLink entity="decision" id={dec.id} className="min-w-0 truncate hover:underline">
-                      {dec.title}
-                    </RecordLink>
-                    <StatusBadge status={dec.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Estado del sistema en UNA línea: es una señal de salud, no un panel. Deja de ocupar cuatro cajas y sigue
-              llevando a donde se mira/arregla cada cosa. Si algo va mal, el punto se pone en rojo y el texto lo dice. */}
-          <section className="flex flex-col gap-2">
-            <h3 className={BLOCK_TITLE}>{t('home.systemHealth')}</h3>
-            <Link
-              href="/automation/health"
-              className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-muted ${
-                d.systemHealth.db ? 'border-line' : 'border-danger-border'
-              }`}
-            >
-              <span className={d.systemHealth.db ? 'text-success' : 'text-danger'} aria-hidden>
-                ●
-              </span>
-              <span className="font-medium">{d.systemHealth.db ? t('home.healthOk') : t('home.healthDbDown')}</span>
-              {d.systemHealth.dbLatencyMs != null && (
-                <span className="text-xs text-fg-muted">{d.systemHealth.dbLatencyMs}ms</span>
-              )}
-              <span className="text-xs text-fg-muted">
-                {t('home.jobsPending')}: {d.systemHealth.jobsPending} · {t('home.outboxPending')}:{' '}
-                {d.systemHealth.outboxPending} · {t('home.integrations')}: {d.systemHealth.integrations}
-              </span>
+      {/* LO DE HOY, dentro del primer pantallazo (criterio de la fase 4, a 1512×821): el trabajo a la izquierda (65 %)
+          y la agenda a la derecha (35 %). */}
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
+        <Section
+          id="hoy"
+          title={t('home.todaysWork')}
+          action={
+            <Link className="text-sm text-link underline-offset-2 hover:underline" href="/tasks">
+              {t('home.allTasks')}
             </Link>
-          </section>
-
-          {/* Actividad reciente, debajo del estado del sistema (owner 2026-09-27): las dos son «qué ha pasado», no «qué
-              tengo que hacer», así que van juntas al final de esta columna y la derecha se queda sólo con el trabajo. */}
-          <section className="flex flex-col gap-3">
-            <h3 className={BLOCK_TITLE}>{t('home.recentActivity')}</h3>
-            {d.recentActivity.length === 0 ? (
-              <EmptyState title={t('home.recentActivityEmpty')} />
-            ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {d.recentActivity.map((a, i) => (
-                  <li key={i} className="flex items-start justify-between gap-3 border-b border-line-subtle py-1">
-                    <span className="min-w-0">
-                      <span className="font-medium">{enumLabel(a.action)}</span> {enumLabel(a.entityType)}
-                      {/* El nombre es lo que convierte «Actualizó proyecto» en información útil, y ahora además
-                          se puede ABRIR (una nota lleva al registro del que habla; un DELETE no lleva a nada). */}
-                      <ActivityTarget entry={a} />
-                      {a.detail && <span className="text-fg-muted">{` → ${enumLabel(a.detail)}`}</span>}
-                    </span>
-                    <span className="text-xs text-fg-subtle">
-                      {enumLabel(a.actorType)} · {formatDateTime(a.at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          }
+        >
+          {d.overdue.length === 0 && d.todaysWork.length === 0 ? (
+            <EmptyState title={t('home.todaysWorkEmpty')} />
+          ) : (
+            <div className="flex flex-col gap-5">
+              {d.overdue.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h3 className={`${BLOCK_TITLE} text-danger`}>{t('home.overdue')}</h3>
+                  <ul className="flex flex-col gap-2">
+                    {d.overdue.map((task) => (
+                      <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-surface border-danger-border px-3 py-2 text-sm">
+                        <span className="min-w-0">
+                          <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
+                          <span className="ml-2 text-xs text-danger">{formatDate(task.dueDate)}</span>
+                          <TaskProject task={task} />
+                        </span>
+                        <span className="inline-flex items-center gap-2">
+                          <TaskCompleteButton id={task.id} />
+                          <TaskDueDateControl id={task.id} current={task.dueDate} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {d.todaysWork.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h3 className={BLOCK_TITLE}>{t('common.today')}</h3>
+                  <ul className="flex flex-col gap-2">
+                    {d.todaysWork.map((task) => (
+                      <li key={task.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
+                        <span className="min-w-0">
+                          <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
+                          <TaskProject task={task} />
+                        </span>
+                        <TaskCompleteButton id={task.id} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          )}
         </Section>
 
-        {/* Columna derecha */}
-        <Section title={t('home.sectionToDo')}>
-          {/* Overdue */}
-          <section className="flex flex-col gap-3">
-            <h3 className={`${BLOCK_TITLE} text-danger`}>{t('home.overdue')}</h3>
-            {d.overdue.length === 0 ? (
-              <EmptyState title={t('home.overdueEmpty')} />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {d.overdue.map((task) => (
-                  <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-surface border-danger-border px-3 py-2 text-sm">
-                    <span className="min-w-0">
-                      <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
-                      <span className="ml-2 text-xs text-danger">{formatDate(task.dueDate)}</span>
-                      <TaskProject task={task} />
-                    </span>
-                    <span className="inline-flex items-center gap-2">
-                      <TaskCompleteButton id={task.id} />
-                      <TaskDueDateControl id={task.id} current={task.dueDate} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Today's Work */}
-          <section className="flex flex-col gap-3">
-            <h3 className={BLOCK_TITLE}>{t('home.todaysWork')}</h3>
-            {d.todaysWork.length === 0 ? (
-              <EmptyState title={t('home.todaysWorkEmpty')} />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {d.todaysWork.map((task) => (
-                  <li key={task.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
-                    <span className="min-w-0">
-                      <Link className="hover:underline" href={`/tasks/${task.id}`}>{task.title}</Link>
-                      <TaskProject task={task} />
-                    </span>
-                    <span className="shrink-0 text-xs text-fg-muted">{formatDate(task.dueDate)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* PRÓXIMOS 30 DÍAS (Fase 4): una sola agenda con todo lo que tiene fecha — tareas, vencimientos fiscales,
-              fines de contrato y cobros de facturas —, ordenada por día. Antes eran 7 días y sólo tareas, así que un
-              F24 o un contrato que vence no aparecían hasta que ya era tarde. Al final, cuántas tareas no tienen fecha. */}
-          <section className="flex flex-col gap-3">
-            <h3 className={BLOCK_TITLE}>{t('home.upcoming', { n: d.horizonDays })}</h3>
-            {d.agenda.length === 0 ? (
-              <EmptyState title={t('home.upcomingEmpty', { n: d.horizonDays })} />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {d.agenda.map((item) => (
-                  <AgendaRow key={`${item.kind}-${item.id}`} item={item} />
-                ))}
-              </ul>
-            )}
-            {d.tasksNoDue > 0 && (
-              <Link className="text-xs text-fg-muted underline-offset-2 hover:underline" href="/tasks">
-                {tPlural('home.tasksNoDue', d.tasksNoDue)}
-              </Link>
-            )}
-          </section>
-
-          {/* Today's Events (Google Calendar) */}
-          <section className="flex flex-col gap-3">
+        <Section
+          id="agenda"
+          title={t('home.agenda')}
+          action={
+            <Link className="text-sm text-link underline-offset-2 hover:underline" href="/calendar">
+              {t('home.openCalendar')}
+            </Link>
+          }
+        >
+          {/* Eventos de hoy (Google Calendar) primero: es lo que tiene hora. */}
+          <section className="flex flex-col gap-2">
             <h3 className={BLOCK_TITLE}>{t('home.todaysEvents')}</h3>
             {d.todaysEvents.length === 0 ? (
-              <EmptyState title={t('home.todaysEventsEmpty')} />
+              <p className="text-sm text-fg-muted">{t('home.todaysEventsEmpty')}</p>
             ) : (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-1.5">
                 {d.todaysEvents.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
+                  <li key={e.id} className="flex items-baseline gap-3 text-sm">
+                    <span className="w-12 shrink-0 text-xs tabular-nums text-fg-muted">
+                      {e.isAllDay ? t('home.allDay') : e.time}
+                    </span>
                     <span className="min-w-0 truncate">
                       {e.href ? (
                         <a className="hover:underline" href={e.href} target="_blank" rel="noreferrer noopener">
@@ -271,18 +199,204 @@ export default async function HomePage() {
                       )}
                       {e.location && <span className="text-xs text-fg-subtle"> · {e.location}</span>}
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-fg-muted">
-                      {e.isAllDay ? t('home.allDay') : e.time}
-                    </span>
                   </li>
                 ))}
               </ul>
             )}
           </section>
 
+          {/* PRÓXIMOS 30 DÍAS: tareas, vencimientos fiscales, fines de contrato y cobros, por día. En la columna
+              estrecha se enseñan los primeros AGENDA_SHOWN; el resto, en el calendario. */}
+          <section className="flex flex-col gap-2">
+            <h3 className={BLOCK_TITLE}>{t('home.upcoming', { n: d.horizonDays })}</h3>
+            {d.agenda.length === 0 ? (
+              <p className="text-sm text-fg-muted">{t('home.upcomingEmpty', { n: d.horizonDays })}</p>
+            ) : (
+              <ul className="flex flex-col gap-1.5">
+                {d.agenda.slice(0, AGENDA_SHOWN).map((item) => (
+                  <AgendaRow key={`${item.kind}-${item.id}`} item={item} />
+                ))}
+              </ul>
+            )}
+            {d.agenda.length > AGENDA_SHOWN && (
+              <Link className="text-xs text-link underline-offset-2 hover:underline" href="/calendar">
+                {tPlural('home.agendaMore', d.agenda.length - AGENDA_SHOWN)}
+              </Link>
+            )}
+            {d.tasksNoDue > 0 && (
+              <Link className="text-xs text-fg-muted underline-offset-2 hover:underline" href="/tasks?view=nodate">
+                {tPlural('home.tasksNoDue', d.tasksNoDue)}
+              </Link>
+            )}
+          </section>
         </Section>
       </div>
+
+      {/* COLABORACIONES ACTIVAS (ADR-011): cliente, servicio, punto actual y próxima acción de cada encargo. */}
+      <Collaborations rows={d.activeProjects} today={d.today} />
+
+      {/* SEGUIMIENTO: lo que no es «de hoy» pero conviene mirar. Izquierda, lo que pide algo (atención, decisiones);
+          derecha, el dinero del año y lo que ha pasado (estado del sistema, actividad). */}
+      <Section title={t('home.sectionFollowUp')}>
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
+          <div className="flex flex-col gap-6">
+            <section id="atencion" className="flex scroll-mt-6 flex-col gap-3">
+              <h3 className={BLOCK_TITLE}>{t('home.attention')}</h3>
+              {d.attention.length === 0 ? (
+                <p className="text-sm text-fg-muted">{t('home.attentionEmpty')}</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {d.attention.map((a, i) => (
+                    <li key={`${a.kind}-${i}`}>
+                      <Link
+                        href={a.href}
+                        className={`flex items-center gap-2 rounded-lg border bg-surface px-3 py-2 text-sm hover:bg-surface-muted/40 ${
+                          a.severity === 'high' ? 'border-danger-border' : 'border-warning-border'
+                        }`}
+                      >
+                        <span aria-hidden>{a.severity === 'high' ? '■' : '◐'}</span>
+                        {/* El texto se compone AQUÍ (F-40): la capa de aplicación manda el código y sus datos. */}
+                        {attentionLabel(a.kind, a.params)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* Decisiones EN REVISIÓN (antes eran «las últimas», que era lectura y no pedía nada). */}
+            <section className="flex flex-col gap-3">
+              <h3 className={BLOCK_TITLE}>{t('home.decisionsInReview')}</h3>
+              {d.decisionsInReview.length === 0 ? (
+                <p className="text-sm text-fg-muted">{t('home.decisionsInReviewEmpty')}</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {d.decisionsInReview.map((dec) => (
+                    <li key={dec.id} className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
+                      {/* `decision` es panel-only: su ficha ES el panel lateral. */}
+                      <RecordLink entity="decision" id={dec.id} className="min-w-0 truncate hover:underline">
+                        {dec.title}
+                      </RecordLink>
+                      <StatusBadge status={dec.status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <div className="flex flex-col gap-6">
+            <MoneyStrip finance={d.finance} pending={d.money.pending} />
+
+            {/* Estado del sistema: si todo va bien, UNA línea discreta (fase 4: «contraído cuando todo va bien»); si
+                algo falla, la caja con el detalle y en rojo. */}
+            {systemOk ? (
+              <Link
+                href="/automation/health"
+                className="inline-flex items-center gap-2 self-start text-sm text-fg-muted hover:text-fg"
+              >
+                <span className="text-success" aria-hidden>●</span>
+                {t('home.healthOk')} · <span className="underline-offset-2 hover:underline">{t('home.systemHealth')}</span>
+              </Link>
+            ) : (
+              <section className="flex flex-col gap-2">
+                <h3 className={BLOCK_TITLE}>{t('home.systemHealth')}</h3>
+                <Link
+                  href="/automation/health"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-danger-border bg-surface px-3 py-2 text-sm hover:bg-surface-muted"
+                >
+                  <span className="text-danger" aria-hidden>●</span>
+                  <span className="font-medium">{t('home.healthDbDown')}</span>
+                  <span className="text-xs text-fg-muted">
+                    {t('home.jobsPending')}: {d.systemHealth.jobsPending} · {t('home.outboxPending')}:{' '}
+                    {d.systemHealth.outboxPending} · {t('home.integrations')}: {d.systemHealth.integrations}
+                  </span>
+                </Link>
+              </section>
+            )}
+
+            {/* Actividad reciente: «qué ha pasado», al final. */}
+            <section className="flex flex-col gap-3">
+              <h3 className={BLOCK_TITLE}>{t('home.recentActivity')}</h3>
+              {d.recentActivity.length === 0 ? (
+                <p className="text-sm text-fg-muted">{t('home.recentActivityEmpty')}</p>
+              ) : (
+                <ul className="flex flex-col gap-1 text-sm">
+                  {d.recentActivity.map((a, i) => (
+                    <li key={i} className="flex items-start justify-between gap-3 border-b border-line-subtle py-1">
+                      <span className="min-w-0">
+                        <span className="font-medium">{enumLabel(a.action)}</span> {enumLabel(a.entityType)}
+                        <ActivityTarget entry={a} />
+                        {a.detail && <span className="text-fg-muted">{` → ${enumLabel(a.detail)}`}</span>}
+                      </span>
+                      <span className="shrink-0 text-xs text-fg-subtle">
+                        {enumLabel(a.actorType)} · {formatDateTime(a.at)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      </Section>
     </div>
+  );
+}
+
+/** Cuántas entradas de la agenda caben en la columna estrecha; el resto, en el calendario. */
+const AGENDA_SHOWN = 8;
+
+/** «Buenos días / Buenas tardes / Buenas noches» según la hora en la zona de la organización. */
+function greetingKey(tz: string): MessageKey {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hour12: false }).format(new Date()));
+  return hour >= 6 && hour < 14 ? 'home.greetingMorning' : hour >= 14 && hour < 21 ? 'home.greetingAfternoon' : 'home.greetingEvening';
+}
+
+/** «lunes, 29 de diciembre de 2026», en la zona de la organización. */
+function longDate(tz: string): string {
+  return new Intl.DateTimeFormat('es-ES', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(
+    new Date(),
+  );
+}
+
+/** El primer evento con hora (los de día completo no dicen «a qué hora»). */
+function nextEventLabel(events: { time: string | null; isAllDay: boolean; title: string | null }[]): string {
+  const timed = events.find((e) => !e.isAllDay && e.time);
+  if (timed) return t('home.indFirstEvent', { time: timed.time!, title: timed.title ?? t('common.untitled') });
+  return events.length > 0 ? t('home.indAllDayOnly') : t('home.indNoEvents');
+}
+
+/** Lo pendiente de cobro en la moneda principal (EUR si la hay): importe, nº de facturas y cuántas vencidas. */
+function mainOutstanding(finance: FinanceSummary) {
+  const rows = [...finance.byCurrency].sort((a, b) => (a.currencyCode === 'EUR' ? -1 : b.currencyCode === 'EUR' ? 1 : 0));
+  const c = rows.find((r) => r.outstandingCount > 0) ?? rows[0];
+  if (!c) return null;
+  return { amount: c.outstanding, currency: c.currencyCode, count: c.outstandingCount, overdueCount: c.overdueCount };
+}
+
+/** Un indicador de arriba: etiqueta, cifra y una línea que la explica. Es un enlace (al bloque o a su sección). */
+function Indicator({
+  href,
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  href: string;
+  label: string;
+  value: string;
+  sub: string;
+  tone?: 'danger' | 'warning';
+}) {
+  const border = tone === 'danger' ? 'border-danger-border' : tone === 'warning' ? 'border-warning-border' : 'border-line';
+  const subTone = tone === 'danger' ? 'text-danger' : tone === 'warning' ? 'text-warning' : 'text-fg-subtle';
+  return (
+    <Link href={href} className={`flex flex-col gap-0.5 rounded-xl border bg-surface px-4 py-3 hover:bg-surface-muted/40 ${border}`}>
+      <span className="text-sm text-fg-muted">{label}</span>
+      <span className="text-metric font-semibold tabular-nums">{value}</span>
+      <span className={`truncate text-xs ${subTone}`}>{sub}</span>
+    </Link>
   );
 }
 
@@ -358,7 +472,7 @@ interface MoneyTotal {
  * - **facturado** en el año,
  * - lo que queda **por apartar** para impuestos (el 30 % de lo facturado menos lo ya pagado en F24/INPS) — la owner
  *   lo pidió así: «necesito ver lo facturado y el 30 % de ese facturado, que es lo que tengo que guardar»,
- * - lo que **te deben** de las facturas (con lo vencido en rojo y su importe),
+ * - (lo que **te deben** de las facturas está arriba, en el indicador «Cobros pendientes», desde la fase 4),
  * - y lo que **debes** (gastos pendientes).
  * La regla es la misma función que usa MariFer (`financeSummary`), así que las dos pantallas no pueden discrepar.
  *
@@ -393,17 +507,7 @@ function MoneyStrip({ finance, pending }: { finance: FinanceSummary; pending: Mo
                     <span className="font-medium tabular-nums text-warning">{formatMoney(c.toSetAside, currency)}</span>
                   </Link>
                 )}
-                <Link className="hover:underline" href="/marifer?tab=facturas">
-                  <span className="text-fg-muted">{t('home.moneyOutstanding')}: </span>
-                  <span className="font-medium tabular-nums">{formatMoney(c?.outstanding ?? 0, currency)}</span>
-                  {!!c?.outstandingCount && <span className="text-xs text-fg-subtle"> ({c.outstandingCount})</span>}
-                </Link>
-                {!!c?.overdueCount && (
-                  <Link className="text-danger hover:underline" href="/marifer?tab=facturas">
-                    ⚠ {t('home.moneyOverdue')}: <span className="font-medium tabular-nums">{formatMoney(c.overdue, currency)}</span>
-                    <span className="text-xs"> ({c.overdueCount})</span>
-                  </Link>
-                )}
+                {/* Lo pendiente de cobro (y lo vencido) ya no va aquí: es el indicador «Cobros pendientes» de arriba. */}
                 {!!out?.count && (
                   <Link className="hover:underline" href="/marifer?tab=movimientos">
                     <span className="text-fg-muted">{t('home.moneyYouOwe')}: </span>
@@ -473,7 +577,12 @@ function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: st
                   <span className="flex shrink-0 items-center gap-2">
                     {p.status !== 'ACTIVE' && <StatusBadge status={p.status} />}
                     {p.health === 'AT_RISK' && <HealthBadge health={p.health} />}
-                    <ProgressBar value={p.progress} />
+                    {/* Sin tareas, «0 %» parecía «no ha avanzado»; en realidad es que no hay nada planificado. */}
+                    {p.taskTotal > 0 ? (
+                      <ProgressBar value={p.progress} />
+                    ) : (
+                      <span className="text-xs text-fg-subtle">{t('home.collabNoPlan')}</span>
+                    )}
                   </span>
                 </div>
                 {who && <span className="text-xs text-fg-muted">{who}</span>}
@@ -494,7 +603,16 @@ function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: st
                     )}
                   </p>
                 ) : (
-                  <p className="text-xs text-warning">{t('home.collabNoNextAction')}</p>
+                  // El encargo vivo sin siguiente paso es justo lo que se olvida: se define desde aquí, con el
+                  // panel abierto y el cursor ya en el campo (dos gestos: pulsar y escribir).
+                  <RecordLink
+                    entity="project"
+                    id={p.id}
+                    focus="nextAction"
+                    className="self-start text-xs font-medium text-warning underline-offset-2 hover:underline"
+                  >
+                    {t('home.collabDefineNext')}
+                  </RecordLink>
                 )}
               </li>
             );
@@ -527,11 +645,15 @@ function AgendaRow({ item }: { item: AgendaItem }) {
         {name}
       </RecordLink>
     );
+  // Compacta (fase 4): vive en la columna estrecha, así que es una línea sin caja, con la fecha delante.
   return (
-    <li className="flex items-center justify-between gap-3 rounded-lg border bg-surface border-line px-3 py-2 text-sm">
-      <span className="min-w-0">
+    <li className="flex items-baseline gap-3 text-sm">
+      <span className="w-12 shrink-0 text-xs tabular-nums text-fg-muted">{formatDayMonth(item.date)}</span>
+      <span className="min-w-0 flex-1 truncate">
         {item.kind !== 'task' && (
-          <span className="mr-2 rounded bg-surface-muted px-1.5 py-0.5 text-xs text-fg-muted">{t(`home.agendaKind.${item.kind}` as MessageKey)}</span>
+          <span className="mr-1.5 rounded bg-surface-muted px-1.5 py-0.5 text-xs text-fg-muted">
+            {t(`home.agendaKind.${item.kind}` as MessageKey)}
+          </span>
         )}
         {link}
         {item.context &&
@@ -543,12 +665,14 @@ function AgendaRow({ item }: { item: AgendaItem }) {
             <span className="ml-1 text-xs text-fg-muted">{item.context}</span>
           ))}
       </span>
-      <span className="flex shrink-0 items-baseline gap-2 text-xs text-fg-muted">
-        {item.amount != null && item.currencyCode && (
-          <span className="tabular-nums text-fg">{formatMoney(item.amount, item.currencyCode)}</span>
-        )}
-        <span className="tabular-nums">{formatDate(item.date)}</span>
-      </span>
+      {item.amount != null && item.currencyCode && (
+        <span className="shrink-0 text-xs tabular-nums text-fg">{formatMoney(item.amount, item.currencyCode)}</span>
+      )}
     </li>
   );
+}
+
+/** «29/12» de una fecha `YYYY-MM-DD`: en la agenda de 30 días el año sobra. */
+function formatDayMonth(iso: string): string {
+  return formatDate(iso).slice(0, 5);
 }

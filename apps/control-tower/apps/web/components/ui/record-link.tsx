@@ -13,6 +13,7 @@ export function RecordLink({
   id,
   context,
   preset,
+  focus,
   className,
   children,
 }: {
@@ -21,6 +22,8 @@ export function RecordLink({
   context?: string; // valor de `in=<ctxKey>:<parentId>` para creación contextual
   /** Valor inicial de un campo al CREAR, como `campo:valor` (p. ej. `knowledgeType:PROCESS` desde Procesos). */
   preset?: string;
+  /** Campo que recibe el foco al abrir el panel (`&focus=`), p. ej. `nextAction` desde Inicio. */
+  focus?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -31,6 +34,8 @@ export function RecordLink({
   else params.delete('in');
   if (preset) params.set('set', preset);
   else params.delete('set');
+  if (focus) params.set('focus', focus);
+  else params.delete('focus');
   return (
     // `scroll={false}`: abrir el panel es un cambio de query, no una navegación — sin esto la página saltaba
     // arriba del todo y al cerrar volvía, dando un salto doble desde una fila del final de la lista.

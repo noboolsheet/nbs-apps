@@ -111,6 +111,7 @@ export function RecordPanel() {
   const withoutRec = useCallback(() => {
     const p = new URLSearchParams(spStr);
     p.delete('rec');
+    p.delete('focus');
     const qs = p.toString();
     return qs ? `${pathname}?${qs}` : pathname;
   }, [spStr, pathname]);
@@ -136,6 +137,19 @@ export function RecordPanel() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [rec, close]);
+
+  // `&focus=<campo>` (fase 4): el panel se abre con el foco en ese campo. Lo usa «＋ Definir próxima acción» de Inicio,
+  // para que definirla sean dos gestos (pulsar y escribir) y no cuatro (pulsar, buscar el campo, pulsarlo, escribir).
+  const focusField = sp.get('focus');
+  useEffect(() => {
+    if (!rec || !focusField || loading) return;
+    const id = window.setTimeout(() => {
+      asideRef.current
+        ?.querySelector<HTMLElement>(`[data-field="${CSS.escape(focusField)}"] :is(input, textarea, select)`)
+        ?.focus();
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [rec, focusField, loading]);
 
   // Accesibilidad del diálogo: al abrir, guarda el foco previo y lo lleva al panel; al cerrar, lo restaura.
   const asideRef = useRef<HTMLElement>(null);

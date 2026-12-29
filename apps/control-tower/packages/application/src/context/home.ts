@@ -480,9 +480,10 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
 
   return {
     /**
-     * Las tres cifras de arriba. Son las únicas que **no** tienen su lista en esta página: la carga de trabajo, el
-     * embudo y la bandeja. Se fueron «Clientes» y «Decisiones» (no pedían ninguna acción: para navegar está el menú)
-     * y «Proyectos activos», que era el ejemplo del owner — la lista de abajo dice lo mismo y además dice cuáles.
+     * Carga de trabajo, embudo y bandeja. **Inicio ya no las pinta** desde la fase 4 del plan UI/UX (2026-12-29):
+     * arriba van los cuatro indicadores del día y la bandeja tiene su contador en la barra lateral. Se siguen
+     * calculando porque son tres `count()` baratos y los tests de integración las usan para comprobar el cierre de
+     * oportunidades y la bandeja; si algún día estorban, se quitan con esos tests.
      */
     snapshot: {
       tasksOpen: tasksOpenN,
@@ -490,6 +491,8 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       inboxPending,
     },
     today,
+    /** Zona horaria de la organización (o `null` = UTC): la vista la usa para el saludo y la fecha larga. */
+    timezone: tz,
     money: { pending: money(paymentsPending), overdue: money(paymentsOverdue) },
     finance,
     attention,

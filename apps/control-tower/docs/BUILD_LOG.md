@@ -7,10 +7,11 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 
 > **⚑ DÓNDE NOS QUEDAMOS (2026-12-29).** *(Esta es la cabecera vigente; la de 2026-09-01, más abajo, es histórica.)*
 >
-> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 3 cerradas**. La 2 (2026-12-28) trajo la barra lateral en grupos,
+> **Plan UI/UX** (`UIUX_PLAN_2027.md`): **fases 0 a 4 cerradas** (la 4, Inicio y Tareas, el 2026-12-29; sus
+> indicadores esperan el visto bueno de la owner por F-39). La 2 (2026-12-28) trajo la barra lateral en grupos,
 > Tareas, Favoritos (M51, `0035`), «＋ Crear», la paleta ⌘K y los atajos. La 3 (2026-12-29), la barra común de las
-> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 4** (Inicio y Tareas). En local, el
-> worker está parado desde el 2026-12-28 (F-46): recrearlo.
+> tablas con vistas guardadas (M52, `0036`) y el panel en grupos. Sigue la **fase 5** (Colaboraciones y Calendario). El
+> worker local se recreó el 2026-12-29 y la cola está al día.
 >
 > **Código: plan de transformación 2027 COMPLETO** (`TRANSFORMATION_PLAN_2027.md`, ADR-011). Las cinco fases cerradas
 > el mismo día:
@@ -48,6 +49,26 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-29 — UI/UX fase 4: Inicio y Tareas · **fase 4 cerrada**
+
+- **Worker local recreado** (a petición de la owner, F-46): el reaper reencoló el sync de Drive colgado desde el
+  2026-12-28 y la cola se vació.
+- **Inicio** (`app/(app)/page.tsx`): saludo según la hora y fecha larga en la zona de la organización
+  (`getHomeDashboard` devuelve ahora `timezone`) · cuatro indicadores (tareas de hoy, eventos, atención, cobros
+  pendientes) · «Trabajo de hoy» (65 %) y «Agenda» (35 %, compacta, 8 entradas) dentro del primer pantallazo —medido:
+  empieza en y=294 de 821— · colaboraciones con «Sin planificación» (sin tareas) y «＋ Definir próxima acción» ·
+  «Seguimiento» con atención, decisiones, dinero del año, estado del sistema en una línea si va bien y actividad.
+  ⚑ Los indicadores rozan F-39: anotado como addendum, pendiente de confirmar.
+- **Panel:** `&focus=<campo>` abre el panel con el cursor en ese campo (`RecordLink focus`).
+- **Tareas** (`app/(app)/tasks/page.tsx`, lógica en `lib/task-views.ts` con test): siete vistas con su número —Mi
+  día (por defecto), Semana, Próximas, Vencidas, Sin fecha, Por colaboración (tabla agrupada, `defaultGroup` nuevo en
+  `RecordTable`/`DataTable`) y Completadas— y entrada rápida (`components/tasks/quick-add.tsx`). `TASK_BOARD_BUCKET`
+  pasa a ser una lista en el dominio.
+- Limpieza: once claves del diccionario que ya no usaba nadie.
+- Verificado: typecheck · lint · unit **271** · integración **255** · build · e2e J1–J21, y en el navegador (claro y
+  oscuro, con usuario y organización temporales, borrados): indicadores, «Definir próxima acción» → escribir → Enter
+  la guarda, entrada rápida en Mi día y agrupación por colaboración.
 
 ## 2026-12-29 — UI/UX fase 3: tablas, formularios y fichas · **fase 3 cerrada**
 

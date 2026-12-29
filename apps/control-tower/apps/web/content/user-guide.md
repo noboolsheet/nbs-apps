@@ -27,25 +27,22 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 
 ## Las secciones de la app
 
-- **Inicio** — lo que hay que mirar hoy, en este orden: **Dinero** (lo **facturado** este año, lo que te queda **por
-  apartar** para impuestos —la misma cifra que en MariFer—, lo que **te deben** de tus facturas con lo vencido en rojo,
-  y lo que **debes**, por moneda) · tres cifras sin lista
-  propia (tareas abiertas, oportunidades abiertas, capturas por procesar) · **Colaboraciones activas**:
-  - una tarjeta por encargo vivo (en marcha, bloqueado, en espera o en revisión), con cliente · servicio y el **punto
-    actual** con su fecha;
-  - la **próxima acción**, en rojo si ya pasó; si no tiene, lo avisa;
-  - ordenadas por la próxima acción más cercana.
+- **Inicio** — lo que hay que mirar hoy, en este orden (rehecho en la fase 4 del plan UI/UX, 2026-12-29):
+  - un **saludo** con la fecha de hoy;
+  - **cuatro indicadores** que se pulsan: **tareas de hoy** (y cuántas vencidas), **eventos de hoy** (y el primero),
+    **requieren atención** y **cobros pendientes** (lo que te deben de tus facturas, con las vencidas). Los tres primeros
+    te bajan a su bloque; el último te lleva a MariFer;
+  - **Trabajo de hoy** (lo vencido y lo de hoy, con «Completar») a la izquierda y la **Agenda** a la derecha (eventos
+    de hoy y los próximos 30 días: tareas, vencimientos fiscales, fines de contrato y cobros), todo en la primera
+    pantalla;
+  - **Colaboraciones activas**: una tarjeta por encargo vivo con cliente · servicio, el **punto actual** con su fecha y
+    la **próxima acción** (en rojo si ya pasó). Si no tiene, **«＋ Definir próxima acción»** abre el panel con el
+    cursor ya en ese campo: escribes y Enter. Un encargo sin tareas dice «Sin planificación» en vez de 0 %;
+  - **Seguimiento**: lo que requiere atención, decisiones en revisión, el **dinero del año** (lo facturado, lo que
+    queda **por apartar** para impuestos —la misma cifra que en MariFer— y lo que **debes**), el estado del sistema
+    (una línea si todo va bien) y la actividad reciente.
 
-  La página está en **secciones** con título grande y una línea debajo —**Resumen** (dinero y las tres cifras),
-  **Colaboraciones activas**, **Seguimiento** y **Qué hay que hacer**— y dentro de cada una, bloques con su título en
-  negrita. En dos columnas: a la izquierda, **Seguimiento** —**Requiere atención** (solo lo que no aparece en ningún
-  otro bloque, por ejemplo un **vencimiento fiscal pasado sin marcar pagado**), **decisiones en revisión**, estado del
-  sistema en una línea y la **actividad reciente**—. A la derecha, **Qué hay que hacer**:
-  - tareas **vencidas** y de **hoy**;
-  - **Próximos 30 días**, una sola agenda por fecha con las tareas, los vencimientos fiscales, los **fines de
-    contrato** y los **cobros de facturas**, más cuántas tareas hay sin fecha;
-  - los eventos del día. Nada se repite: si algo tiene su lista aquí, no tiene además un contador ni un
-  aviso.
+  Inicio es sólo lectura salvo «Completar» y reprogramar una tarea vencida.
 - **Calendario** — mes o semana, con todo lo que tiene fecha en un solo sitio:
   - los **eventos de Google Calendar**, de un mes atrás a tres meses adelante;
   - y de Control Tower: **tareas**, **vencimientos fiscales**, **fines de contrato** y **cobros de facturas**.
@@ -61,8 +58,10 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   **próxima acción** con su fecha; se ordena por esa fecha y se filtra por cliente, servicio o estado. Dentro de la
   ficha, arriba del todo, lo que hay que saber de un vistazo: **objetivos**, **punto actual** (con la fecha en que lo
   escribiste), **próxima acción**, **horas contratadas** e **importe acordado**. Se edita con «Editar». **Tareas** es
-  ahora sección propia del menú (en «Mi espacio»): lista TODAS las tareas, indicando a qué colaboración pertenece cada
-  una, y su número rojo son las **vencidas**. Dentro de una tarea
+  sección propia del menú (en «Mi espacio»), y su número rojo son las **vencidas**. Tiene vistas: **Mi día** (lo
+  vencido, lo de hoy y lo bloqueado; es la que se abre) · **Semana** · **Próximas** · **Vencidas** · **Sin fecha** ·
+  **Por colaboración** (todas, agrupadas) · **Completadas**. Arriba, una **entrada rápida**: escribes y Enter. La tarea
+  nace personal (y, en Mi día, para hoy); para colgarla de una colaboración, ábrela y cámbialo en el panel. Dentro de una tarea
   puedes añadir **subtareas** (solo de CT).
 - **Knowledge** — **Por revisar** (artículos, vídeos y libros que quieres leer/ver, con su enlace), Library (notas de conocimiento, con **sector** para filtrar por área: Programación, IA, Marketing…),
   **Learning Path** (cursos/habilidades/temas/roadmaps que estás estudiando, con el link directo), Decisions, Assets

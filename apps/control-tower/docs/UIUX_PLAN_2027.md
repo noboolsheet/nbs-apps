@@ -8,7 +8,7 @@
 > | 1 · Sistema de diseño | ✅ 2026-12-28. Paleta y `scripts/check-contrast.mjs` · escala tipográfica y radios · Lucide · primitivas (`Badge`, `confirmDialog`, `toast` con Deshacer, `Tooltip`, ruta de navegación en el shell, `Button` con `icon`/`loading`, `EmptyState` con tres variantes). `sync-status` pasa a la fase 9 |
 > | 2 · Navegación y búsqueda | ✅ 2026-12-28. Barra en cinco grupos con subpáginas, contadores y modo contraído · Tareas como sección · Favoritos (M51) y Recientes · «＋ Crear» · paleta ⌘K con acciones y filtros · atajos `?` `/` `N` `G H/C/P/T`. Desvíos, abajo |
 > | 3 · Tablas, formularios y fichas | ✅ 2026-12-29. Barra común en `DataTable` (filtrar, ordenar, agrupar, columnas, densidad, vistas), etiquetas de lo aplicado, encabezado fijo, alcance de la selección y menú contextual · vistas guardadas (M52) · panel en grupos, 560 px, barra fija y errores por campo. Las pestañas de la ficha, en la fase 5 (como estaba escrito). Desvíos, abajo |
-> | 4 · Inicio y Tareas | ⬜ pendiente |
+> | 4 · Inicio y Tareas | ✅ 2026-12-29. Saludo y fecha · cuatro indicadores · trabajo de hoy (65 %) y agenda (35 %) en el primer pantallazo · sistema en una línea si va bien · «Sin planificación» y «＋ Definir próxima acción» · Tareas con siete vistas y entrada rápida. ⚑ Los indicadores rozan F-39: pendiente de confirmar con la owner |
 > | 5 · Colaboraciones y Calendario | ⬜ pendiente |
 > | 6 · CRM y Negocio | ⬜ pendiente |
 > | 7 · Conocimiento y Documentos | ⬜ pendiente |
@@ -194,6 +194,23 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
   está en el panel: sale de la tabla en la fase 6.
 - **Fuera de la fase, por petición de la owner:** se quitó «Recientes» de la barra lateral (los favoritos lo cubren;
   la paleta ⌘K sigue enseñándolos) y el nombre va al lado de la foto con la barra expandida.
+
+## Fase 4 — hecho (2026-12-29)
+
+Lo que se apartó de la tabla de abajo, y por qué:
+- **Indicadores y F-39.** Tres de los cuatro (tareas de hoy, eventos, atención) tienen su lista en la página. Son su
+  índice (ancla al bloque) y el bloque ya no repite el número: la misma cosa sale dos veces, no tres. **Pendiente de
+  que la owner lo confirme** (addendum de F-39 en el backlog); si no, quedan sólo los cobros.
+- **Lo que salió de Inicio:** las tres cifras de antes (tareas abiertas, oportunidades abiertas, capturas por
+  procesar) y lo pendiente de cobro de la franja de dinero, que ahora es el cuarto indicador. La bandeja ya tenía su
+  contador en la barra lateral.
+- **Agenda:** en la columna estrecha, una línea por entrada y las 8 primeras; el resto, «N más en el calendario».
+- **Estado del sistema contraído** = la base responde. Lo que falla de verdad (un sync, un envío) ya sale en
+  «Requiere atención».
+- **«＋ Definir próxima acción»** abre el panel con el foco en el campo (`&focus=` en la URL, que ahora entiende
+  cualquier `RecordLink`): dos gestos, pulsar y escribir.
+- **Tareas:** las bloqueadas salen en Mi día y en Por colaboración (el dominio las saca de su cubo de fecha). La
+  entrada rápida crea la tarea **personal**, como el bloc de notas; para colgarla de una colaboración, el panel.
 
 ## Fases 4–11
 

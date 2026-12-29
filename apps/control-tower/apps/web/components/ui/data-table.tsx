@@ -141,7 +141,10 @@ export function DataTable({
   filterable = false,
   truncatedAt,
   reorder,
+  defaultGroup,
 }: {
+  /** Cabecera de la columna por la que la tabla nace agrupada (Tareas › Por colaboración). Se puede quitar. */
+  defaultGroup?: string;
   columns: DataTableColumn[];
   rows: DataTableRow[];
   /** Muestra la barra (buscar, vistas…). Lo activa `RecordTable` cuando alguna columna aporta `value`. */
@@ -181,7 +184,10 @@ export function DataTable({
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ index: number; dir: 'asc' | 'desc' } | null>(null);
   const [facets, setFacets] = useState<FacetSelection>({});
-  const [group, setGroup] = useState<number | null>(null);
+  const [group, setGroup] = useState<number | null>(() => {
+    const i = defaultGroup ? columns.findIndex((c) => c.header === defaultGroup) : -1;
+    return i >= 0 ? i : null;
+  });
   const [hidden, setHidden] = useState<string[]>([]);
   const [order, setOrder] = useState<string[]>([]);
   const [density, setDensity] = useState<Density>('comfortable');

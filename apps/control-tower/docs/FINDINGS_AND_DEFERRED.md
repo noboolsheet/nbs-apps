@@ -1474,6 +1474,14 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   crece tanto, lo que hay que hacer es vaciarlo) y no admite más destinos que esos cuatro — añadir uno es una línea en
   `QUICK_NOTE_DESTINATIONS` y su caso en `fileQuickNote`.
 
+- **Addendum 2026-12-29 (fase 4 del plan UI/UX) — pendiente de que la owner lo confirme.** El plan pedía «cuatro
+  indicadores que se pueden pulsar: tareas de hoy, eventos de hoy, requieren atención y cobros pendientes» y a la vez
+  «se respeta F-39». Las dos cosas no caben enteras: tres de esos indicadores tienen su lista en la página. Se hizo
+  así: los indicadores son el **índice** de sus bloques (el número lleva al bloque con un ancla) y el bloque **ya no
+  repite el número** en su título, de modo que la misma cosa sale **dos** veces (resumen + lista), no tres como antes
+  de F-39. «Cobros pendientes» no tiene lista en Inicio (va a MariFer) y por eso salió de la franja de dinero. Si la
+  owner prefiere la regla estricta, los tres indicadores con lista se quitan y queda sólo el de cobros.
+
 ### F-38 · Las políticas de archivado: dos «archivados» que no se hablaban, sin cascada y sin forma de borrar ✅ RESUELTO (2026-09-27)
 
 - **Hallado en:** repaso pedido por el owner («controla todas las políticas de archivar… y encuentra posibles fallas»).
@@ -1788,5 +1796,6 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   máxima y `available_at` en 1970. Los tres syncs que se estropearon en local se devolvieron a 0 intentos y sin error.
 - **Visto de paso, sin tocar:** en la base local, el sync de Drive lleva en PROCESSING desde el 2026-12-28 06:11 y el
   worker no escribe nada desde entonces, así que la cola no avanza. Lo arregla recrear el worker (el reaper reencola lo
-  colgado al arrancar).
+  colgado al arrancar). **Hecho el 2026-12-29 a petición de la owner:** recreado, el reaper reencoló el sync de Drive y
+  la cola se vació (Twenty, Notion, GitHub y Drive completados).
 
