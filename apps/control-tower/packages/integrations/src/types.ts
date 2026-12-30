@@ -4,13 +4,6 @@
  * y el upsert al dominio los hace la capa de aplicación, no el adapter.
  */
 
-export type HealthStatus = 'HEALTHY' | 'ERROR' | 'DISCONNECTED';
-
-export interface HealthResult {
-  status: HealthStatus;
-  message?: string;
-}
-
 /** DTOs normalizados que produce el pull de un CRM. `externalId` es la clave de idempotencia. */
 export interface NormalizedCompany {
   externalId: string;
@@ -95,7 +88,6 @@ export interface CrmPullResult {
 /** Interfaz común de adapter CRM (doc old_9 §19). */
 export interface IntegrationAdapter {
   readonly provider: string;
-  healthCheck(): Promise<HealthResult>;
   pull(): Promise<CrmPullResult>;
 }
 
@@ -112,7 +104,6 @@ export interface CodePullResult {
 }
 export interface CodeSourceAdapter {
   readonly provider: string;
-  healthCheck(): Promise<HealthResult>;
   pull(): Promise<CodePullResult>;
 }
 
@@ -131,7 +122,6 @@ export interface DrivePullResult {
 }
 export interface DocumentSourceAdapter {
   readonly provider: string;
-  healthCheck(): Promise<HealthResult>;
   pull(): Promise<DrivePullResult>;
 }
 
@@ -157,6 +147,5 @@ export interface CalendarPullResult {
 }
 export interface CalendarSourceAdapter {
   readonly provider: string;
-  healthCheck(): Promise<HealthResult>;
   pull(): Promise<CalendarPullResult>;
 }

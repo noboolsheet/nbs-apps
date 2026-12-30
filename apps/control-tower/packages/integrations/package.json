@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ct/domain": "workspace:*",
-    "@ct/shared": "workspace:*"
+    "@ct/domain": "workspace:*"
   }
 }

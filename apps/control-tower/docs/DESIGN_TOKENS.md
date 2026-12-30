@@ -55,7 +55,7 @@ claro y oscuro** (el token se voltea solo), así que en clases nuevas **no hace 
 - **`button.tsx`**: `<Button variant="primary|secondary|surface|ghost|danger" size="sm|md">` (`surface` = fondo propio
   + borde + sombra, para botones **dentro de una Card** del mismo color, donde el borde solo no basta) y las cadenas `btnPrimary`/
   `btnSecondary`/`btnGhost`/`btnDanger` + `buttonCls(variant,size)` (para `<button>`/`<RecordLink>` existentes).
-- **`input.tsx`**: `<Input>/<Textarea>/<Select>` y `fieldCls` (estilo de campo, sin ancho; añade `w-full` donde toque).
+- **`input.tsx`**: `fieldCls` (estilo de campo, sin ancho; añade `w-full` donde toque).
 - **`card.tsx`**: `<Card>` (contenedor con borde/superficie por token).
 - **`text-link.tsx`**: `<TextLink>` + `linkCls`.
 - **`button.tsx`** además (fase 1): variante **`icon`** (cuadrado, para cerrar, «•••» o la lupa; con `aria-label`

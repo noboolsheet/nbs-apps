@@ -32,9 +32,6 @@ async function makeOrg(tx: typeof db): Promise<OrgContext> {
 
 class FixtureDrive implements DriveDataSource {
   constructor(private data: DriveRawFile[]) {}
-  async ping() {
-    return true;
-  }
   async files() {
     return this.data;
   }

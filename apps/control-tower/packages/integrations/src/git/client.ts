@@ -17,7 +17,6 @@ function nextLink(link: string | null): string | null {
 }
 
 export interface GitDataSource {
-  ping(): Promise<boolean>;
   repos(): Promise<GitRawRepo[]>;
 }
 
@@ -62,15 +61,6 @@ export class HttpGitHubDataSource implements GitDataSource {
     if (!this.owner) return true;
     const login = (repo.owner as { login?: unknown } | undefined)?.login;
     return typeof login === 'string' && login.toLowerCase() === this.owner.toLowerCase();
-  }
-
-  async ping(): Promise<boolean> {
-    try {
-      const res = await this.f(`${this.baseUrl}/rate_limit`, { headers: this.headers() });
-      return res.ok;
-    } catch {
-      return false;
-    }
   }
 
   async repos(): Promise<GitRawRepo[]> {

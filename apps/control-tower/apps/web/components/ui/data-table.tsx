@@ -92,14 +92,13 @@ export interface DataTableRow {
   values?: (string | number | Date | null | undefined)[];
 }
 
-/** Compara dos valores de celda: números como números, textos con `localeCompare` (acentos y ñ en su sitio). */
+const isEmptyCell = (v: unknown) => v === null || v === undefined || v === '';
+
+/**
+ * Compara dos valores de celda NO vacíos: números como números, textos con `localeCompare` (acentos y ñ en su sitio).
+ * Los vacíos los aparta quien ordena, para que vayan al final suba o baje el orden.
+ */
 function compareValues(a: unknown, b: unknown): number {
-  const aEmpty = a === null || a === undefined || a === '';
-  const bEmpty = b === null || b === undefined || b === '';
-  // Los vacíos siempre al final, suba o baje el orden: "sin fecha" no es ni lo primero ni lo último útil.
-  if (aEmpty && bEmpty) return 0;
-  if (aEmpty) return 1;
-  if (bEmpty) return -1;
   // Las fechas se comparan como instantes, no como su texto: "10/03" iría antes que "9/03" alfabéticamente.
   if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime();
   if (typeof a === 'number' && typeof b === 'number') return a - b;
@@ -264,7 +263,13 @@ export function DataTable({
     if (sort) {
       // copia: `Array.sort` muta, y `rows` viene del render del servidor.
       out = [...out].sort((a, b) => {
-        const cmp = compareValues(a.values?.[sort.index], b.values?.[sort.index]);
+        const av = a.values?.[sort.index];
+        const bv = b.values?.[sort.index];
+        // Los vacíos van al final en los dos sentidos: se resuelven antes de invertir el orden.
+        const ae = isEmptyCell(av);
+        const be = isEmptyCell(bv);
+        if (ae || be) return ae === be ? 0 : ae ? 1 : -1;
+        const cmp = compareValues(av, bv);
         return sort.dir === 'asc' ? cmp : -cmp;
       });
     }

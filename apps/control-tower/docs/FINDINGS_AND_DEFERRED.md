@@ -1925,6 +1925,61 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-52 · Pasada de limpieza (ponytail): diecinueve arreglos y ~140 líneas menos ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** la petición de la owner «utiliza ponytail para hacer una pasada por el código buscando errores y
+  bugs; haz una limpieza general». Cuatro auditores en paralelo (dinero, integraciones y worker, comandos y API,
+  interfaz y código muerto); cada hallazgo se comprobó leyendo el código antes de tocarlo.
+- **Cómo se resolvió:**
+  1. **Una decisión «Aprobada» que llegaba de Notion no entraba nunca.** El sync corre como `userId 'system'` y
+     `createDecision` lo escribía en `decided_by_user_id` (uuid): Postgres lo rechazaba y la página se saltaba en cada
+     sync. Ahora usa `creatorId(ctx)` (nulo para el sistema), también en `updateDecisionStatus`.
+  2. **Purga bloqueada para siempre** de una decisión sustituida y archivada (la que la reemplaza seguía apuntándole)
+     y de un ítem de conocimiento con un «Por revisar» que se promovió a él: `deleteDependents` suelta esos dos enlaces
+     (`archive.ts`). Y las **notas de las fases** de una colaboración purgada ya no se quedan huérfanas.
+  3. **Autoarchivado en una transacción por entidad** (`archiveTerminalRecords`): si la cascada fallaba, el padre
+     quedaba archivado con los hijos vivos y nunca se reintentaba.
+  4. **Panel lateral:** volver al valor anterior (A → B → A) no se guardaba, porque el dirty-check comparaba con lo
+     cargado al abrir. Ahora lo guardado pasa a ser la referencia (`record-panel.tsx`).
+  5. **Tablas:** al ordenar de forma descendente, los vacíos salían arriba; ahora van al final en los dos sentidos.
+  6. **⌘K:** una respuesta lenta de una búsqueda vieja (o llegada tras cerrar) ya no pisa la actual.
+  7. **Reordenar con ↑/↓ mantenido:** una sola escritura en vuelo; lo que se mueve mientras tanto se manda al acabar.
+  8. **Horas en UTC** en lo que pinta el servidor (actividad de Inicio, Sistema, fichas): `TZ=Europe/Rome` en el
+     contenedor web de los cuatro compose.
+  9. **«Hoy» en una zona:** la misma línea estaba copiada en una docena de sitios y no todas sobrevivían a una zona
+     inválida. Ahora es `dayIn(tz, at?)` en `@ct/domain` (`scheduling.ts`).
+  10. **El día de cambio de hora** duraba 24 h en `zonedDayRange`: el fin es ahora la medianoche de mañana (test con
+      el 25 de octubre en Roma).
+  11. **Facturas:** editar las notas de una factura ya no falla porque su colaboración o contrato cambiara de cliente
+      después; sólo se comprueban los enlaces que el PATCH toca.
+  12. **F24 vuelto a pagar** tras archivar su movimiento conserva la fecha de pago (antes pasaba a contar en el año
+      en que se reactivaba). Y cambiar la moneda de un vencimiento pagado cambia también la de su movimiento.
+  13. **Recursos:** `createResource` comprueba que el cliente elegido sea de la organización también cuando viene con
+      una colaboración sin cliente.
+  14. **No se crea una decisión ya sustituida o archivada**: el alta sólo admite `DRAFT`/`REVIEW`/`APPROVED`.
+  15. **Fechas con año de cinco cifras** (`20255-01-01`) son un 400 (`dateInput` acota 1900–9999) y los errores de
+      dato de Postgres (clase 22) salen como `INVALID_VALUE`, no como «Error interno».
+  16. **Worker:** el outbox se despacha de uno en uno con el vigilante a cero antes de cada evento (con Notion colgado,
+      veinte envíos seguidos mataban al worker), y el sync diario sólo se da por hecho después de encolarse. El pull
+      de Twenty falla si dice «hay más» sin cursor (antes devolvía media lista y la reconciliación archivaba el resto).
+  17. **Código muerto fuera:** `healthCheck`/`ping` de los cinco adaptadores y sus fakes (nadie los llamaba: la salud
+      sale del resultado del sync), `listOverduePayments`, `Input`/`Textarea`/`Select`, tres `*_SUGGESTIONS` sin uso,
+      el `KINDS` duplicado del calendario y dos dependencias de workspace que no se importaban.
+  18. **Twenty ya no pisa un cambio de etapa hecho durante el propio sync.** La lista de envíos pendientes se leía al
+      empezar; ahora el `UPDATE` de cada oportunidad lleva además `NOT EXISTS` sobre el outbox
+      (`pendingPushExists`, `outbox/index.ts`) y, si no escribe nada, la cuenta como saltada con el mismo motivo.
+  19. **Cobros y facturas archivadas:** un cobro enlazado a una factura que se archivó después se sigue pudiendo
+      editar (antes daba 404; la comprobación de «archivada» sólo se aplica al enlazar una factura nueva). Y
+      **restaurar un cobro** comprueba el tope de su factura en la misma transacción (`assertRestoredPaymentsFit`):
+      con uno de 1.000 € archivado y otro nuevo de 1.000 €, restaurar el primero dejaba la factura con 2.000
+      cobrados. Archivar una factura con cobros **no** se bloquea: el cobro conserva su enlace.
+- **Tests:** `tests/integration/review-f52.test.ts` (decisión aprobada por el sistema, decisión sustituida que se
+  purga, alta sustituida rechazada, factura editable, cobro de factura archivada, restauración que no cabe, guarda
+  del outbox en el `UPDATE`), `dateInput` y el día de 25 horas.
+- **Fuera, a propósito (menor):**
+  - Restos que sólo usan los tests (`assertSameOrg`, `completeTask`, `syncNotionDecisions`, `mapTwentyStage`), las
+    decisiones agrupadas por mes en UTC en `knowledge-views.ts` y la consulta de pendientes repetida en `home.ts`.
+
 ### F-51 · Lo que F-50 dejó sin probar ni leer: Notion de verdad, tests propios, la interfaz, ~60 rutas y la purga de «Por revisar» ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** la pregunta de la owner «¿se te quedó algo por revisar?» tras F-50, y los cinco puntos que salieron

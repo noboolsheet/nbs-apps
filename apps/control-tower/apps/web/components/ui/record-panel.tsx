@@ -407,6 +407,9 @@ export function RecordPanel() {
     } else {
       setSaveState('saved');
       setFailed(null);
+      // Lo guardado pasa a ser la referencia del dirty-check: si no, volver al valor de antes (B → A) no se enviaba
+      // y la base se quedaba con B.
+      setRaw((r) => (r ? { ...r, [f.name]: value === '' ? null : value } : r));
       setFieldErrors((e) => {
         if (!(f.name in e)) return e;
         const next = { ...e };

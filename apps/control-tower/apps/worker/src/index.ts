@@ -259,6 +259,7 @@ const outboxRegistry = makeOutboxRegistry(process.env, log);
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_JOBS_PER_TICK = 25;
+const OUTBOX_PER_TICK = 20; // el lote que antes reclamaba `dispatchOutboxOnce` de una vez
 // Liveness: el worker escribe un heartbeat al terminar cada tick; el healthcheck de Docker lo lee (observabilidad).
 // Un WATCHDOG interno sale con exit(1) si el paso ACTUAL del tick (outbox o un job) lleva más de STALL_MS → `restart: unless-stopped`
 // lo levanta (Compose no reinicia solo por "unhealthy"). Umbral generoso: un tick normal dura segundos; con el
@@ -313,7 +314,16 @@ async function tick(): Promise<void> {
   ticking = true;
   tickStartedAt = Date.now();
   try {
-    const dispatched = await dispatchOutboxOnce(db, outboxRegistry);
+    // Los eventos, de uno en uno y con el vigilante a cero antes de cada uno (lo mismo que los jobs, abajo): con
+    // Notion colgado, veinte envíos seguidos de 30 s pasaban de STALL_MS, el worker se mataba y los veinte se
+    // quedaban en PROCESSING gastando intentos.
+    let dispatched = 0;
+    for (let i = 0; i < OUTBOX_PER_TICK; i++) {
+      tickStartedAt = Date.now();
+      writeHeartbeat();
+      if ((await dispatchOutboxOnce(db, outboxRegistry, 1)) === 0) break;
+      dispatched++;
+    }
     let processed = 0;
     for (let i = 0; i < MAX_JOBS_PER_TICK; i++) {
       // El vigilante mide cada job, no el tick: a las 7:00 los cinco syncs van seguidos en el mismo tick y juntos
@@ -418,9 +428,11 @@ async function tick(): Promise<void> {
       }
       const { date, hour } = localDateHour();
       if (hour >= SYNC_DAILY_HOUR && lastDailySyncDate !== date) {
-        lastDailySyncDate = date;
         try {
           const n = await enqueueScheduledSyncs(db, new Date(), dailySlotStart(date, SYNC_DAILY_HOUR, schedulerTz));
+          // Se da por hecho DESPUÉS de encolar: si la base fallaba en ese tick (el Mac despertando), el día se
+          // quedaba sin sync. Reintentar en el siguiente tick es seguro: el programador no duplica lo de hoy.
+          lastDailySyncDate = date;
           if (n > 0) log.info('daily syncs enqueued', { count: n, hour: SYNC_DAILY_HOUR, tz: schedulerTz });
         } catch (error) {
           log.error('sync scheduler failed', { error: error instanceof Error ? error.message : String(error) });

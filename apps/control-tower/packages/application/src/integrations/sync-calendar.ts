@@ -106,7 +106,10 @@ export function zonedDayRange(now: Date, tz?: string | null): { dayStart: Date; 
     day: '2-digit',
   }).format(now);
   const dayStart = zonedWallToUtc(`${today}T00:00:00`, zone);
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  // El fin es la medianoche de MAÑANA, no inicio + 24 h: los dos domingos de cambio de hora duran 23 y 25 horas.
+  const next = new Date(`${today}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const dayEnd = zonedWallToUtc(`${next.toISOString().slice(0, 10)}T00:00:00`, zone);
   return { dayStart, dayEnd, today };
 }
 

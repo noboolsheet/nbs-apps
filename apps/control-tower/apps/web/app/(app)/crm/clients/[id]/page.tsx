@@ -21,6 +21,7 @@ import { RecordLink } from '@/components/ui/record-link';
 import { t } from '@/lib/i18n';
 import { enumLabel } from '@/lib/labels';
 import { clientCrmDisplay } from '@/lib/client-crm-display';
+import { dayIn } from '@ct/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
     listInvoices(db, ctx.org, { clientId: client.id }), // M49: la facturación de este cliente
     getOrganization(db, ctx.org),
   ]);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  const today = dayIn(org.settings.timezone);
   // ADR-011: el resumen del cliente enseña lo que está en marcha con él — contratos en vigor y colaboraciones activas.
   const liveContracts = clientContracts.filter((c) => c.status === 'ACTIVE' || c.status === 'SIGNED');
   const activeProjects = clientProjects.filter((p) => p.status === 'ACTIVE' || p.status === 'BLOCKED' || p.status === 'WAITING' || p.status === 'REVIEW');

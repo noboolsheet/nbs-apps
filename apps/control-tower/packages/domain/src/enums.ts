@@ -105,8 +105,6 @@ export const PAYMENT_STATUS = ['PENDING', 'PAID'] as const;
  * Ninguno archiva solo: un contrato terminado es historia que se sigue consultando (como un pago cobrado).
  */
 export const CONTRACT_STATUS = ['DRAFT', 'SIGNED', 'ACTIVE', 'EXPIRED', 'TERMINATED'] as const;
-/** Tipos SUGERIDOS (etiqueta libre, sin CHECK): el usuario puede escribir otro. */
-export const CONTRACT_KIND_SUGGESTIONS = ['Contrato marco', 'Orden de servicio', 'Incarico professionale', 'Acuerdo de colaboración'] as const;
 
 /**
  * MariFer (M49, ADR-011). Una **factura** es una referencia manual a la emitida en el software de facturación
@@ -201,8 +199,6 @@ export type Priority = (typeof PRIORITY)[number];
 // Fase 8 (E-5) — activos por cliente/proyecto. STATUS y HOSTING cerrados; el TIPO es extensible (etiqueta libre).
 export const RESOURCE_STATUS = ['ACTIVE', 'IN_PROGRESS', 'PAUSED', 'RETIRED'] as const;
 export const RESOURCE_HOSTING = ['OWN', 'CLIENT', 'THIRD_PARTY'] as const;
-/** Tipos SUGERIDOS (no enforced): el usuario puede escribir una etiqueta nueva. */
-export const RESOURCE_TYPE_SUGGESTIONS = ['ACCESS', 'ACCOUNT', 'HOSTED_APP', 'INFRASTRUCTURE', 'DOMAIN', 'OTHER'] as const;
 export type SyncRunStatus = (typeof SYNC_RUN_STATUS)[number];
 export type LogArchiveKind = (typeof LOG_ARCHIVE_KIND)[number];
 export type PaymentDirection = (typeof PAYMENT_DIRECTION)[number];
@@ -225,8 +221,6 @@ export const REVIEW_ITEM_STATUS = ['TO_REVIEW', 'REVIEWING', 'REVIEWED', 'DISCAR
 export const REVIEW_ITEM_KIND_SUGGESTIONS = ['ARTICLE', 'VIDEO', 'BOOK', 'PODCAST', 'COURSE', 'THREAD', 'OTHER'] as const;
 export type LearningStatus = (typeof LEARNING_STATUS)[number];
 export type ReviewItemStatus = (typeof REVIEW_ITEM_STATUS)[number];
-/** Sugerencias de "tipo" de item de learning (no enforced): el usuario puede escribir una etiqueta nueva. */
-export const LEARNING_KIND_SUGGESTIONS = ['COURSE', 'SKILL', 'TOPIC', 'ROADMAP', 'SINGLE RESOURCE'] as const;
 /** Sectores SUGERIDOS, compartidos por la Library (knowledge_items.sector) y el Learning Path. Etiqueta libre. */
 export const SECTOR_SUGGESTIONS = [
   'Programación',

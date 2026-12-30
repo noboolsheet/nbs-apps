@@ -14,6 +14,7 @@ import { t, type MessageKey } from '@/lib/i18n';
 import { formatDate, formatMoney } from '@/lib/i18n/format';
 import { ViewSwitch } from '@/components/ui/view-switch';
 import { clientFigures, moneyText, moneyValue, type ClientFigures } from '@/lib/crm-summary';
+import { dayIn } from '@ct/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +52,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     view === 'general' ? Promise.resolve([]) : listInvoices(db, ctx.org, {}),
     getOrganization(db, ctx.org),
   ]);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  const today = dayIn(org.settings.timezone);
   const figures = clientFigures({ opps, projects, invoices, today });
   const fig = (id: string): ClientFigures | undefined => figures.get(id);
   const money = (m: ClientFigures['pipeline'] | undefined) => moneyText(m, formatMoney);

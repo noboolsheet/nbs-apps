@@ -9,7 +9,6 @@ import { withTimeout } from '../http';
 export type CalendarRawEvent = { id: string; [key: string]: unknown };
 
 export interface CalendarDataSource {
-  ping(): Promise<boolean>;
   events(): Promise<CalendarRawEvent[]>;
 }
 
@@ -58,18 +57,6 @@ export class HttpCalendarDataSource implements CalendarDataSource {
 
   private eventsPath(calendarId: string): string {
     return `${this.baseUrl}/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
-  }
-
-  async ping(): Promise<boolean> {
-    const calendarId = this.calendarIds[0];
-    if (!calendarId) return false;
-    try {
-      const params = new URLSearchParams({ maxResults: '1', timeMin: this.timeMin, timeMax: this.timeMax });
-      const res = await this.f(`${this.eventsPath(calendarId)}?${params.toString()}`, { headers: await this.headers() });
-      return res.ok;
-    } catch {
-      return false;
-    }
   }
 
   async events(): Promise<CalendarRawEvent[]> {

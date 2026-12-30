@@ -14,6 +14,7 @@ import {
   projectAssets,
 } from '@ct/db/schema';
 import {
+  dayIn,
   deriveProjectHealthDetail,
   computeProgress,
   ACTIVE_TASK_STATUSES,
@@ -92,7 +93,7 @@ async function taskCountsByProject(db: Database, ctx: OrgContext) {
 
 /** Hoy en la zona de la organización (`YYYY-MM-DD`), el mismo «hoy» que Inicio y las tareas vencidas. */
 async function orgTodayOf(db: Database, ctx: OrgContext): Promise<string> {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: await orgTimezoneOf(db, ctx) }).format(new Date());
+  return dayIn(await orgTimezoneOf(db, ctx));
 }
 
 function enrich(

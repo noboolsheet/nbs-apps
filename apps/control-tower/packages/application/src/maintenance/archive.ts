@@ -37,7 +37,7 @@ import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { isSystemActor, recordAudit } from '../audit/index';
 import { deleteNotesFor } from '../notes/index';
 import { emitOutbox } from '../outbox/index';
-import { archivedByOrigin, mapDbError, notFound } from '../errors';
+import { archivedByOrigin, invoiceOverpaid, mapDbError, notFound } from '../errors';
 import { LIST_LIMIT } from '../list-limit';
 import { logger } from '@ct/shared';
 
@@ -195,6 +195,30 @@ export async function cascadeArchive(
   return touched;
 }
 
+/**
+ * Un cobro archivado deja hueco en su factura y otro puede ocuparlo. Restaurarlo después contaba los dos: la factura
+ * de 1.000 € quedaba con 2.000 cobrados. Se comprueba el tope con lo ya restaurado, dentro de la transacción, y si
+ * se pasa, la restauración entera se deshace.
+ */
+async function assertRestoredPaymentsFit(db: DbOrTx, ctx: OrgContext, paymentIds: string[]): Promise<void> {
+  const over = await db
+    .select({ id: invoices.id })
+    .from(invoices)
+    .innerJoin(payments, and(eq(payments.invoiceId, invoices.id), isNull(payments.archivedAt)))
+    .where(
+      and(
+        orgEq(invoices.organizationId, ctx),
+        inArray(
+          invoices.id,
+          db.select({ id: payments.invoiceId }).from(payments).where(inArray(payments.id, paymentIds)),
+        ),
+      ),
+    )
+    .groupBy(invoices.id, invoices.total)
+    .having(sql`sum(${payments.amount}) > ${invoices.total} + 0.005`);
+  if (over.length > 0) throw invoiceOverpaid();
+}
+
 /** Aplica `archivedAt = value` a las filas seleccionadas (value=Date → archiva; null → restaura). */
 async function setArchived(
   db: Database,
@@ -244,6 +268,7 @@ async function setArchived(
           // Restaurar va de uno en uno: cada padre se archivó en un momento distinto y sólo sus hijos de ESA marca
           // vuelven con él (un hijo archivado por su cuenta se queda archivado).
           for (const b of before) await cascadeArchive(tx, ctx, entityType, [String(b.id)], null, b.archivedAt);
+          if (entityType === 'payment') await assertRestoredPaymentsFit(tx, ctx, rows.map((r) => String(r.id)));
         } else {
           await cascadeArchive(tx, ctx, entityType, rows.map((r) => String(r.id)), value);
         }
@@ -326,8 +351,30 @@ async function deleteDependents(db: DbOrTx, ctx: OrgContext, entityType: string,
         .update(projects)
         .set({ currentPhaseId: null })
         .where(and(eq(projects.id, id), orgEq(projects.organizationId, ctx)));
+      {
+        // Las notas de sus fases son polimórficas: sin FK que las arrastre, se quedarían huérfanas.
+        const phaseIds = (
+          await db.select({ id: projectPhases.id }).from(projectPhases).where(eq(projectPhases.projectId, id))
+        ).map((r) => r.id);
+        await deleteNotesFor(db, ctx, 'project_phase', phaseIds);
+      }
       await db.delete(projectPhases).where(eq(projectPhases.projectId, id));
       await db.delete(projectAssets).where(eq(projectAssets.projectId, id));
+      break;
+    case 'decision':
+      // La que la reemplaza sigue viva y apunta aquí (FK sin ON DELETE): sin soltarla, una decisión SUPERSEDED
+      // —estado terminal, se autoarchiva— quedaba bloqueada en la purga para siempre.
+      await db
+        .update(decisions)
+        .set({ supersedesDecisionId: null })
+        .where(and(eq(decisions.supersedesDecisionId, id), orgEq(decisions.organizationId, ctx)));
+      break;
+    case 'knowledge_item':
+      // Igual con un «Por revisar» que se promovió a este ítem: conserva el registro, pierde el enlace.
+      await db
+        .update(reviewItems)
+        .set({ knowledgeItemId: null })
+        .where(and(eq(reviewItems.knowledgeItemId, id), orgEq(reviewItems.organizationId, ctx)));
       break;
     case 'asset':
       await db.delete(projectAssets).where(eq(projectAssets.assetId, id));
@@ -661,34 +708,39 @@ export async function archiveTerminalRecords(
     if (!meta || statuses.length === 0) continue;
     const c = meta.table as unknown as ArchivableCols & { status: AnyPgColumn; updatedAt: AnyPgColumn };
     try {
-      const rows = (await db
-        .update(meta.table)
-        .set({ archivedAt: now })
-        .where(
-          and(
-            orgEq(c.organizationId, ctx),
-            isNull(c.archivedAt),
-            inArray(c.status, [...statuses]),
-            lt(c.updatedAt, cutoff),
-          ),
-        )
-        .returning({ id: c.id, name: meta.nameCol, status: c.status })) as {
-        id: string;
-        name: string | null;
-        status: string;
-      }[];
-      if (rows.length === 0) continue;
-      for (const r of rows) {
-        await recordAudit(db, ctx, {
-          action: 'ARCHIVE',
-          entityType,
-          entityId: String(r.id),
-          metadata: { reason: 'terminal-status', status: r.status, name: r.name, olderThanDays: days },
-        });
-      }
-      await cascadeArchive(db, ctx, entityType, rows.map((r) => String(r.id)), now);
-      byEntity[entityType] = rows.length;
-      archived += rows.length;
+      // En una transacción: si la cascada fallaba, el padre quedaba archivado con sus hijos vivos, el siguiente
+      // barrido ya no lo veía (filtra `archived_at IS NULL`) y su purga se bloqueaba para siempre.
+      const count = await db.transaction(async (tx) => {
+        const rows = (await tx
+          .update(meta.table)
+          .set({ archivedAt: now })
+          .where(
+            and(
+              orgEq(c.organizationId, ctx),
+              isNull(c.archivedAt),
+              inArray(c.status, [...statuses]),
+              lt(c.updatedAt, cutoff),
+            ),
+          )
+          .returning({ id: c.id, name: meta.nameCol, status: c.status })) as {
+          id: string;
+          name: string | null;
+          status: string;
+        }[];
+        for (const r of rows) {
+          await recordAudit(tx, ctx, {
+            action: 'ARCHIVE',
+            entityType,
+            entityId: String(r.id),
+            metadata: { reason: 'terminal-status', status: r.status, name: r.name, olderThanDays: days },
+          });
+        }
+        if (rows.length > 0) await cascadeArchive(tx, ctx, entityType, rows.map((r) => String(r.id)), now);
+        return rows.length;
+      });
+      if (count === 0) continue;
+      byEntity[entityType] = count;
+      archived += count;
     } catch (e) {
       // Una entidad que falle no puede tumbar el barrido de las demás (mismo criterio que la purga).
       logger.warn('autoarchivado por estado: entidad omitida', {

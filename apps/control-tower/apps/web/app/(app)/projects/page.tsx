@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ViewSwitch } from '@/components/ui/view-switch';
 import { PROJECT_VIEWS, boardColumns, buildTimeline, parseProjectView, type ProjectView } from '@/lib/project-views';
 import { formatDate } from '@/lib/i18n/format';
+import { dayIn } from '@ct/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,7 +63,7 @@ export default async function ProjectsPage({
   const tab = sp.tab ?? 'Active'; // sin query → Activos (vista por defecto)
   const view = parseProjectView(sp.view);
   const rows = all.filter((p) => matchesTab(p, tab));
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  const today = dayIn(org.settings.timezone);
   // La URL de una pestaña o una vista conserva la otra mitad (`?tab=` y `?view=` son independientes).
   const qs = (next: { tab?: string; view?: ProjectView }) => {
     const q = new URLSearchParams();

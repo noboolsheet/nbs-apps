@@ -1,6 +1,18 @@
 import type { TaskStatus } from './enums';
 
 /**
+ * El día (`YYYY-MM-DD`) de `at` en la zona `tz` —por defecto, hoy—. Sin zona, o con una que `Intl` no conoce, cae
+ * a UTC en vez de tirar la página: era la misma línea copiada en una docena de sitios, y no todas la protegían.
+ */
+export function dayIn(tz: string | null | undefined, at: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+  } catch {
+    return at.toISOString().slice(0, 10);
+  }
+}
+
+/**
  * Clasificación de tareas por fecha para las vistas de trabajo (Fase 4).
  * Las fechas son cadenas ISO `YYYY-MM-DD`, así que la comparación lexicográfica equivale a la temporal.
  */

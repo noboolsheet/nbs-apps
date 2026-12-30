@@ -17,7 +17,6 @@
     "@better-auth/utils": "^0.4.2",
     "@ct/domain": "workspace:*",
     "@ct/shared": "workspace:*",
-    "@ct/validation": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "postgres": "^3.4.5",
     "tsx": "^4.19.2"

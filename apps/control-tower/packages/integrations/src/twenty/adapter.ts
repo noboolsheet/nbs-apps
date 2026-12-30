@@ -1,4 +1,4 @@
-import type { IntegrationAdapter, HealthResult, CrmPullResult } from '../types';
+import type { IntegrationAdapter, CrmPullResult } from '../types';
 import type { TwentyDataSource } from './client';
 import {
   mapCompany,
@@ -26,15 +26,6 @@ export class TwentyAdapter implements IntegrationAdapter {
     /** Campo de **roles de relación de las empresas** (`configuration.fields.companyRelationshipRoles`). */
     private readonly companyRolesField: string | undefined = DEFAULT_COMPANY_ROLES_FIELD,
   ) {}
-
-  async healthCheck(): Promise<HealthResult> {
-    try {
-      const ok = await this.source.ping();
-      return ok ? { status: 'HEALTHY' } : { status: 'ERROR', message: 'ping failed' };
-    } catch (e) {
-      return { status: 'ERROR', message: e instanceof Error ? e.message : 'unknown error' };
-    }
-  }
 
   async pull(): Promise<CrmPullResult> {
     const [companies, people, opportunities, tasks] = await Promise.all([

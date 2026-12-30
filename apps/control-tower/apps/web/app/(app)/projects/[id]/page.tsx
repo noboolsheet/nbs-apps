@@ -43,6 +43,7 @@ import { RecordNotes } from '@/components/ui/record-notes';
 import { RecordHistory } from '@/components/ui/record-history';
 import { RECORDS } from '@/lib/record-registry';
 import { projectDates } from '@/lib/project-dates';
+import { dayIn } from '@ct/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,7 +83,7 @@ export default async function ProjectDetailPage({
     listInvoices(db, ctx.org, { projectId: project.id }), // M49: lo facturado y cobrado de esta colaboración
     getOrganization(db, ctx.org),
   ]);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  const today = dayIn(org.settings.timezone);
   // Facturado / cobrado / pendiente por moneda (sin las anuladas). Junto a lo acordado, dice cuánto queda por facturar.
   const money = new Map<string, { invoiced: number; paid: number; outstanding: number }>();
   for (const inv of projectInvoices) {

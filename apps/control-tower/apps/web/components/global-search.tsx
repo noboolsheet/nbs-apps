@@ -161,6 +161,8 @@ export function GlobalSearch() {
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  // Sólo pinta la respuesta de la ÚLTIMA búsqueda: «ac» puede llegar después que «acme» (o tras cerrar).
+  const searchSeq = useRef(0);
   const actions = useMemo(() => paletteActions(), []);
 
   // ⌘K / Ctrl+K abre y cierra; el atajo `/` (lib/shortcuts) la abre con un evento.
@@ -186,6 +188,7 @@ export function GlobalSearch() {
       const id = setTimeout(() => inputRef.current?.focus(), 0);
       return () => clearTimeout(id);
     }
+    searchSeq.current++; // una respuesta que llegue tras cerrar ya no rellena la lista
     setQ('');
     setGroups([]);
     setTypeFilter(null);
@@ -195,17 +198,19 @@ export function GlobalSearch() {
   }, [open]);
 
   const runSearch = useCallback(async (query: string) => {
+    const seq = ++searchSeq.current;
     if (query.trim().length === 0) {
       setGroups([]);
+      setLoading(false);
       return;
     }
     setLoading(true);
     try {
       const res = await fetch(`/api/v1/search?q=${encodeURIComponent(query)}`);
-      const json = (await res.json()) as { data?: { groups: Group[] } };
-      setGroups(json.data?.groups ?? []);
+      const json = (await res.json().catch(() => ({}))) as { data?: { groups: Group[] } };
+      if (seq === searchSeq.current) setGroups(json.data?.groups ?? []);
     } finally {
-      setLoading(false);
+      if (seq === searchSeq.current) setLoading(false);
     }
   }, []);
 

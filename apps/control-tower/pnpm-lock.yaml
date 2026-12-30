@@ -156,9 +156,6 @@ importers:
       '@ct/shared':
         specifier: workspace:*
         version: link:../shared
-      '@ct/validation':
-        specifier: workspace:*
-        version: link:../validation
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.2(kysely@0.29.5)(postgres@3.4.9)
@@ -184,9 +181,6 @@ importers:
       '@ct/domain':
         specifier: workspace:*
         version: link:../domain
-      '@ct/shared':
-        specifier: workspace:*
-        version: link:../shared
 
   packages/shared: {}
 

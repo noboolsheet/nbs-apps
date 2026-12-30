@@ -54,9 +54,6 @@ class FixtureNotion implements NotionDataSource {
   createdCalls = 0;
   updatedCalls = 0;
   constructor(public store: NotionPage[]) {}
-  async ping() {
-    return true;
-  }
   async retrieveDatabase(): Promise<NotionDatabaseInfo> {
     return { titlePropName: 'Name', propertyTypes: {} };
   }

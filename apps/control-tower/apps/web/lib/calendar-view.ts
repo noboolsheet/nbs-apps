@@ -1,10 +1,9 @@
 import type { CalendarItemKind } from '@ct/application';
+import { KINDS } from './calendar-kinds';
 
 /** Vistas del Calendario (plan UI/UX, fase 5). Mes es la de siempre; Semana y Día, cuadrícula horaria; Agenda, lista. */
 export const CALENDAR_VIEWS = ['month', 'week', 'day', 'agenda'] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
-
-const KINDS: CalendarItemKind[] = ['event', 'task', 'fiscal', 'contract_end', 'invoice_due'];
 
 export function parseCalendarView(v: string | undefined): CalendarView {
   return (CALENDAR_VIEWS as readonly string[]).includes(v ?? '') ? (v as CalendarView) : 'month';

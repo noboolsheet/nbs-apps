@@ -131,9 +131,6 @@ describe('F-49 #2 — el vencimiento sigue al estado de su movimiento', () => {
 
 class Source implements TwentyDataSource {
   constructor(public data: { companies: TwentyRawRecord[]; people: TwentyRawRecord[]; opportunities: TwentyRawRecord[] }) {}
-  async ping() {
-    return true;
-  }
   async companies() {
     return this.data.companies;
   }

@@ -18,6 +18,13 @@ describe('zonedDayRange', () => {
     expect(dayEnd.toISOString()).toBe('2026-08-14T04:00:00.000Z');
   });
 
+  it('Europe/Rome, domingo de cambio a invierno: el día dura 25 horas', () => {
+    const now = new Date('2026-10-25T12:00:00Z');
+    const { dayStart, dayEnd } = zonedDayRange(now, 'Europe/Rome');
+    expect(dayStart.toISOString()).toBe('2026-10-24T22:00:00.000Z'); // 00:00 CEST
+    expect(dayEnd.toISOString()).toBe('2026-10-25T23:00:00.000Z'); // 00:00 CET del lunes
+  });
+
   it('America/Los_Angeles: cruce de día (instante que aún es "ayer" local)', () => {
     const now = new Date('2026-08-13T02:00:00Z'); // 19:00 del 12 en LA (PDT, UTC-7)
     const { dayStart, today } = zonedDayRange(now, 'America/Los_Angeles');

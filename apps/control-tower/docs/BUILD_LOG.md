@@ -53,10 +53,33 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > lectura de las rutas pequeñas y de los tests. Y el **sync diario ya no se salta días** (contaba 20 h, ahora desde las 7
 > de hoy): el próximo, mañana 31 a las 7 de Roma si el Mac está despierto; si no, en cuanto despierte.
 >
-> **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
+> **Pasada de limpieza (F-52): cerrada.** Diecinueve arreglos (decisiones de Notion que no entraban, purgas bloqueadas,
+> panel que no guardaba el valor de vuelta, horas en UTC, worker que se mataba con Notion colgado, Twenty que pisaba
+> una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
+> código muerto fuera. Lo menor que queda está al final de F-52.
+>
+> **Abierto en el backlog:** F-52 (restos menores) · E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Pasada de limpieza con ponytail: diecinueve arreglos (F-52)
+
+- **Pedido de la owner:** «utiliza ponytail para hacer una pasada por el código buscando errores y bugs; haz una
+  limpieza general». Detalle de cada arreglo en `FINDINGS_AND_DEFERRED.md` § F-52.
+- **Datos:** decisión aprobada importada por el sistema, purga de decisiones sustituidas y de ítems con «Por revisar»,
+  notas de fases, autoarchivado en transacción, facturas editables, fecha y moneda de los F24 pagados, cliente de los
+  recursos, alta de decisiones sólo en estados de partida, fechas imposibles como 400.
+- **Interfaz:** panel (A → B → A), vacíos al final al ordenar, ⌘K sin respuestas viejas, reordenar sin carreras,
+  `TZ=Europe/Rome` en el contenedor web.
+- **Worker e integraciones:** outbox de uno en uno bajo el vigilante, sync diario marcado tras encolar, Twenty sin
+  cursor es error, el `UPDATE` de oportunidades del sync mira el outbox en la misma escritura, día de 25 horas.
+- **Segunda tanda (pedido de la owner: «arregla los errores importantes que se te hayan quedado»):** lo de Twenty de
+  arriba, cobros de facturas archivadas editables y restaurar un cobro comprueba el tope de su factura.
+- **Limpieza:** `dayIn` en `@ct/domain` sustituye doce copias; fuera `healthCheck`/`ping`, `listOverduePayments`,
+  `Input`/`Textarea`/`Select`, tres listas de sugerencias y dos dependencias sin uso.
+- **Verificado:** typecheck · lint · unit 311 · integración 328 · build. **No** se pasó el e2e ni
+  `uiux-run.sh`: el contenedor web sigue con la imagen anterior.
 
 ## 2026-12-30 — Lo que F-50 dejó sin probar ni leer: los cinco puntos (F-51)
 

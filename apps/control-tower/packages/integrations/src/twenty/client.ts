@@ -9,7 +9,6 @@ import { withTimeout } from '../http';
 export type TwentyRawRecord = { id: string; [key: string]: unknown };
 
 export interface TwentyDataSource {
-  ping(): Promise<boolean>;
   companies(): Promise<TwentyRawRecord[]>;
   people(): Promise<TwentyRawRecord[]>;
   opportunities(): Promise<TwentyRawRecord[]>;
@@ -77,6 +76,10 @@ export class HttpTwentyDataSource implements TwentyDataSource {
       all.push(...records);
       const pageInfo = (json as { pageInfo?: { hasNextPage?: boolean; endCursor?: string } } | undefined)?.pageInfo;
       if (!pageInfo?.hasNextPage || !pageInfo.endCursor) {
+        // «Hay más» sin cursor para pedirlo también es media lista: el sync archivaría el resto.
+        if (pageInfo?.hasNextPage) {
+          throw new Error(`Twenty ${resource}: la respuesta dice que hay más páginas pero no trae endCursor`);
+        }
         if (!pageInfo && records.length >= PAGE_SIZE) {
           throw new Error(
             `Twenty ${resource}: la respuesta no trae pageInfo y la página viene llena (${records.length}); ` +
@@ -104,14 +107,6 @@ export class HttpTwentyDataSource implements TwentyDataSource {
     }
   }
 
-  async ping(): Promise<boolean> {
-    try {
-      await this.get('/rest/companies?limit=1');
-      return true;
-    } catch {
-      return false;
-    }
-  }
   async companies(): Promise<TwentyRawRecord[]> {
     return this.getAllPages('companies');
   }

@@ -35,11 +35,10 @@ export async function createResource(db: Database, ctx: OrgContext, input: unkno
   requireCan(ctx.role, 'write');
   const data = createResourceSchema.parse(input);
   let clientId = data.clientId ?? null;
-  if (data.projectId) {
-    clientId = (await resolveClientFromProject(db, ctx, data.projectId)) ?? clientId; // denormaliza
-  } else if (clientId) {
-    await assertClientInOrg(db, ctx, clientId);
-  }
+  const fromProject = data.projectId ? await resolveClientFromProject(db, ctx, data.projectId) : null;
+  clientId = fromProject ?? clientId; // denormaliza
+  // El que no viene de la colaboración lo eligió quien llama: hay que comprobar que es de su organización.
+  if (clientId && clientId !== fromProject) await assertClientInOrg(db, ctx, clientId);
   try {
     return await db.transaction(async (tx) => {
       const [row] = await tx

@@ -81,7 +81,9 @@ export const createDecisionSchema = z.object({
   context: optionalText,
   decision: z.string().trim().min(1).max(20000),
   rationale: optionalText,
-  status: z.enum(DECISION_STATUS).default('DRAFT'),
+  // Sólo los estados de partida: SUPERSEDED necesita a quien la reemplaza (lo pone `supersedesDecisionId` en la
+  // edición, F-49 #9) y ARCHIVED ya no es un estado elegible.
+  status: z.enum(['DRAFT', 'REVIEW', 'APPROVED']).default('DRAFT'),
   projectId: z.string().uuid().optional(),
   serviceId: z.string().uuid().optional(),
 });

@@ -15,7 +15,6 @@ function isFolder(f: DriveRawFile): boolean {
 }
 
 export interface DriveDataSource {
-  ping(): Promise<boolean>;
   files(): Promise<DriveRawFile[]>;
 }
 
@@ -53,15 +52,6 @@ export class HttpDriveDataSource implements DriveDataSource {
 
   private async headers(): Promise<Record<string, string>> {
     return { Authorization: `Bearer ${await this.token()}`, Accept: 'application/json' };
-  }
-
-  async ping(): Promise<boolean> {
-    try {
-      const res = await this.f(`${this.baseUrl}/drive/v3/about?fields=user`, { headers: await this.headers() });
-      return res.ok;
-    } catch {
-      return false;
-    }
   }
 
   /** Lista los hijos DIRECTOS de una carpeta (o todo lo accesible si `folderId` es undefined), paginado. */

@@ -49,7 +49,6 @@ describe('gcalendar adapter', () => {
   it('deja fuera la «ubicación de trabajo», que no es una cita (F-50)', async () => {
     const ev = (id: string, eventType?: string) => ({ id, summary: id, start: { date: '2026-12-30' }, end: { date: '2026-12-31' }, eventType });
     const adapter = new CalendarAdapter({
-      ping: async () => true,
       events: async () => [ev('Casa', 'workingLocation'), ev('Vacaciones', 'outOfOffice'), ev('Reunión', 'default'), ev('Sin tipo')],
     } as never);
     expect((await adapter.pull()).events.map((e) => e.title)).toEqual(['Vacaciones', 'Reunión', 'Sin tipo']);

@@ -32,7 +32,6 @@ const rootDb = getDb();
 /** Fake que solo captura los update(); el resto no se usa en estas pruebas. */
 class CapturingSource implements TwentyDataSource {
   calls: { resource: string; id: string; body: Record<string, unknown> }[] = [];
-  async ping() { return true; }
   async companies(): Promise<TwentyRawRecord[]> { return []; }
   async people(): Promise<TwentyRawRecord[]> { return []; }
   async opportunities(): Promise<TwentyRawRecord[]> { return []; }

@@ -21,7 +21,6 @@ export interface NotionDatabaseInfo {
 }
 
 export interface NotionDataSource {
-  ping(): Promise<boolean>;
   /** Esquema de una base de datos (para descubrir el nombre real de la propiedad título). */
   retrieveDatabase(databaseId: string): Promise<NotionDatabaseInfo>;
   /** Todas las filas de una base de datos (paginado). */
@@ -60,19 +59,6 @@ export class HttpNotionDataSource implements NotionDataSource {
       'Notion-Version': this.version,
       'Content-Type': 'application/json',
     };
-  }
-
-  async ping(): Promise<boolean> {
-    try {
-      const res = await this.f(`${this.baseUrl}/v1/search`, {
-        method: 'POST',
-        headers: this.headers(),
-        body: JSON.stringify({ page_size: 1 }),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
   }
 
   private async body(res: Response): Promise<string> {

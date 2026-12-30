@@ -10,6 +10,7 @@ import { HourGrid } from '@/components/calendar/hour-grid';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDate } from '@/lib/i18n/format';
 import { t, type MessageKey } from '@/lib/i18n';
+import { dayIn } from '@ct/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +39,7 @@ export default async function CalendarPage({
   // «Hoy» en la zona horaria de la organización, como en el resto de vistas.
   const org = await getOrganization(getDb(), ctx.org);
   const tz = org.settings.timezone || 'UTC';
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());
+  const today = dayIn(tz);
   const anchor = parseIsoDay(sp.date) ?? today;
 
   const weeks = view === 'month' ? monthGrid(anchor) : view === 'week' ? [weekDays(anchor)] : [];

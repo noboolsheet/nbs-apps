@@ -9,7 +9,13 @@ import { z } from 'zod';
  */
 const filled = z.union([z.string().trim().min(1), z.number(), z.date()]);
 
-export const dateInput = () => filled.pipe(z.coerce.date());
+// El año acotado: `<input type=date>` deja teclear `20255-01-01`, `Date` lo acepta y Postgres lo rechazaba con un 500.
+export const dateInput = () =>
+  filled.pipe(
+    z.coerce.date().refine((d) => d.getUTCFullYear() >= 1900 && d.getUTCFullYear() <= 9999, {
+      message: 'Fecha fuera de rango',
+    }),
+  );
 
 export function numberInput<T extends z.ZodTypeAny>(inner: T) {
   return z.union([z.string().trim().min(1), z.number()]).pipe(inner);

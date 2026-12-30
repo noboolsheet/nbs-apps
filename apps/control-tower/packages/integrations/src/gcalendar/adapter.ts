@@ -1,4 +1,4 @@
-import type { CalendarSourceAdapter, HealthResult, CalendarPullResult } from '../types';
+import type { CalendarSourceAdapter, CalendarPullResult } from '../types';
 import type { CalendarDataSource } from './client';
 import { mapCalendarEvent } from './mapper';
 
@@ -6,15 +6,6 @@ import { mapCalendarEvent } from './mapper';
 export class CalendarAdapter implements CalendarSourceAdapter {
   readonly provider = 'GCALENDAR';
   constructor(private readonly source: CalendarDataSource) {}
-
-  async healthCheck(): Promise<HealthResult> {
-    try {
-      const ok = await this.source.ping();
-      return ok ? { status: 'HEALTHY' } : { status: 'ERROR', message: 'ping failed' };
-    } catch (e) {
-      return { status: 'ERROR', message: e instanceof Error ? e.message : 'unknown error' };
-    }
-  }
 
   async pull(): Promise<CalendarPullResult> {
     const events = await this.source.events();

@@ -50,11 +50,19 @@ async function assertInvoiceCollectable(
   currencyCode: string,
   clientId: string | null | undefined,
   exceptPaymentId?: string,
+  /** El cobro ya estaba enlazado a esta factura: editarlo no puede fallar porque la factura se archivara después. */
+  alreadyLinked = false,
 ): Promise<string> {
   const [inv] = await db
     .select({ id: invoices.id, clientId: invoices.clientId, status: invoices.status, total: invoices.total, currencyCode: invoices.currencyCode })
     .from(invoices)
-    .where(and(eq(invoices.id, invoiceId), orgEq(invoices.organizationId, ctx), isNull(invoices.archivedAt)));
+    .where(
+      and(
+        eq(invoices.id, invoiceId),
+        orgEq(invoices.organizationId, ctx),
+        alreadyLinked ? undefined : isNull(invoices.archivedAt),
+      ),
+    );
   if (!inv) throw notFound('invoice');
   if (inv.status === 'CANCELLED' || (clientId && clientId !== inv.clientId)) throw invoiceNotCollectable();
   if (currencyCode !== inv.currencyCode) throw invoiceCurrencyMismatch();
@@ -180,6 +188,7 @@ export async function updatePayment(db: Database, ctx: OrgContext, id: string, i
       data.currencyCode ?? current.currencyCode,
       nextClientId,
       id,
+      nextInvoiceId === current.invoiceId,
     );
     if (!nextClientId) data.clientId = invoiceClient;
   }
@@ -335,13 +344,4 @@ export async function pendingPaymentTotals(db: Database, ctx: OrgContext) {
     total: Number(r.total ?? 0),
     count: Number(r.n),
   }));
-}
-
-/**
- * Pagos **retrasados**: pendientes cuya fecha prevista ya pasó. `todayIso` se recibe (no se calcula aquí) porque el
- * "hoy" depende de la zona horaria de la organización, igual que en las tareas vencidas.
- */
-export async function listOverduePayments(db: Database, ctx: OrgContext, todayIso: string): Promise<PaymentRow[]> {
-  const all = await listPayments(db, ctx, { status: 'PENDING' });
-  return all.filter((p) => p.dueDate != null && p.dueDate < todayIso);
 }

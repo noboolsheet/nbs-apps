@@ -32,9 +32,6 @@ async function makeOrg(tx: typeof db): Promise<OrgContext> {
 
 class FixtureGit implements GitDataSource {
   constructor(private data: GitRawRepo[]) {}
-  async ping() {
-    return true;
-  }
   async repos() {
     return this.data;
   }

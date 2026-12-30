@@ -27,7 +27,6 @@ const SIN_TOPE_A_PROPOSITO: Record<string, string> = {
   listResourcesByClient: 'recursos de un cliente',
   listResourcesByProject: 'recursos de un proyecto',
   // Derivada de otra lista que SÍ tiene techo (filtra en JS lo que devuelve `listPayments`).
-  listOverduePayments: 'filtra lo que devuelve `listPayments`, que es quien pone el tope',
   // Configuración: son unidades, no datos que crezcan.
   listInboxChannels: 'canales de captura configurados',
   listIntegrations: 'cinco proveedores',

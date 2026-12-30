@@ -32,20 +32,36 @@ export function useReorder(entityType: string | undefined, ids: string[]) {
 
   const current = order ?? ids;
 
+  // Una sola escritura en vuelo: mantener ↑ pulsado lanza una por repetición de tecla, y si llegaban
+  // desordenadas se guardaba un orden viejo. Lo que se mueve mientras tanto se manda al acabar (sólo el último).
+  const inFlight = useRef(false);
+  const queued = useRef<string[] | null>(null);
+
   const persist = useCallback(
     async (next: string[]) => {
       if (!entityType) return;
       setOrder(next); // optimista
-      setBusy(true);
-      setError(null);
-      const res = await postJson('/api/v1/reorder', { entityType, ids: next });
-      setBusy(false);
-      if (res.error) {
-        setError(res.error.message);
-        setOrder(null); // vuelve al orden del servidor: no se finge que se guardó
+      if (inFlight.current) {
+        queued.current = next;
         return;
       }
-      router.refresh();
+      inFlight.current = true;
+      setBusy(true);
+      setError(null);
+      let failed = false;
+      for (let send: string[] | null = next; send; send = queued.current, queued.current = null) {
+        const res = await postJson('/api/v1/reorder', { entityType, ids: send });
+        if (res.error) {
+          failed = true;
+          queued.current = null;
+          setError(res.error.message);
+          setOrder(null); // vuelve al orden del servidor: no se finge que se guardó
+          break;
+        }
+      }
+      inFlight.current = false;
+      setBusy(false);
+      if (!failed) router.refresh();
     },
     [entityType, router],
   );

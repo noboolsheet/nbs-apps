@@ -51,9 +51,6 @@ class FixtureSource implements TwentyDataSource {
       tasks?: TwentyRawRecord[];
     },
   ) {}
-  async ping() {
-    return true;
-  }
   async companies() {
     return this.data.companies;
   }

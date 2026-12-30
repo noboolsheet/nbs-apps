@@ -39,6 +39,11 @@ export function mapDbError(error: unknown, context?: { entity?: string }): Error
       cause: error,
     });
   }
+  // Clase 22 (dato inválido: fecha imposible, `\u0000` en un texto, número desbordado): lo mandó quien llama, así
+  // que es un 400, no un «Error interno».
+  if (code?.startsWith('22')) {
+    return new AppError({ code: 'INVALID_VALUE', kind: 'VALIDATION', message: 'Valor no válido', cause: error });
+  }
   if (error instanceof AppError) return error;
   return new AppError({
     code: 'DB_ERROR',

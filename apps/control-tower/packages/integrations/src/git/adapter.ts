@@ -1,4 +1,4 @@
-import type { CodeSourceAdapter, HealthResult, CodePullResult } from '../types';
+import type { CodeSourceAdapter, CodePullResult } from '../types';
 import type { GitDataSource } from './client';
 import { mapRepo } from './mapper';
 
@@ -6,15 +6,6 @@ import { mapRepo } from './mapper';
 export class GitAdapter implements CodeSourceAdapter {
   readonly provider = 'GITHUB';
   constructor(private readonly source: GitDataSource) {}
-
-  async healthCheck(): Promise<HealthResult> {
-    try {
-      const ok = await this.source.ping();
-      return ok ? { status: 'HEALTHY' } : { status: 'ERROR', message: 'ping failed' };
-    } catch (e) {
-      return { status: 'ERROR', message: e instanceof Error ? e.message : 'unknown error' };
-    }
-  }
 
   async pull(): Promise<CodePullResult> {
     const repos = await this.source.repos();

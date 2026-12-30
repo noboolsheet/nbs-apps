@@ -1,4 +1,4 @@
-import { and, eq, lt, lte, gte, asc, desc, inArray, count, sql } from 'drizzle-orm';
+import { and, eq, lt, lte, gte, asc, desc, inArray, count, sql, type SQL } from 'drizzle-orm';
 import type { Database, DbOrTx } from '@ct/db';
 import { outboxEvents } from '@ct/db/schema';
 import { logger } from '@ct/shared';
@@ -187,6 +187,9 @@ export async function outboxStatusCounts(db: Database) {
   return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Record<string, number>;
 }
 
+/** Estados de un envío que todavía puede llegar (DISCARDED no: la owner lo dio por cerrado). */
+const PUSH_BLOCKING_STATUSES = ['PENDING', 'PROCESSING', 'FAILED'];
+
 /**
  * IDs de las entidades de `aggregateType` que tienen un push a `provider` **sin completar** (PENDING/PROCESSING o
  * FAILED). Lo usa el pull de Twenty para **no pisar un cambio local que todavía no ha llegado al origen**: si el
@@ -209,10 +212,24 @@ export async function pendingPushTargets(
         eq(outboxEvents.aggregateType, aggregateType),
         // DISCARDED queda fuera a propósito: es un envío que el owner dio por cerrado, así que ya no debe
         // impedir que el pull actualice esa entidad desde el origen.
-        inArray(outboxEvents.status, ['PENDING', 'PROCESSING', 'FAILED']),
+        inArray(outboxEvents.status, PUSH_BLOCKING_STATUSES),
       ),
     );
   return new Set(rows.map((r) => r.id));
+}
+
+/**
+ * La misma pregunta que `pendingPushTargets`, para UN registro y dentro de la escritura: el sync la pone en el
+ * `WHERE` de su `UPDATE`. La lista se lee al empezar el sync, y un cambio hecho mientras corría (segundos) se pisaba.
+ */
+export function pendingPushExists(organizationId: string, eventType: string, aggregateType: string, aggregateId: string): SQL {
+  return sql`exists (select 1 from ${outboxEvents} where ${and(
+    eq(outboxEvents.organizationId, organizationId),
+    eq(outboxEvents.eventType, eventType),
+    eq(outboxEvents.aggregateType, aggregateType),
+    eq(outboxEvents.aggregateId, aggregateId),
+    inArray(outboxEvents.status, PUSH_BLOCKING_STATUSES),
+  )})`;
 }
 
 /** Últimos envíos FALLIDOS (con su motivo), para poder verlos y reintentarlos desde la app. */

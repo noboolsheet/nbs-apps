@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getDb } from '@ct/db';
-import { priorityRank } from '@ct/domain';
+import { dayIn, priorityRank } from '@ct/domain';
 import { getBusinessOverview, getOrganization, listGoals, listProjects, listServices, listStrategicAreas } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { RecordLink } from '@/components/ui/record-link';
@@ -34,7 +34,7 @@ export default async function BusinessOverviewPage() {
     listProjects(db, ctx.org),
     getOrganization(db, ctx.org),
   ]);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  const today = dayIn(org.settings.timezone);
   const day = (d: Date | string | null) => (d ? new Date(d).toISOString().slice(0, 10) : null);
 
   const openGoals = goals

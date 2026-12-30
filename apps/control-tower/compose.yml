@@ -42,6 +42,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      # Las horas que pinta el servidor (formatDateTime sin zona) salían en UTC: una hora antes en Roma.
+      TZ: Europe/Rome
       DATABASE_URL: postgres://control_tower:control_tower@db:5432/control_tower
       APP_URL: http://localhost:4270
       BETTER_AUTH_URL: http://localhost:4270

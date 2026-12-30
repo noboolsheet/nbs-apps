@@ -9,6 +9,7 @@ import { isOpenOpp, moneyText, moneyValue, pipelineByColumn, upcomingCloses, typ
 import { enumLabel } from '@/lib/labels';
 import { t, tPlural } from '@/lib/i18n';
 import { formatDate, formatMoney } from '@/lib/i18n/format';
+import { dayIn } from '@ct/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export default async function CrmOverviewPage() {
     listOpportunities(db, ctx.org),
     getOrganization(db, ctx.org),
   ]);
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  const today = dayIn(org.settings.timezone);
   const open = opportunities.filter(isOpenOpp);
   // Sin la columna de cerradas (perdidas y ya incorporadas): una oportunidad abierta nunca está ahí, así que siempre
   // salía a cero.

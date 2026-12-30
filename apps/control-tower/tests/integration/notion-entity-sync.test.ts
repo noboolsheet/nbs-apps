@@ -50,9 +50,6 @@ class FixtureNotion implements NotionDataSource {
   createdCalls = 0;
   updatedCalls = 0;
   constructor(public store: NotionPage[]) {}
-  async ping() {
-    return true;
-  }
   /** Las propiedades que tiene la base: el push sólo manda las declaradas (con `{}` no mandaba nada y el test
    *  no veía si el mapeo se rompía). */
   propertyTypes: Record<string, string> = {

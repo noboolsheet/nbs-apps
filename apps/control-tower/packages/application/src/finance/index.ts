@@ -166,12 +166,15 @@ export async function updateInvoice(db: Database, ctx: OrgContext, id: string, i
     if (!client) throw notFound('client');
   }
   // Se comprueba con los valores RESULTANTES: cliente, colaboración y contrato pueden cambiar en el mismo PATCH.
+  // Pero sólo los enlaces que este PATCH toca: si la colaboración cambió de cliente después, editar las notas de la
+  // factura no puede fallar con «no es del mismo cliente».
+  const clientChanged = data.clientId !== undefined;
   await assertLinksMatchClient(
     db,
     ctx,
     nextClientId,
-    data.projectId !== undefined ? data.projectId : current.projectId,
-    data.contractId !== undefined ? data.contractId : current.contractId,
+    clientChanged || data.projectId !== undefined ? (data.projectId !== undefined ? data.projectId : current.projectId) : null,
+    clientChanged || data.contractId !== undefined ? (data.contractId !== undefined ? data.contractId : current.contractId) : null,
   );
 
   const set: Record<string, unknown> = { updatedAt: new Date() };
@@ -411,6 +414,14 @@ export async function updateFiscalObligation(db: Database, ctx: OrgContext, id: 
         .set(set)
         .where(and(eq(fiscalObligations.id, id), orgEq(fiscalObligations.organizationId, ctx)))
         .returning();
+      // Su movimiento es el mismo dinero: si se queda en la moneda vieja, la tabla pinta «500 $» como confirmado
+      // y el resumen lo sigue sumando en euros.
+      if (data.currencyCode !== undefined && current.paymentId) {
+        await tx
+          .update(payments)
+          .set({ currencyCode: data.currencyCode, updatedAt: new Date() })
+          .where(and(eq(payments.id, current.paymentId), orgEq(payments.organizationId, ctx)));
+      }
       await recordFieldChanges(tx, ctx, { entityType: 'fiscal_obligation', entityId: id, before: current, changed: set });
       await recordAudit(tx, ctx, { action: 'UPDATE', entityType: 'fiscal_obligation', entityId: id });
       return row!;
@@ -464,12 +475,17 @@ export async function updateFiscalObligationStatus(
         paymentId = p!.id;
         await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'payment', entityId: paymentId });
       } else if (paymentId) {
-        const [before] = await tx.select({ status: payments.status }).from(payments).where(eq(payments.id, paymentId));
+        const [before] = await tx
+          .select({ status: payments.status, paidAt: payments.paidAt })
+          .from(payments)
+          .where(eq(payments.id, paymentId));
         await tx
           .update(payments)
           .set({
             status: input.status,
-            paidAt: input.status === 'PAID' ? (input.paidAt ?? new Date()) : null,
+            // Conserva la fecha si ya la tenía (movimiento archivado y vuelto a pagar): si no, un F24 de junio pasaba
+            // a contar como pagado el día que se reactivaba, y la reserva del año cambiaba.
+            paidAt: input.status === 'PAID' ? (input.paidAt ?? before?.paidAt ?? new Date()) : null,
             // Volver a pagar un vencimiento cuyo movimiento se archivó lo saca del archivo: si no, sigue «pagado»
             // pero su importe no descuenta de la reserva.
             ...(input.status === 'PAID' ? { archivedAt: null } : {}),

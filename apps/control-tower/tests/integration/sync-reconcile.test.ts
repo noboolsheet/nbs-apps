@@ -55,9 +55,6 @@ function systemCtx(ctx: OrgContext): OrgContext {
 
 class FixtureGit implements GitDataSource {
   constructor(private data: GitRawRepo[]) {}
-  async ping() {
-    return true;
-  }
   async repos() {
     return this.data;
   }
@@ -72,9 +69,6 @@ const repo = (id: number, name: string): GitRawRepo => ({
 
 class FixtureTwenty implements TwentyDataSource {
   constructor(private data: { companies?: TwentyRawRecord[]; opportunities?: TwentyRawRecord[] }) {}
-  async ping() {
-    return true;
-  }
   async companies() {
     return this.data.companies ?? [];
   }

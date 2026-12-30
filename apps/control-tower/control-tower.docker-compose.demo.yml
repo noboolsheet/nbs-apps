@@ -36,6 +36,8 @@ services:
       - ./.env.${DOCKER_PROFILE}
     environment:
       - NODE_ENV=production
+      # Las horas que pinta el servidor (formatDateTime sin zona) salían en UTC: una hora antes en Roma.
+      - TZ=Europe/Rome
       - PORT=${CONTROL_TOWER_APP_IPORT}
       # DATABASE_URL se construye de POSTGRES_* (en apps/control-tower/.env; los carga el deploy script).
       # Los `:?` ABORTAN con error claro si faltan, en vez de generar una URL rota silenciosa (usuario vacío → "root").

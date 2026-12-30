@@ -345,7 +345,7 @@ export async function createDecision(db: Database, ctx: OrgContext, input: unkno
           organizationId: ctx.organizationId,
           ...data,
           // Creada ya aprobada (F-49 #15): con fecha y quien decide, como si hubiera pasado por `updateDecisionStatus`.
-          ...(data.status === 'APPROVED' ? { decidedAt: new Date(), decidedByUserId: ctx.userId } : {}),
+          ...(data.status === 'APPROVED' ? { decidedAt: new Date(), decidedByUserId: creatorId(ctx) } : {}),
         })
         .returning();
       await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'decision', entityId: row!.id });
@@ -370,7 +370,7 @@ export async function updateDecisionStatus(
   if (!current) throw notFound('decision');
   assertDecisionTransition(current.status as DecisionStatus, status);
   const decidedAt = status === 'APPROVED' ? (current.decidedAt ?? new Date()) : current.decidedAt;
-  const decidedByUserId = status === 'APPROVED' ? (current.decidedByUserId ?? ctx.userId) : current.decidedByUserId;
+  const decidedByUserId = status === 'APPROVED' ? (current.decidedByUserId ?? creatorId(ctx)) : current.decidedByUserId;
   return await db.transaction(async (tx) => {
     const [row] = await tx
       .update(decisions)

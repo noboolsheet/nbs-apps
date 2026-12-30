@@ -17,7 +17,7 @@ import {
   contracts,
   clients,
 } from '@ct/db/schema';
-import { ACTIVE_TASK_STATUSES, CLOSED_PROJECT_STATUSES, CLOSED_OPPORTUNITY_STAGES } from '@ct/domain';
+import { dayIn, ACTIVE_TASK_STATUSES, CLOSED_PROJECT_STATUSES, CLOSED_OPPORTUNITY_STAGES } from '@ct/domain';
 import { orgEq, type OrgContext } from '../auth/index';
 import { financeSummary, listInvoices } from '../finance/index';
 import { listProjects } from '../projects/index';
@@ -77,14 +77,6 @@ export interface AttentionItem {
   severity: 'high' | 'medium';
 }
 
-function todayStr(now: Date, tz?: string | null): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-  } catch {
-    return now.toISOString().slice(0, 10);
-  }
-}
-
 // Proyectos cerrados/archivados: sus tareas NO cuentan ni aparecen en Home (trabajo terminado). Requiere
 // leftJoin de `projects` en la query. Las personales o de oportunidad no tienen proyecto (projectId NULL) → se conservan.
 // Y oportunidades cerradas o archivadas (F-49 #12): sus tareas de preventa se quedan congeladas
@@ -128,7 +120,7 @@ async function orgToday(db: Database, ctx: OrgContext, now: Date): Promise<{ tz:
     .from(organizations)
     .where(eq(organizations.id, ctx.organizationId));
   const tz = (orgRow?.settings as { timezone?: string } | null)?.timezone ?? null;
-  return { tz, today: todayStr(now, tz) };
+  return { tz, today: dayIn(tz, now) };
 }
 
 /**

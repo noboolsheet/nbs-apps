@@ -10,7 +10,7 @@ import {
   LIST_LIMIT,
   type FinanceCurrencySummary,
 } from '@ct/application';
-import { TAX_RESERVE_PCT, taxReserveSummary } from '@ct/domain';
+import { dayIn, TAX_RESERVE_PCT, taxReserveSummary } from '@ct/domain';
 import { getCurrentContext } from '@/lib/auth-context';
 import { ListPage } from '@/components/ui/list-page';
 import { Tabs } from '@/components/ui/tabs';
@@ -49,7 +49,7 @@ export default async function MariFerPage({
   const db = getDb();
   const org = await getOrganization(db, ctx.org);
   // «Hoy» en la zona horaria de la organización, como en las tareas vencidas.
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: org.settings.timezone || 'UTC' }).format(new Date());
+  const today = dayIn(org.settings.timezone);
   const currentYear = Number(today.slice(0, 4));
   const y = Number(sp.year);
   const year = Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : currentYear;

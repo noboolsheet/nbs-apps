@@ -33,6 +33,8 @@ services:
       - ./.env.${DOCKER_PROFILE}
     environment:
       - NODE_ENV=production
+      # Las horas que pinta el servidor (formatDateTime sin zona) salían en UTC: una hora antes en Roma.
+      - TZ=Europe/Rome
       - PORT=${CONTROL_TOWER_APP_IPORT}
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DOCKER_NBS_DB_DDNS}.${DOCKER_PROFILE}:5432/${POSTGRES_DB}
     # Sin depends_on de base de datos: nbs-db (el Postgres compartido) lo

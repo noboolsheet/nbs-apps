@@ -1,7 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, not } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { clients, contacts, opportunities, tasks } from '@ct/db/schema';
 import {
+  dayIn,
   slugify,
   deriveOpportunityStatus,
   crmTargetForPerson,
@@ -16,7 +17,7 @@ import { createTask } from '../projects/index';
 import { findIdentityByExternal, resolveInternalId, upsertIdentity } from './identity';
 import { reconcileMissing } from './reconcile';
 import { archiveRecords } from '../maintenance/archive';
-import { pendingPushTargets } from '../outbox/index';
+import { pendingPushExists, pendingPushTargets } from '../outbox/index';
 import { orgTimezoneOf } from '../finance/index';
 import { errMsg, type SyncSkip } from './sync-common';
 import { logger } from '@ct/shared';
@@ -347,7 +348,7 @@ export async function syncTwenty(
         continue;
       }
       if (existing) {
-        await db
+        const [written] = await db
           .update(opportunities)
           .set({
             name: o.name,
@@ -364,7 +365,20 @@ export async function syncTwenty(
             contactName: o.contactName ?? null,
             updatedAt: new Date(),
           })
-          .where(and(eq(opportunities.id, existing), orgEq(opportunities.organizationId, ctx)));
+          .where(
+            and(
+              eq(opportunities.id, existing),
+              orgEq(opportunities.organizationId, ctx),
+              // Otra vez, en la misma escritura: la lista de arriba se leyó al empezar, y un cambio de etapa hecho
+              // mientras el sync corría se pisaba con la de Twenty (y luego se mandaba esa de vuelta).
+              not(pendingPushExists(ctx.organizationId, 'twenty.push', 'opportunity', existing)),
+            ),
+          )
+          .returning({ id: opportunities.id });
+        if (!written) {
+          summary.skipped.push({ entity: 'opportunity', externalId: o.externalId, error: PENDING_PUSH_MSG });
+          continue;
+        }
         await upsertIdentity(db, ctx, { provider: P, externalType: 'opportunity', externalId: o.externalId, internalType: 'opportunity', internalId: existing, metadata: { url: twentyRecordUrl(opts.crmBaseUrl, 'opportunity', o.externalId) } });
         summary.opportunities.updated++;
       } else {
@@ -437,5 +451,5 @@ export function closeDay(at: string | undefined, fallback: string | undefined, t
   if (!at || at.length <= 10) return fallback;
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return fallback;
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return dayIn(tz, d);
 }

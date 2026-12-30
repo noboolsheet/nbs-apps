@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { listActiveTasks, listOverdueTasks, listCompletedTasks, getOrganization, listIdentitiesByInternalType } from '@ct/application';
-import { taskBoardBucket, priorityRank, type TaskBoardBucket, type TaskStatus } from '@ct/domain';
+import { dayIn, taskBoardBucket, priorityRank, type TaskBoardBucket, type TaskStatus } from '@ct/domain';
 import { TASK_VIEWS, VIEW_BUCKETS, parseTaskView, quickAddDueDate, viewCounts, type TaskView } from '@/lib/task-views';
 import { TaskQuickAdd } from '@/components/tasks/quick-add';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -21,20 +21,6 @@ import { t, type MessageKey } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
-
-/** Hoy en la zona horaria de la organización (o UTC). Devuelve 'YYYY-MM-DD'. */
-function todayInTz(tz?: string | null): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz || 'UTC',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
 
 function addDays(iso: string, n: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -144,7 +130,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     listIdentitiesByInternalType(db, ctx.org, 'task'),
   ]);
   const providerByTask = new Map(identities.map((i) => [i.internalId, i.provider]));
-  const today = todayInTz(org.settings.timezone);
+  const today = dayIn(org.settings.timezone);
   const weekEnd = addDays(today, 7);
   // Board = tareas de nivel superior (proyecto/personales). Vencidas = TODAS las vencidas, incluidas subtareas
   // y tareas de oportunidad (igual que Home), porque hay que reprogramarlas exista donde exista. Las completadas se
