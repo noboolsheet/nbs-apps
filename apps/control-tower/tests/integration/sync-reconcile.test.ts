@@ -8,6 +8,7 @@ import {
   createAsset,
   purgeArchivedRecords,
   reconcileMissing,
+  createTask,
   type OrgContext,
 } from '@ct/application';
 import {
@@ -201,6 +202,33 @@ describe('reconciliación de borrados (M40)', () => {
         .where(and(eq(s.opportunities.organizationId, ctx.organizationId), isNull(s.opportunities.archivedAt)));
       expect(vivas).toHaveLength(1);
       expect(vivas[0]!.name).toBe('Acme deal');
+    });
+  });
+
+  it('Twenty: la oportunidad borrada allí se lleva sus tareas de preventa, y vuelven con ella', async () => {
+    await inRollback(async (tx) => {
+      const ctx = systemCtx(await makeOrg(tx));
+      const data = {
+        companies: [{ id: 'c1', name: 'Acme' }],
+        opportunities: [
+          { id: 'o1', name: 'Acme deal', stage: 'PROPOSAL_SENT', companyId: 'c1' },
+          { id: 'o2', name: 'Otra', stage: 'LEAD', companyId: 'c1' },
+        ],
+      };
+      await syncTwenty(tx, ctx, new TwentyAdapter(new FixtureTwenty(data)));
+      const [o2] = await tx.select().from(s.opportunities).where(and(eq(s.opportunities.organizationId, ctx.organizationId), eq(s.opportunities.name, 'Otra')));
+      const t = await createTask(tx, ctx, { title: 'Preparar propuesta', opportunityId: o2!.id });
+      const taskArchivedAt = async () => (await tx.select().from(s.tasks).where(eq(s.tasks.id, t.id)))[0]!.archivedAt;
+
+      // o2 desaparece de Twenty y a o1 le quitan la empresa.
+      await syncTwenty(tx, ctx, new TwentyAdapter(new FixtureTwenty({ ...data, opportunities: [{ ...data.opportunities[0]!, companyId: undefined }] })));
+      expect(await taskArchivedAt()).not.toBeNull();
+      const [o1] = await tx.select().from(s.opportunities).where(and(eq(s.opportunities.organizationId, ctx.organizationId), eq(s.opportunities.name, 'Acme deal')));
+      expect(o1!.clientId).toBeNull();
+
+      // o2 vuelve: su tarea vuelve con ella.
+      await syncTwenty(tx, ctx, new TwentyAdapter(new FixtureTwenty(data)));
+      expect(await taskArchivedAt()).toBeNull();
     });
   });
 

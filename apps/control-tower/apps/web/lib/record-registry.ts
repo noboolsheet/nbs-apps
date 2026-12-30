@@ -615,6 +615,9 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'payeeLabel', label: t('field.payeeLabel'), type: 'text', hidden: (v) => !movementIsOut(v) },
       { name: 'projectId', group: 'details', label: t('entity.project'), type: 'relation', relation: PROJECT_REL },
       { name: 'dueDate', group: 'planning', label: t('field.paymentDueDate'), type: 'date' },
+      // El día en que se pagó de verdad (se apunta a menudo días después): sin él, «Cobrado» y la reserva lo
+      // contarían el día del clic. Sólo tiene sentido pagado; vacío al crear = hoy.
+      { name: 'paidAt', group: 'planning', label: t('field.paidAt'), type: 'date', hidden: (v) => v.status !== 'PAID' },
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },

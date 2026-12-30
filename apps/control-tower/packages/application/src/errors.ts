@@ -176,7 +176,16 @@ export function invoiceHasPayments(): AppError {
   return new AppError({
     code: 'INVOICE_HAS_PAYMENTS',
     kind: 'VALIDATION',
-    message: 'La factura ya tiene cobros: desenlázalos antes de cambiarle el cliente o anularla.',
+    message: 'La factura ya tiene cobros: desenlázalos antes de cambiarle el cliente o la moneda, o de anularla.',
+  });
+}
+
+/** Un cobro sólo salda una factura de su misma moneda: si no, «Cobrado» sumaría euros con dólares. */
+export function invoiceCurrencyMismatch(): AppError {
+  return new AppError({
+    code: 'INVOICE_CURRENCY_MISMATCH',
+    kind: 'VALIDATION',
+    message: 'El cobro y la factura tienen que ir en la misma moneda.',
   });
 }
 

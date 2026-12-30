@@ -20,7 +20,7 @@ export function POST(_req: Request, { params }: { params: Promise<{ id: string }
     }
     const job = await enqueueJob(getDb(), {
       jobType: `integration.${integration.provider.toLowerCase()}.sync`,
-      payload: { organizationId: org.organizationId, integrationId: id },
+      payload: { organizationId: org.organizationId, integrationId: id, manual: true },
       organizationId: org.organizationId,
     });
     return NextResponse.json({ data: { jobId: job.id, jobType: job.jobType } }, { status: 202 });

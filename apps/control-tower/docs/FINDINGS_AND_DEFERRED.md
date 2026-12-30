@@ -14,7 +14,7 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > Colaboraciones → contratos → MariFer → Inicio → Calendario. Lo que ese plan deja fuera a propósito está en **E-20**.
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
 > Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
-> abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
+> abierto de verdad:** el resto de **F-48** (revisión del 2026-12-30) · E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
 > E-9a · E-18 · A-7/E-11. Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
@@ -1783,6 +1783,48 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   `formatDate`.
 - **El anillo de foco global no se podía sobreescribir**: estaba fuera de `@layer` y ganaba a cualquier utilidad de
   Tailwind. Se movió a `@layer base` (`globals.css`; anotado en `DESIGN_TOKENS.md`).
+
+### F-48 · Revisión del proyecto (ponytail-audit): once arreglos de dinero, sync y seguridad ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** una revisión completa que pidió la owner (dinero y fechas, sync y worker, seguridad y API). Se
+  arreglaron los once primeros puntos del informe. Los demás quedan abajo, **abiertos**.
+- **Cómo se resolvió, uno por uno:**
+  1. **Fecha de pago.** Antes era siempre la del clic: un cobro del 20/12 apuntado el 5/1 contaba en el año siguiente.
+     `paidAt` es opcional en `createPaymentSchema`, `updatePaymentSchema` (sólo se aplica a un movimiento ya pagado),
+     `updatePaymentStatusSchema` y `updateFiscalObligationStatusSchema`. En el panel es el campo «Fecha de pago», que
+     sale sólo si está pagado. El panel recorta a día los campos `date` que llegan como marca de tiempo (`fieldStr`).
+  2. **La rotación del outbox borraba los FAILED**, y con ellos el guard de F-22 y la fila de «Envíos fallidos».
+     `FINISHED_OUTBOX` = PROCESSED + DISCARDED (`jobs/log-rotation.ts`). El test pasa a exigirlo.
+  3. **`hardDelete` sin transacción.** Una purga bloqueada por la FK ya había borrado las fases y los reutilizables
+     del proyecto. Ahora todo va en una transacción y, si falla, el registro se queda entero.
+  4. **La pausa daba por hecho lo que no se hacía.** Un push en pausa lanza `OutboxDeferred` (`outbox/index.ts`): el
+     evento vuelve a PENDING al cabo de 60 s, sin gastar intento, y mientras tanto protege el registro del pull. Los
+     syncs lanzados a mano llevan `payload.manual` y se saltan la pausa, como ya decía `runAutomationNow`.
+  5. **Un cobro en otra moneda saldaba la factura.** `assertInvoiceCollectable` exige la misma moneda
+     (`INVOICE_CURRENCY_MISMATCH`, también al cambiar sólo la moneda del cobro). `updateInvoice` rechaza cambiar la
+     moneda de una factura con cobros y bajar el total por debajo de lo cobrado.
+  6. **Un vencimiento seguía pagado con su movimiento archivado.** `cascadeArchive` llama a `followPaymentArchive`:
+     archivar el movimiento devuelve el vencimiento a PENDING y restaurarlo, a PAID. Volver a pagarlo desarchiva el
+     movimiento.
+  7. **El archivado por sync no arrastraba a los hijos.** `reconcileMissing` llama a `cascadeArchive` al archivar y al
+     restaurar (con la marca previa, como `setArchived`).
+  8. **Quitar la empresa en Twenty no desenlazaba.** En el UPDATE de contactos y oportunidades, sin empresa ⇒ `null`.
+     Si la empresa existe pero aún no está en CT, el enlace se deja como está.
+  9. **El watchdog medía el tick entero** y podía matar el worker en el sync de las 7:00. `tickStartedAt` y el
+     heartbeat se reinician antes de cada job.
+  10. **Integración contra dev con el worker levantado.** El worker se comía los eventos del outbox de los tests y los
+      mandaba al Twenty de dev. Ahora CLAUDE.md dice que hay que parar el worker antes.
+  11. **Redirección abierta en el login.** `?next=` sólo acepta rutas propias (empieza por `/`, ni `//` ni `/\`).
+- **Tests nuevos:** `finance.test.ts` (fecha de pago, moneda, vencimiento ↔ archivado, purga bloqueada),
+  `sync-reconcile.test.ts` (cascada del sync y desenlace de la empresa) y `automation.test.ts` (`OutboxDeferred` y
+  rotación sin FAILED).
+- **Quedó fuera a propósito** (abiertos, del mismo informe):
+  - los límites de año y mes de `financeSummary`/`financeMonthly` van en UTC, no en la zona de la organización;
+  - una base de datos de Notion rota corta el sync de las demás;
+  - antes de un VPS: `trustedProxies` en better-auth y en `lib/api.ts`, y un tope de tamaño del cuerpo en el webhook
+    del Inbox;
+  - el push a Notion carga la tabla entera en cada edición;
+  - el motor de SOP sin consumidor y unos cuantos exports sin uso.
 
 ### F-47 · Nueve páginas pintaban la ruta de navegación dos veces, y dos guardas de test no corrían nunca ✅ RESUELTO (2026-12-29)
 

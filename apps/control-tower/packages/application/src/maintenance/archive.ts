@@ -111,6 +111,29 @@ const ARCHIVE_CASCADE: Record<string, { table: PgTable; fk: AnyPgColumn; entityT
   opportunity: [{ table: tasks, fk: tasks.opportunityId, entityType: 'task' }],
 };
 
+/**
+ * Un vencimiento fiscal pagado lo está por su movimiento: si el movimiento se archiva, deja de descontar de la
+ * reserva, así que el vencimiento vuelve a PENDIENTE; si se restaura y estaba pagado, vuelve a PAGADO. Sin esto se
+ * quedaba en verde con «Por apartar» subiendo.
+ */
+async function followPaymentArchive(db: DbOrTx, ctx: OrgContext, paymentIds: string[], value: Date | null) {
+  const paid = db
+    .select({ id: payments.id })
+    .from(payments)
+    .where(and(inArray(payments.id, paymentIds), eq(payments.status, 'PAID')));
+  await db
+    .update(fiscalObligations)
+    .set({ status: value === null ? 'PAID' : 'PENDING', updatedAt: new Date() })
+    .where(
+      and(
+        orgEq(fiscalObligations.organizationId, ctx),
+        value === null
+          ? and(inArray(fiscalObligations.paymentId, paid), eq(fiscalObligations.status, 'PENDING'))
+          : and(inArray(fiscalObligations.paymentId, paymentIds), eq(fiscalObligations.status, 'PAID')),
+      ),
+    );
+}
+
 /** Pares padre→hijo de la cascada, para el test de regresión (todo hijo tiene que ser archivable). */
 export function archiveCascadePairs(): { parent: string; child: string }[] {
   return Object.entries(ARCHIVE_CASCADE).flatMap(([parent, children]) =>
@@ -134,6 +157,7 @@ export async function cascadeArchive(
   value: Date | null,
   previous?: Date | null,
 ): Promise<number> {
+  if (entityType === 'payment' && parentIds.length > 0) await followPaymentArchive(db, ctx, parentIds, value);
   const children = ARCHIVE_CASCADE[entityType];
   if (!children || parentIds.length === 0) return 0;
   let touched = 0;
@@ -292,7 +316,7 @@ export function purgeOrderMissingEntities(): string[] {
  * borran con su padre, la FK bloquea el borrado para siempre. `projects.current_phase_id` apunta a una fase, así
  * que hay que soltarlo ANTES de borrar las fases.
  */
-async function deleteDependents(db: Database, ctx: OrgContext, entityType: string, id: string): Promise<void> {
+async function deleteDependents(db: DbOrTx, ctx: OrgContext, entityType: string, id: string): Promise<void> {
   switch (entityType) {
     case 'project':
       await db
@@ -376,11 +400,15 @@ async function hardDelete(
   const meta = ARCHIVABLE[entityType]!;
   const c = meta.table as unknown as ArchivableCols;
   try {
-    await deleteDependents(db, ctx, entityType, id);
-    await db.delete(meta.table).where(and(eq(c.id, id), orgEq(c.organizationId, ctx)));
-    // DESPUÉS del borrado (si la FK lo bloquea, la fila sigue viva y su puntero tiene que seguir ahí).
-    await deleteRecordTraces(db, ctx, entityType, id);
-    await recordAudit(db, ctx, { action: 'DELETE', entityType, entityId: id, metadata });
+    // Todo o nada: si la FK bloquea el DELETE, las dependientes (fases, reutilizables enlazados…) tienen que seguir
+    // ahí. Antes se borraban igual y el registro se conservaba archivado, pero mutilado.
+    await db.transaction(async (tx) => {
+      await deleteDependents(tx, ctx, entityType, id);
+      await tx.delete(meta.table).where(and(eq(c.id, id), orgEq(c.organizationId, ctx)));
+      // DESPUÉS del borrado (si la FK lo bloquea, la fila sigue viva y su puntero tiene que seguir ahí).
+      await deleteRecordTraces(tx, ctx, entityType, id);
+      await recordAudit(tx, ctx, { action: 'DELETE', entityType, entityId: id, metadata });
+    });
     return true;
   } catch (e) {
     logger.warn('borrado definitivo: registro conservado', {

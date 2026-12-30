@@ -82,6 +82,21 @@ export async function queueTwentyPush(
 const MAX_OUTBOX_ATTEMPTS = 5;
 
 /** Procesa un lote de eventos de outbox PENDING. Devuelve cuántos procesó. */
+/**
+ * Lo lanza un handler que no puede hacer su trabajo AHORA pero sí más tarde (p. ej. su automatización está en pausa).
+ * El evento vuelve a PENDIENTE sin gastar un intento: marcarlo PROCESSED perdía el cambio (el pull de Twenty lo
+ * deshacía después) y mientras siga pendiente protege el registro del pull (F-22).
+ */
+export class OutboxDeferred extends Error {
+  constructor(
+    reason: string,
+    readonly retryInMs = 60_000,
+  ) {
+    super(reason);
+    this.name = 'OutboxDeferred';
+  }
+}
+
 export async function dispatchOutboxOnce(
   db: Database,
   registry: OutboxRegistry,
@@ -116,6 +131,14 @@ export async function dispatchOutboxOnce(
         .set({ status: 'PROCESSED', processedAt: new Date() })
         .where(eq(outboxEvents.id, ev.id));
     } catch (error) {
+      if (error instanceof OutboxDeferred) {
+        await db
+          .update(outboxEvents)
+          .set({ status: 'PENDING', availableAt: new Date(Date.now() + error.retryInMs) })
+          .where(eq(outboxEvents.id, ev.id));
+        log.debug('outbox event aplazado', { reason: error.message });
+        continue;
+      }
       const msg = error instanceof Error ? error.message : String(error);
       const nextAttempts = ev.attempts + 1;
       if (nextAttempts >= MAX_OUTBOX_ATTEMPTS) {

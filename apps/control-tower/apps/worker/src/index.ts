@@ -5,6 +5,7 @@ import { getDb, closeDb } from '@ct/db';
 import {
   processNextJob,
   dispatchOutboxOnce,
+  OutboxDeferred,
   runRetentionSweep,
   runOpportunityArchiveSweep,
   runTerminalArchiveSweep,
@@ -65,7 +66,7 @@ const log = logger.child({ service: 'control-tower-worker', workerId });
  * (lo pone `POST /api/v1/integrations/[id]/sync`). Sin integrationId, sólo ejecuta el sync.
  *
  * `automationKey` es la clave del catálogo (p. ej. `sync.notion`): si el owner ha PAUSADO esa automatización, el
- * job se omite (no-op, sin marcar salud). Ejecutarlo a mano encola igual el job; el owner decide reactivarla.
+ * job programado se omite (no-op, sin marcar salud). Uno lanzado a mano (`payload.manual`) corre igual.
  */
 async function withIntegrationHealth(
   jobType: string,
@@ -73,9 +74,10 @@ async function withIntegrationHealth(
   payload: unknown,
   run: (ctx: OrgContext) => Promise<unknown>,
 ): Promise<void> {
-  const p = (payload ?? {}) as { organizationId?: string; integrationId?: string };
+  const p = (payload ?? {}) as { organizationId?: string; integrationId?: string; manual?: boolean };
   if (!p.organizationId) throw new Error(`${jobType}: falta organizationId`);
-  if (!(await isAutomationEnabled(db, p.organizationId, automationKey))) {
+  // La pausa frena al programador, no a la owner: «Sincronizar ahora» / «Ejecutar ahora» marcan `manual` y corren.
+  if (!p.manual && !(await isAutomationEnabled(db, p.organizationId, automationKey))) {
     log.info(`${jobType}: automatización pausada, se omite`, { automationKey });
     return;
   }
@@ -250,7 +252,7 @@ const outboxRegistry: OutboxRegistry = {
   'notion.push': async (event, edb) => {
     const apiKey = process.env.NOTION_API_KEY;
     if (!apiKey || !event.organizationId) return;
-    if (!(await isAutomationEnabled(edb, event.organizationId, 'event.notion_push'))) return;
+    if (!(await isAutomationEnabled(edb, event.organizationId, 'event.notion_push'))) throw new OutboxDeferred('event.notion_push en pausa');
     const ctx: OrgContext = { userId: 'system', organizationId: event.organizationId, role: 'OWNER' };
     const integ = await getIntegrationByProvider(edb, ctx, 'NOTION');
     const databases = (integ?.configuration as { databases?: Record<string, string> } | null)?.databases ?? {};
@@ -263,7 +265,7 @@ const outboxRegistry: OutboxRegistry = {
     const baseUrl = process.env.TWENTY_API_URL;
     const apiKey = process.env.TWENTY_API_KEY;
     if (!baseUrl || !apiKey || !event.organizationId) return;
-    if (!(await isAutomationEnabled(edb, event.organizationId, 'event.twenty_push'))) return;
+    if (!(await isAutomationEnabled(edb, event.organizationId, 'event.twenty_push'))) throw new OutboxDeferred('event.twenty_push en pausa');
     const ctx: OrgContext = { userId: 'system', organizationId: event.organizationId, role: 'OWNER' };
     const ds = new HttpTwentyDataSource({ baseUrl, apiKey });
     const res = await runTwentyEntityPush(edb, ctx, ds, event.aggregateType, event.aggregateId);
@@ -277,7 +279,7 @@ const outboxRegistry: OutboxRegistry = {
 const POLL_INTERVAL_MS = 2000;
 const MAX_JOBS_PER_TICK = 25;
 // Liveness: el worker escribe un heartbeat al terminar cada tick; el healthcheck de Docker lo lee (observabilidad).
-// Un WATCHDOG interno sale con exit(1) si el tick ACTUAL lleva colgado más de STALL_MS → `restart: unless-stopped`
+// Un WATCHDOG interno sale con exit(1) si el paso ACTUAL del tick (outbox o un job) lleva más de STALL_MS → `restart: unless-stopped`
 // lo levanta (Compose no reinicia solo por "unhealthy"). Umbral generoso: un tick normal dura segundos; con el
 // timeout de fetch (30 s) ninguna operación bloquea indefinidamente, así que >5 min corriendo = realmente wedged.
 const HEARTBEAT_FILE = process.env.WORKER_HEARTBEAT_FILE ?? '/tmp/ct-worker-heartbeat';
@@ -333,6 +335,10 @@ async function tick(): Promise<void> {
     const dispatched = await dispatchOutboxOnce(db, outboxRegistry);
     let processed = 0;
     for (let i = 0; i < MAX_JOBS_PER_TICK; i++) {
+      // El vigilante mide cada job, no el tick: a las 7:00 los cinco syncs van seguidos en el mismo tick y juntos
+      // pasaban de STALL_MS sin que ninguno estuviera colgado (el worker se mataba a sí mismo).
+      tickStartedAt = Date.now();
+      writeHeartbeat();
       const result = await processNextJob(db, jobRegistry, workerId);
       if (result === 'idle') break;
       processed++;

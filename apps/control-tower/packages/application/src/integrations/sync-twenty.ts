@@ -273,7 +273,17 @@ export async function syncTwenty(
       if (existing) {
         await db
           .update(contacts)
-          .set({ firstName: p.firstName, lastName: p.lastName, email: p.email, phone: p.phone, jobTitle: p.jobTitle, clientId, updatedAt: new Date() })
+          .set({
+            firstName: p.firstName,
+            lastName: p.lastName,
+            email: p.email,
+            phone: p.phone,
+            jobTitle: p.jobTitle,
+            // Sin empresa en Twenty ⇒ `null` (se desenlaza). `undefined` sólo si la empresa existe pero aún no está
+            // en CT: entonces se deja el enlace que hubiera. Drizzle omite los `undefined` del UPDATE.
+            clientId: p.companyExternalId ? clientId : null,
+            updatedAt: new Date(),
+          })
           .where(and(eq(contacts.id, existing), orgEq(contacts.organizationId, ctx)));
         await upsertIdentity(db, ctx, { provider: P, externalType: 'person', externalId: p.externalId, internalType: 'contact', internalId: existing, metadata: { url } });
         summary.people.updated++;
@@ -340,7 +350,8 @@ export async function syncTwenty(
             estimatedValue: o.estimatedValue?.toFixed(2),
             currencyCode: o.currencyCode,
             expectedCloseDate: o.expectedCloseDate,
-            clientId,
+            // Igual que en contactos: quitarle la empresa en Twenty la desenlaza aquí.
+            clientId: o.companyExternalId ? clientId : null,
             // `null` y no `undefined`: si en Twenty se borra el texto, aquí también se borra.
             companyName: o.companyName ?? null,
             contactName: o.contactName ?? null,

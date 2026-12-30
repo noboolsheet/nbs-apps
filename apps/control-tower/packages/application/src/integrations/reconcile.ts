@@ -5,7 +5,7 @@ import { externalIdentities } from '@ct/db/schema';
 import { logger } from '@ct/shared';
 import { orgEq, type OrgContext } from '../auth/index';
 import { recordAudit } from '../audit/index';
-import { ARCHIVABLE } from '../maintenance/archive';
+import { ARCHIVABLE, cascadeArchive } from '../maintenance/archive';
 
 /**
  * Reconciliación de borrados (M40): la mitad que le faltaba a los syncs.
@@ -198,6 +198,9 @@ export async function reconcileMissing(
           metadata: { reason: 'sync-missing', provider: input.provider },
         });
       }
+      // Los hijos van con el padre también aquí (una oportunidad borrada en Twenty se lleva sus tareas de preventa):
+      // si no, el padre no se purga nunca porque su hijo vivo bloquea la FK.
+      await cascadeArchive(db, ctx, input.entityType, rows.map((r) => String(r.id)), now);
       result.archived = rows.length;
       if (rows.length > 0) log.info('archivados: ya no existen en el origen', { count: rows.length });
     }
@@ -215,6 +218,20 @@ export async function reconcileMissing(
           returned.map((r) => r.id),
         ),
       );
+    // La marca que tenía cada uno: al restaurar sólo vuelven los hijos archivados en ESA misma operación.
+    const before = (await db
+      .select({ id: cols.id, archivedAt: cols.archivedAt })
+      .from(meta.table)
+      .where(
+        and(
+          orgEq(cols.organizationId, ctx),
+          inArray(
+            cols.id,
+            returned.map((r) => r.internalId),
+          ),
+          isNotNull(cols.archivedAt),
+        ),
+      )) as { id: string; archivedAt: Date | null }[];
     const rows = (await db
       .update(meta.table)
       .set({ archivedAt: null })
@@ -237,6 +254,7 @@ export async function reconcileMissing(
         metadata: { reason: 'sync-returned', provider: input.provider },
       });
     }
+    for (const b of before) await cascadeArchive(db, ctx, input.entityType, [String(b.id)], null, b.archivedAt);
     result.restored = rows.length;
     if (rows.length > 0) log.info('restaurados: han vuelto a aparecer en el origen', { count: rows.length });
   }

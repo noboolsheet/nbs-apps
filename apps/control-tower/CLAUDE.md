@@ -275,14 +275,17 @@ pnpm dev                 # web en http://localhost:4270 (dev de Next)
 pnpm -r typecheck        # typecheck de todos los paquetes
 pnpm lint                # eslint
 pnpm test                # unit (vitest, SIN base de datos)
-pnpm test:integration    # integración: REQUIERE Postgres. DATABASE_URL='postgres://control_tower:control_tower@localhost:5432/control_tower'
+pnpm test:integration    # integración: REQUIERE Postgres y el worker PARADO (ver abajo). DATABASE_URL='postgres://control_tower:control_tower@localhost:5432/control_tower'
 bash scripts/e2e-journeys.sh   # e2e por journeys (J1..J14). Requiere web levantada + DATABASE_URL
 pnpm build               # build (web standalone). El warning de BETTER_AUTH_SECRET en dev es esperado
 pnpm --filter @ct/db generate|migrate|seed
 ```
 
 Los tests de integración usan `inRollback` (transacción revertida) o limpian sus filas; es seguro correrlos contra la
-DB de dev. Añade `DATABASE_URL=...` delante del comando.
+DB de dev **con el worker parado**: `docker compose stop worker` antes y `docker compose start worker` después. Si
+está levantado, reclama cada 2 s los eventos del outbox que crean los tests, se los quita (falla
+`twenty-push.test.ts`, sólo en la suite completa) y los manda al Twenty de dev con la clave real (pasó el
+2026-12-30: `PATCH /rest/opportunities/EXT-O1 → 400`). Añade `DATABASE_URL=...` delante del comando.
 
 ## Docker / datos
 
@@ -376,7 +379,7 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
   sistema › Envíos fallidos**. Así un cambio hecho en CT no desaparece en el siguiente sync.
 - **Logs internos (F-24):** `jobs` y `outbox_events` son los logs **activos**; el barrido diario los **rota por
   tamaño** (5.000 filas terminadas → un lote comprimido en **`log_archives`**, con `kind` JOBS/OUTBOX y `seq` por tipo,
-  y la tabla caliente vuelve a empezar). Lo PENDING/PROCESSING **no se archiva nunca** (es trabajo vivo). Todo
+  y la tabla caliente vuelve a empezar). Lo PENDING/PROCESSING **no se archiva nunca** (es trabajo vivo), y del outbox **tampoco lo FAILED** (F-48: sostiene el guard de F-22 y espera reintento en «Envíos fallidos»). Todo
   descargable en CSV desde Estado del sistema (activo y lotes anteriores). Los logs de **Docker** rotan por compose
   (`max-size 10m`, `max-file 3`).
 - **Historial de syncs (F-16):** cada ejecución escribe una fila en **`sync_runs`** (contadores + registros saltados
@@ -396,7 +399,9 @@ SYSTEM/sync → no hay bucles) y sólo para entidades del set `NOTION_MIRRORED` 
 
 **Automatizaciones por evento (Fase 6, sin constructor visual — ERRATA-009):** handlers de código sobre el **Outbox
 transaccional** (`emitOutbox` en la misma tx que el cambio). Hoy los handlers son `notion.push` y `twenty.push`,
-registrados en `outboxRegistry` del worker. **La de «oportunidad ganada → crear proyecto» se ELIMINÓ (owner
+registrados en `outboxRegistry` del worker. **Un handler que no puede trabajar ahora** (su automatización en pausa)
+lanza `OutboxDeferred`: el evento vuelve a PENDING sin gastar intento. Nunca hagas `return` en ese caso, que lo marca
+PROCESSED y el cambio se pierde (F-48). Y un job lanzado a mano lleva `payload.manual` y se salta la pausa. **La de «oportunidad ganada → crear proyecto» se ELIMINÓ (owner
 2026-12-27):** estaba suspendida desde el 2026-09-27; CT sólo **propone** la colaboración (aviso en Inicio + botón en la
 ficha → `POST /api/v1/opportunities/[id]/project`). Si se añade una automatización que cree cosas solas, pregunta antes
 si la owner la quiere automática o propuesta.

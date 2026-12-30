@@ -31,7 +31,10 @@ export default function LoginPage() {
         setError(res.error.message ?? t('login.authError'));
         return;
       }
-      const next = new URLSearchParams(window.location.search).get('next') ?? '/';
+      // Sólo rutas propias: `?next=https://…` o `//…` (y `/\…`, que el navegador lee como `//`) mandaban a la owner,
+      // recién autenticada, a una página de fuera.
+      const n = new URLSearchParams(window.location.search).get('next');
+      const next = n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : '/';
       router.push(next);
       router.refresh();
     } catch {

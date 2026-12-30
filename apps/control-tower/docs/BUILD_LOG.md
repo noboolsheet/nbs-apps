@@ -44,10 +44,31 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > **fase 2**, navegación y búsqueda. **Fase 1 cerrada** el 2026-12-28 (paleta, tipografía, Lucide y primitivas). Dato para la owner: zona horaria `Europe/Rome` en Ajustes. El «alondra» duplicado se
 > archivó el 2026-12-28 (venía de una segunda página de Notion, que sigue allí).
 >
-> **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
+> **Revisión del 2026-12-30 (F-48):** once arreglos hechos. Lo que dejó abierto (límites de año en UTC, Notion que
+> se corta con una base rota, `trustedProxies` y tope del webhook antes de un VPS, el push a Notion que carga la tabla)
+> está al final de F-48.
+>
+> **Abierto en el backlog:** F-48 (resto) · E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Revisión del proyecto: once arreglos de dinero, sync y seguridad (F-48)
+
+La owner pidió una revisión completa (ponytail-audit) y luego que se arreglaran del 1 al 11. El detalle de cada uno
+está en **F-48**. En resumen:
+
+- **MariFer.** El movimiento tiene fecha de pago editable, con «hoy» por defecto. Un cobro sólo salda facturas de su
+  moneda. Una factura con cobros no cambia de moneda ni baja de lo ya cobrado. Archivar el movimiento de un
+  vencimiento lo devuelve a pendiente.
+- **Sync y worker.** La rotación ya no borra los envíos fallidos. La purga bloqueada no deja el registro sin sus
+  dependientes. Un push en pausa espera en lugar de perderse, y «Ejecutar ahora» funciona en pausa. El archivado por
+  sync arrastra a los hijos. Quitar la empresa en Twenty la quita aquí. El watchdog mide cada job.
+- **Seguridad.** `?next=` del login sólo acepta rutas propias.
+- **Tests.** Para correr la integración contra dev, hay que parar antes el worker (CLAUDE.md).
+
+Verificado: typecheck · lint · unit **317** · integración **266** (7 nuevos, con el worker parado) · build · e2e
+J1–J21. Web y worker locales reconstruidos con el código nuevo.
 
 ## 2026-12-30 — Ficha de colaboración: fuera las etiquetas que no dicen nada (owner)
 

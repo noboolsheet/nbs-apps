@@ -20,7 +20,10 @@ import {
   updateOrganization,
   createClient,
   createProject,
+  createProjectPhase,
+  createTask,
   archiveRecords,
+  restoreRecords,
   purgeArchivedByIds,
   type OrgContext,
 } from '@ct/application';
@@ -288,6 +291,60 @@ describe('calendario fiscal', () => {
       expect(d.paymentId).toBeNull();
     });
   });
+  it('un cobro apuntado días después cuenta el día en que se pagó, no el del clic', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      // Cobrado el 20/12/2026 y apuntado ya en 2027: tiene que contar en 2026.
+      const p = await createPayment(tx, ctx, { concept: 'x', direction: 'IN', amount: 100, status: 'PAID', paidAt: '2026-12-20' });
+      expect(p.paidAt!.toISOString().slice(0, 10)).toBe('2026-12-20');
+      const y2026 = (await financeSummary(tx, ctx, 2026, '2026-12-31')).byCurrency.find((r) => r.currencyCode === 'EUR');
+      expect(y2026?.collected).toBe(100);
+      // Se corrige desde el panel; y en uno pendiente el día no se guarda (lo pone el paso a pagado).
+      const fixed = await updatePayment(tx, ctx, p.id, { paidAt: '2026-12-21' });
+      expect(fixed.paidAt!.toISOString().slice(0, 10)).toBe('2026-12-21');
+      const q = await createPayment(tx, ctx, { concept: 'y', direction: 'IN', amount: 50 });
+      expect((await updatePayment(tx, ctx, q.id, { paidAt: '2026-12-01' })).paidAt).toBeNull();
+      const paid = await updatePaymentStatus(tx, ctx, q.id, 'PAID', new Date('2026-12-02'));
+      expect(paid.paidAt!.toISOString().slice(0, 10)).toBe('2026-12-02');
+    });
+  });
+
+  it('un cobro sólo salda facturas de su misma moneda, y una factura con cobros no cambia de moneda ni baja de lo cobrado', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const c = await createClient(tx, ctx, { name: 'A' });
+      const inv = await createInvoice(tx, ctx, { number: '1', issueDate: '2027-01-10', clientId: c.id, taxableAmount: 1000 });
+      await expect(
+        createPayment(tx, ctx, { concept: 'x', direction: 'IN', amount: 1000, currencyCode: 'USD', invoiceId: inv.id }),
+      ).rejects.toMatchObject({ code: 'INVOICE_CURRENCY_MISMATCH' });
+      const p = await createPayment(tx, ctx, { concept: 'x', direction: 'IN', amount: 600, invoiceId: inv.id });
+      await expect(updatePayment(tx, ctx, p.id, { currencyCode: 'USD' })).rejects.toMatchObject({ code: 'INVOICE_CURRENCY_MISMATCH' });
+      await expect(updateInvoice(tx, ctx, inv.id, { currencyCode: 'USD' })).rejects.toMatchObject({ code: 'INVOICE_HAS_PAYMENTS' });
+      await expect(updateInvoice(tx, ctx, inv.id, { taxableAmount: 500 })).rejects.toMatchObject({ code: 'INVOICE_OVERPAID' });
+      await expect(updateInvoice(tx, ctx, inv.id, { taxableAmount: 600 })).resolves.toBeTruthy();
+    });
+  });
+
+  it('archivar el movimiento de un vencimiento pagado lo devuelve a pendiente; restaurarlo, a pagado; volver a pagarlo lo desarchiva', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const ob = await createFiscalObligation(tx, ctx, { label: 'F24 saldo', dueDate: '2027-06-30', estimatedAmount: 200 });
+      const paid = await updateFiscalObligationStatus(tx, ctx, ob.id, { status: 'PAID' });
+      const statusOf = async () => (await tx.select().from(s.fiscalObligations).where(eq(s.fiscalObligations.id, ob.id)))[0]!.status;
+
+      await archiveRecords(tx, ctx, { entityType: 'payment', ids: [paid.paymentId!] });
+      expect(await statusOf()).toBe('PENDING');
+      await restoreRecords(tx, ctx, { entityType: 'payment', ids: [paid.paymentId!] });
+      expect(await statusOf()).toBe('PAID');
+
+      // Archivado otra vez y pagado desde el calendario: el movimiento sale del archivo y vuelve a descontar.
+      await archiveRecords(tx, ctx, { entityType: 'payment', ids: [paid.paymentId!] });
+      await updateFiscalObligationStatus(tx, ctx, ob.id, { status: 'PAID' });
+      const [mov] = await tx.select().from(s.payments).where(eq(s.payments.id, paid.paymentId!));
+      expect(mov!.archivedAt).toBeNull();
+      expect(mov!.status).toBe('PAID');
+    });
+  });
 });
 
 describe('archivado', () => {
@@ -303,6 +360,22 @@ describe('archivado', () => {
       const [left] = await tx.select().from(s.payments).where(eq(s.payments.id, p.id));
       expect(left).toBeTruthy();
       expect(left!.invoiceId).toBeNull();
+    });
+  });
+
+  it('si la purga de un proyecto la bloquea una tarea viva, el proyecto se conserva entero (con sus fases)', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const p = await createProject(tx, ctx, { name: 'P', type: 'INTERNAL' });
+      await createProjectPhase(tx, ctx, p.id, { name: 'Fase 1' });
+      const t = await createTask(tx, ctx, { title: 'T', projectId: p.id });
+      await archiveRecords(tx, ctx, { entityType: 'project', ids: [p.id] });
+      // La tarea vuelve a estar viva: su FK bloquea el borrado del proyecto.
+      await tx.update(s.tasks).set({ archivedAt: null }).where(eq(s.tasks.id, t.id));
+      const res = await purgeArchivedByIds(tx, ctx, { entityType: 'project', ids: [p.id] });
+      expect(res.deleted).toBe(0);
+      const phases = await tx.select().from(s.projectPhases).where(eq(s.projectPhases.projectId, p.id));
+      expect(phases).toHaveLength(1);
     });
   });
 });

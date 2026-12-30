@@ -17,7 +17,10 @@ import { notFound } from '../errors';
 
 /** Estados terminales de cada log: lo único archivable. */
 const FINISHED_JOBS = ['COMPLETED', 'FAILED', 'CANCELLED'] as const;
-const FINISHED_OUTBOX = ['PROCESSED', 'FAILED'] as const;
+// FAILED NO: un envío fallido es trabajo pendiente del owner (se reintenta o se descarta en «Envíos fallidos») y además
+// es lo que impide que el pull de Twenty pise el cambio que no llegó (F-22, `pendingPushTargets`). Archivarlo borraba
+// las dos cosas. DISCARDED sí: es un fallo que el owner ya dio por cerrado.
+const FINISHED_OUTBOX = ['PROCESSED', 'DISCARDED'] as const;
 
 /** Umbral por defecto de filas terminadas antes de cerrar un lote (decisión del owner: rotar por tamaño). */
 export const LOG_ROTATE_ROWS = 5000;

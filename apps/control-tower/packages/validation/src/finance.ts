@@ -67,6 +67,8 @@ export const updateFiscalObligationStatusSchema = z.object({
   status: z.enum(FISCAL_OBLIGATION_STATUS),
   amount: z.coerce.number().positive().max(1_000_000_000).optional(),
   concept: z.string().trim().max(500).optional(),
+  /** Día del pago, si no es hoy. */
+  paidAt: z.coerce.date().optional(),
 });
 
 export const generateFiscalCalendarSchema = z.object({ year: z.coerce.number().int().min(2000).max(2100) });

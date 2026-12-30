@@ -7,6 +7,7 @@ import {
   processNextJob,
   emitOutbox,
   dispatchOutboxOnce,
+  OutboxDeferred,
   changeProjectStatus,
   createProject,
   createClient,
@@ -164,6 +165,35 @@ describe('transactional outbox', () => {
     }
   });
 
+  it('un handler que aplaza (automatización en pausa) deja el evento PENDIENTE, sin gastar intento ni darlo por hecho', async () => {
+    const ctx = await makeOrg();
+    try {
+      const aggregateId = crypto.randomUUID();
+      await db.transaction(async (tx) => {
+        await emitOutbox(tx, { organizationId: ctx.organizationId, eventType: 'test.deferred', aggregateType: 'x', aggregateId, payload: {} });
+      });
+      const registry: OutboxRegistry = {
+        'test.deferred': async () => {
+          throw new OutboxDeferred('en pausa');
+        },
+        '*': async () => {},
+      };
+      // Puede haber eventos de otros tests delante: se despacha hasta que este haya pasado por el handler.
+      for (let i = 0; i < 10; i++) {
+        await dispatchOutboxOnce(db, registry);
+        const [ev] = await db.select().from(s.outboxEvents).where(eq(s.outboxEvents.aggregateId, aggregateId));
+        if (ev!.availableAt.getTime() > Date.now()) break;
+      }
+      const [ev] = await db.select().from(s.outboxEvents).where(eq(s.outboxEvents.aggregateId, aggregateId));
+      expect(ev!.status).toBe('PENDING');
+      expect(ev!.attempts).toBe(0);
+      expect(ev!.availableAt.getTime()).toBeGreaterThan(Date.now());
+    } finally {
+      await db.delete(s.outboxEvents).where(eq(s.outboxEvents.organizationId, ctx.organizationId));
+      await cleanupOrg(ctx);
+    }
+  });
+
   it('emitOutbox debe usarse dentro de una transacción (atomicidad)', async () => {
     const ctx = await makeOrg();
     try {
@@ -295,7 +325,7 @@ describe('oportunidad ganada → colaboración (sólo a petición)', () => {
     }
   });
 
-  it('la bandeja de salida rota igual: se archiva lo PROCESADO/FALLIDO y lo pendiente se queda', async () => {
+  it('la bandeja de salida rota igual: se archiva lo PROCESADO/DESCARTADO y lo pendiente y lo FALLIDO se quedan', async () => {
     const ctx = await makeOrg();
     try {
       const mk = async (status: string) => {
@@ -316,19 +346,20 @@ describe('oportunidad ganada → colaboración (sólo a petición)', () => {
         }
       };
       await mk('PROCESSED');
+      await mk('DISCARDED');
       await mk('FAILED');
       await mk('PENDING');
 
       expect(await rotateOutboxLog(db, ctx, { maxRows: 10_000 })).toBeNull(); // por debajo del umbral
       const res = await rotateOutboxLog(db, ctx, { maxRows: 1 });
       expect(res!.kind).toBe('OUTBOX');
-      expect(res!.rowCount).toBe(2); // el PENDING no se archiva
+      expect(res!.rowCount).toBe(2); // ni el PENDING (vivo) ni el FAILED (sostiene F-22 y espera reintento)
 
       const vivos = await db
         .select()
         .from(s.outboxEvents)
         .where(eq(s.outboxEvents.organizationId, ctx.organizationId));
-      expect(vivos.map((e) => e.status)).toEqual(['PENDING']);
+      expect(vivos.map((e) => e.status).sort()).toEqual(['FAILED', 'PENDING']);
 
       // Los dos logs numeran sus lotes por separado.
       const archives = await listLogArchives(db, ctx);

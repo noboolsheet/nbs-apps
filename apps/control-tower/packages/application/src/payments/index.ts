@@ -5,7 +5,7 @@ import { categoryDirection, type PaymentStatus, type PaymentCategory } from '@ct
 import { createPaymentSchema, updatePaymentSchema } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit, recordChangeEvent, recordFieldChanges } from '../audit/index';
-import { mapDbError, notFound, invoiceOverpaid, invoiceNotCollectable } from '../errors';
+import { mapDbError, notFound, invoiceOverpaid, invoiceNotCollectable, invoiceCurrencyMismatch } from '../errors';
 import { rowCap } from '../list-limit';
 
 /**
@@ -47,15 +47,17 @@ async function assertInvoiceCollectable(
   ctx: OrgContext,
   invoiceId: string,
   amount: number,
+  currencyCode: string,
   clientId: string | null | undefined,
   exceptPaymentId?: string,
 ): Promise<string> {
   const [inv] = await db
-    .select({ id: invoices.id, clientId: invoices.clientId, status: invoices.status, total: invoices.total })
+    .select({ id: invoices.id, clientId: invoices.clientId, status: invoices.status, total: invoices.total, currencyCode: invoices.currencyCode })
     .from(invoices)
     .where(and(eq(invoices.id, invoiceId), orgEq(invoices.organizationId, ctx), isNull(invoices.archivedAt)));
   if (!inv) throw notFound('invoice');
   if (inv.status === 'CANCELLED' || (clientId && clientId !== inv.clientId)) throw invoiceNotCollectable();
+  if (currencyCode !== inv.currencyCode) throw invoiceCurrencyMismatch();
   const [agg] = await db
     .select({ s: sum(payments.amount) })
     .from(payments)
@@ -105,7 +107,7 @@ export async function createPayment(db: Database, ctx: OrgContext, input: unknow
   await assertRefInOrg(db, ctx, contacts, data.contactId, 'contact');
   await assertProjectInOrg(db, ctx, data.projectId);
   // Un cobro de una factura hereda su cliente si no traía uno.
-  if (data.invoiceId) data.clientId = await assertInvoiceCollectable(db, ctx, data.invoiceId, data.amount, data.clientId);
+  if (data.invoiceId) data.clientId = await assertInvoiceCollectable(db, ctx, data.invoiceId, data.amount, data.currencyCode, data.clientId);
   try {
     return await db.transaction(async (tx) => {
       const [row] = await tx
@@ -125,7 +127,7 @@ export async function createPayment(db: Database, ctx: OrgContext, input: unknow
           category,
           invoiceId: data.invoiceId,
           projectId: data.projectId,
-          paidAt: data.status === 'PAID' ? new Date() : null,
+          paidAt: data.status === 'PAID' ? (data.paidAt ?? new Date()) : null,
         })
         .returning();
       await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'payment', entityId: row!.id });
@@ -164,13 +166,18 @@ export async function updatePayment(db: Database, ctx: OrgContext, id: string, i
   // La factura se comprueba con los valores RESULTANTES: cambiar el importe de un cobro ya enlazado también puede
   // pasarse del total.
   const nextInvoiceId = data.invoiceId !== undefined ? data.invoiceId : current.invoiceId;
-  if (nextInvoiceId && nextDirection === 'IN' && (data.invoiceId !== undefined || data.amount !== undefined || data.clientId !== undefined)) {
+  if (
+    nextInvoiceId &&
+    nextDirection === 'IN' &&
+    (data.invoiceId !== undefined || data.amount !== undefined || data.clientId !== undefined || data.currencyCode !== undefined)
+  ) {
     const nextClientId = data.clientId !== undefined ? data.clientId : current.clientId;
     const invoiceClient = await assertInvoiceCollectable(
       db,
       ctx,
       nextInvoiceId,
       data.amount ?? Number(current.amount),
+      data.currencyCode ?? current.currencyCode,
       nextClientId,
       id,
     );
@@ -190,6 +197,8 @@ export async function updatePayment(db: Database, ctx: OrgContext, id: string, i
   if (data.payeeLabel !== undefined) set.payeeLabel = data.payeeLabel;
   if (data.dueDate !== undefined) set.dueDate = data.dueDate === null ? null : data.dueDate.toISOString().slice(0, 10);
   if (data.notes !== undefined) set.notes = data.notes;
+  // El día de pago sólo existe en un movimiento pagado: en uno pendiente se ignora (lo pone el paso a PAID).
+  if (data.paidAt !== undefined && current.status === 'PAID') set.paidAt = data.paidAt;
 
   try {
     return await db.transaction(async (tx) => {
@@ -207,14 +216,23 @@ export async function updatePayment(db: Database, ctx: OrgContext, id: string, i
   }
 }
 
-/** Marca pagado/pendiente. `paid_at` se rellena al marcar PAID y se limpia al volver a PENDING. */
-export async function updatePaymentStatus(db: Database, ctx: OrgContext, id: string, status: PaymentStatus) {
+/**
+ * Marca pagado/pendiente. `paid_at` se rellena al marcar PAID (con `paidAt` si se pagó otro día) y se limpia al volver
+ * a PENDING.
+ */
+export async function updatePaymentStatus(
+  db: Database,
+  ctx: OrgContext,
+  id: string,
+  status: PaymentStatus,
+  paidAt?: Date,
+) {
   requireCan(ctx.role, 'write');
   const current = await loadPayment(db, ctx, id);
   return await db.transaction(async (tx) => {
     const [row] = await tx
       .update(payments)
-      .set({ status, paidAt: status === 'PAID' ? (current.paidAt ?? new Date()) : null, updatedAt: new Date() })
+      .set({ status, paidAt: status === 'PAID' ? (paidAt ?? current.paidAt ?? new Date()) : null, updatedAt: new Date() })
       .where(and(eq(payments.id, id), orgEq(payments.organizationId, ctx)))
       .returning();
     await recordChangeEvent(tx, ctx, {

@@ -25,6 +25,8 @@ export const createPaymentSchema = z.object({
   category: z.enum(PAYMENT_CATEGORY).optional(),
   invoiceId: z.string().uuid().optional(),
   projectId: z.string().uuid().optional(),
+  /** Día en que se pagó, si no es hoy (se apunta a posteriori). Sólo cuenta con `status = PAID`. */
+  paidAt: z.coerce.date().optional(),
 });
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 
@@ -42,7 +44,9 @@ export const updatePaymentSchema = z.object({
   category: z.enum(PAYMENT_CATEGORY).optional(),
   invoiceId: z.string().uuid().nullish(),
   projectId: z.string().uuid().nullish(),
+  /** Corrige el día del pago. Sólo se aplica a un movimiento ya pagado; no se puede vaciar (eso es volver a PENDING). */
+  paidAt: z.coerce.date().optional(),
 });
 export type UpdatePaymentInput = z.infer<typeof updatePaymentSchema>;
 
-export const updatePaymentStatusSchema = z.object({ status: z.enum(PAYMENT_STATUS) });
+export const updatePaymentStatusSchema = z.object({ status: z.enum(PAYMENT_STATUS), paidAt: z.coerce.date().optional() });

@@ -48,7 +48,7 @@ export async function runAutomationNow(
     const jobType = `integration.${spec.provider.toLowerCase()}.sync`;
     const job = await enqueueJob(db, {
       jobType,
-      payload: { organizationId: ctx.organizationId, integrationId: integ.id },
+      payload: { organizationId: ctx.organizationId, integrationId: integ.id, manual: true },
       organizationId: ctx.organizationId,
     });
     return { kind: 'sync', jobId: job.id, jobType: job.jobType };

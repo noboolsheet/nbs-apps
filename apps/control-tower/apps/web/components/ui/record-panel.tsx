@@ -41,6 +41,11 @@ const inputCls = `w-full disabled:opacity-50 ${fieldCls}`;
 function toStr(v: unknown): string {
   return v == null ? '' : String(v);
 }
+/** Valor de un campo para el formulario: un `date` que llega como marca de tiempo (`paidAt`) se queda en el día. */
+function fieldStr(f: PanelField, v: unknown): string {
+  const s = toStr(v);
+  return f.type === 'date' ? s.slice(0, 10) : s;
+}
 function coerce(f: PanelField, raw: string): unknown {
   if (f.type === 'number') return Number(raw);
   if (f.type === 'boolean') return raw === 'true';
@@ -214,7 +219,7 @@ export function RecordPanel() {
         const record = (spec.pick ? spec.pick(json.data) : json.data) as
           Record<string, unknown> | undefined;
         const v: Values = {};
-        for (const f of spec.fields) v[f.name] = toStr(record?.[f.name]);
+        for (const f of spec.fields) v[f.name] = fieldStr(f, record?.[f.name]);
         setValues(v);
         setRaw(record ?? null);
         setSource((json.meta?.source as Source | undefined) ?? null);
@@ -329,7 +334,7 @@ export function RecordPanel() {
           }
         } else {
           // Sin padre: cae al valor propio del registro (p. ej. una tarea de preventa con su propia oportunidad).
-          next[f.name] = isNew ? '' : toStr(raw?.[f.name]);
+          next[f.name] = isNew ? '' : fieldStr(f, raw?.[f.name]);
         }
       }
       if (!cancelled) setDerived(next);
@@ -360,7 +365,7 @@ export function RecordPanel() {
     if (isNew || !id || f.readOnly || f.derivedFrom || f.context) return;
     // Dirty-check: si el valor no cambió respecto al cargado, no hacemos PATCH ni refresh (evita escrituras
     // redundantes al tabular por los campos sin editarlos).
-    if (value === toStr(raw?.[f.name])) {
+    if (value === fieldStr(f, raw?.[f.name])) {
       // Se tocó el campo y se dejó como estaba: no hay nada pendiente de guardar.
       setSaveState((s) => (s === 'editing' ? 'idle' : s));
       return;

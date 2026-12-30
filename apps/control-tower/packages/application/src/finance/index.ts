@@ -21,7 +21,15 @@ import {
 } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit, recordChangeEvent, recordFieldChanges } from '../audit/index';
-import { mapDbError, notFound, contractClientMismatch, invoiceHasPayments, fiscalAmountRequired, invoiceClientRequired } from '../errors';
+import {
+  mapDbError,
+  notFound,
+  contractClientMismatch,
+  invoiceHasPayments,
+  invoiceOverpaid,
+  fiscalAmountRequired,
+  invoiceClientRequired,
+} from '../errors';
 import { rowCap } from '../list-limit';
 
 /**
@@ -181,8 +189,18 @@ export async function updateInvoice(db: Database, ctx: OrgContext, id: string, i
     set.taxableAmount = money2(taxable);
     set.stampDuty = money2(stamp);
     set.total = money2(taxable + stamp);
+    // Bajar el total por debajo de lo ya cobrado dejaría la factura «sobrepagada».
+    const [agg] = await db
+      .select({ s: sum(payments.amount) })
+      .from(payments)
+      .where(and(eq(payments.invoiceId, id), isNull(payments.archivedAt)));
+    if (Number(agg?.s ?? 0) > taxable + stamp + 0.005) throw invoiceOverpaid();
   }
-  if (data.currencyCode !== undefined) set.currencyCode = data.currencyCode;
+  if (data.currencyCode !== undefined && data.currencyCode !== current.currencyCode) {
+    // Los cobros enlazados van en la moneda de la factura (`assertInvoiceCollectable`): cambiarla los descuadra.
+    if ((await linkedPaymentsCount(db, id)) > 0) throw invoiceHasPayments();
+    set.currencyCode = data.currencyCode;
+  }
   if (data.dueDate !== undefined) set.dueDate = data.dueDate === null ? null : isoDate(data.dueDate);
   if (data.externalUrl !== undefined) set.externalUrl = data.externalUrl;
   if (data.notes !== undefined) set.notes = data.notes;
@@ -404,7 +422,7 @@ export async function updateFiscalObligationStatus(
   db: Database,
   ctx: OrgContext,
   id: string,
-  input: { status: FiscalObligationStatus; amount?: number; concept?: string },
+  input: { status: FiscalObligationStatus; amount?: number; concept?: string; paidAt?: Date },
 ) {
   requireCan(ctx.role, 'write');
   const current = await loadObligation(db, ctx, id);
@@ -428,7 +446,7 @@ export async function updateFiscalObligationStatus(
             amount: money2(amount!),
             currencyCode: current.currencyCode,
             dueDate: current.dueDate,
-            paidAt: new Date(),
+            paidAt: input.paidAt ?? new Date(),
           })
           .returning({ id: payments.id });
         paymentId = p!.id;
@@ -438,7 +456,10 @@ export async function updateFiscalObligationStatus(
           .update(payments)
           .set({
             status: input.status,
-            paidAt: input.status === 'PAID' ? new Date() : null,
+            paidAt: input.status === 'PAID' ? (input.paidAt ?? new Date()) : null,
+            // Volver a pagar un vencimiento cuyo movimiento se archivó lo saca del archivo: si no, sigue «pagado»
+            // pero su importe no descuenta de la reserva.
+            ...(input.status === 'PAID' ? { archivedAt: null } : {}),
             ...(input.status === 'PAID' && input.amount !== undefined ? { amount: money2(input.amount) } : {}),
             updatedAt: new Date(),
           })

@@ -1483,6 +1483,7 @@ export const es = {
   'field.amount': 'Importe',
   'field.payeeLabel': 'Para quién',
   'field.paymentDueDate': 'Fecha prevista',
+  'field.paidAt': 'Fecha de pago',
   'enum.IN': 'Entrada',
   'enum.OUT': 'Salida',
   'enum.PAID': 'Pagado',
