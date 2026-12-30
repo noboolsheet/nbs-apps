@@ -78,8 +78,10 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
   arriba, cobros de facturas archivadas editables y restaurar un cobro comprueba el tope de su factura.
 - **Limpieza:** `dayIn` en `@ct/domain` sustituye doce copias; fuera `healthCheck`/`ping`, `listOverduePayments`,
   `Input`/`Textarea`/`Select`, tres listas de sugerencias y dos dependencias sin uso.
-- **Verificado:** typecheck · lint · unit 311 · integración 328 · build. **No** se pasó el e2e ni
-  `uiux-run.sh`: el contenedor web sigue con la imagen anterior.
+- **Verificado:** typecheck · lint · unit 311 · integración 328 · build · e2e (118 comprobaciones, todos los journeys)
+  · `uiux-run.sh` (axe 53 vistas sin incidencias, foco de los diálogos bien, los diez objetivos ✅; con
+  `CHROMIUM=` apuntando al headless-shell 1248, porque Playwright pide el 1234). Contenedor web recreado con la imagen
+  nueva y `TZ=Europe/Rome`.
 
 ## 2026-12-30 — Lo que F-50 dejó sin probar ni leer: los cinco puntos (F-51)
 
