@@ -1979,6 +1979,14 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
        reconciliación de Notion (archiva, restaura y no re-archiva lo restaurado a mano), carpeta/fecha de Drive y
        GitHub adoptando un reutilizable archivado (lo deja archivado).
   5. **`purgeReviewedItems` en una transacción**, como el resto de borrados.
+- **Revisión de las automatizaciones y el sync diario (mismo día, a petición de la owner):** ninguna automatización
+  en pausa, los cuatro barridos corriendo sin errores, outbox al día (7 procesados) y los cinco syncs de hoy
+  completados. Pero el sync diario **se saltaba días**: el programador no encolaba si había un sync creado en las
+  últimas 20 h, así que uno que corría tarde (Mac dormido o worker parado a las 7; hoy, a las 12:55) tapaba el de las 7
+  del día siguiente, que quedaba a sólo 18 h. Se ve en `sync_runs`: el 28 sólo corrió Calendar y el 29 nada por la
+  mañana. Ahora el worker pasa a `enqueueScheduledSyncs` el inicio de la franja de hoy (`dailySlotStart`, las 7 en la
+  zona de la organización): «ya hecho hoy» es «creado desde las 7 de hoy». Los reinicios del mismo día siguen sin
+  repetirlo. Test en `scheduler.test.ts` (falla con la ventana fija).
 - **Lo que queda fuera a propósito:** crear con varios pasos fuera de una transacción en comandos que no lo
   necesitan, y el texto «imagen (N KB)» del historial del portafolio, que se guarda así (es dato, no interfaz).
 - **Verificado:** typecheck · lint · unit **309** · integración **320** (la base, igual antes y después) · build ·

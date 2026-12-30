@@ -16,6 +16,7 @@ import {
   reapStuckJobs,
   reapStuckOutbox,
   enqueueScheduledSyncs,
+  dailySlotStart,
   getPrimaryOrgTimezone,
   setIntegrationHealth,
   getIntegrationByProvider,
@@ -419,7 +420,7 @@ async function tick(): Promise<void> {
       if (hour >= SYNC_DAILY_HOUR && lastDailySyncDate !== date) {
         lastDailySyncDate = date;
         try {
-          const n = await enqueueScheduledSyncs(db);
+          const n = await enqueueScheduledSyncs(db, new Date(), dailySlotStart(date, SYNC_DAILY_HOUR, schedulerTz));
           if (n > 0) log.info('daily syncs enqueued', { count: n, hour: SYNC_DAILY_HOUR, tz: schedulerTz });
         } catch (error) {
           log.error('sync scheduler failed', { error: error instanceof Error ? error.message : String(error) });

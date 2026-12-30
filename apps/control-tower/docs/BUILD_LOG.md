@@ -50,7 +50,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > jobs anterior al 2026-12-30 06:00 se perdió (lo borró un test, ya arreglado).
 > **Lo que F-50 dejó sin probar (F-51): cerrado.** Notion probado de verdad (`in_trash`), tests propios de F-50,
 > interfaz validada con `scripts/uiux-run.sh` (organización de prueba, axe 0, objetivos 10/10) y lo que encontró la
-> lectura de las rutas pequeñas y de los tests.
+> lectura de las rutas pequeñas y de los tests. Y el **sync diario ya no se salta días** (contaba 20 h, ahora desde las 7
+> de hoy): el próximo, mañana 31 a las 7 de Roma si el Mac está despierto; si no, en cuanto despierte.
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
@@ -73,6 +74,9 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
   GitHub (adopta el archivado) y los que pasaban por casualidad.
 - **Verificado:** typecheck · lint · unit 309 · integración 320 (base igual antes y después) · build · e2e ·
   `uiux-run.sh`.
+- **Después, revisión de automatizaciones y sync diario:** todo en marcha y sin pausas, pero el sync de las 7 se
+  saltaba los días en que el anterior había corrido tarde (ventana fija de 20 h). Ahora cuenta desde las 7 de hoy
+  (`dailySlotStart`). Integración 321.
 
 ## 2026-12-30 — F-50 del 8 al 20, y «Por revisar» borrado se archiva también en Notion
 

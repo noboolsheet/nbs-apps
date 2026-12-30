@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { and, eq, sql } from 'drizzle-orm';
 import { getDb, closeDb } from '@ct/db';
 import * as s from '@ct/db/schema';
-import { connectIntegration, enqueueScheduledSyncs, type OrgContext } from '@ct/application';
+import { connectIntegration, enqueueScheduledSyncs, dailySlotStart, type OrgContext } from '@ct/application';
 
 /** Fase 6 — scheduler de syncs: un job PENDING por integración conectada, con dedupe. */
 const db = getDb();
@@ -79,6 +79,24 @@ describe('enqueueScheduledSyncs', () => {
 
       // Día siguiente (el job del día anterior ya cae fuera de la ventana): sí encola uno nuevo.
       await enqueueScheduledSyncs(tx, new Date('2026-01-02T07:00:00Z'));
+      expect(await forOrg()).toHaveLength(2);
+    });
+  });
+
+  it('un sync que corrió tarde no tapa el de las 7 del día siguiente (F-51)', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      await connectIntegration(tx, ctx, { provider: 'TWENTY', displayName: 'T' });
+      const forOrg = () => tx.select().from(s.jobs).where(eq(s.jobs.organizationId, ctx.organizationId));
+      // El de hoy corrió a las 12:55 de Roma (el Mac estaba dormido a las 7).
+      await enqueueScheduledSyncs(tx, new Date('2026-12-30T11:55:00Z'), dailySlotStart('2026-12-30', 7, 'Europe/Rome'));
+      await tx.update(s.jobs).set({ status: 'COMPLETED', createdAt: new Date('2026-12-30T11:55:00Z') }).where(eq(s.jobs.organizationId, ctx.organizationId));
+      // Reinicio por la tarde: el de hoy ya está.
+      await enqueueScheduledSyncs(tx, new Date('2026-12-30T16:00:00Z'), dailySlotStart('2026-12-30', 7, 'Europe/Rome'));
+      expect(await forOrg()).toHaveLength(1);
+      // Mañana a las 7 de Roma (06:00 UTC, sólo 18 h después): sí toca.
+      expect(dailySlotStart('2026-12-31', 7, 'Europe/Rome').toISOString()).toBe('2026-12-31T06:00:00.000Z');
+      await enqueueScheduledSyncs(tx, new Date('2026-12-31T06:00:30Z'), dailySlotStart('2026-12-31', 7, 'Europe/Rome'));
       expect(await forOrg()).toHaveLength(2);
     });
   });
