@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { markdownOutline } from '../lib/markdown-outline';
 
 /**
  * Renderizador Markdown minimalista y SIN dependencias. Cubre el subconjunto que usamos en la guía de uso
@@ -65,21 +66,23 @@ function renderInline(text: string, kp: string): ReactNode[] {
   return out;
 }
 
-function heading(level: number, text: string, key: number): ReactNode {
+/** Encabezado con `id` (el del índice, `lib/markdown-outline.ts`) y margen de scroll para que no quede pegado arriba. */
+function heading(level: number, text: string, key: number, id?: string): ReactNode {
   const kids = renderInline(text, `h${key}`);
-  if (level === 1) return <h1 key={key} className="text-2xl font-semibold tracking-tight">{kids}</h1>;
+  if (level === 1) return <h1 key={key} id={id} className="scroll-mt-4 text-2xl font-semibold tracking-tight">{kids}</h1>;
   if (level === 2)
     return (
-      <h2 key={key} className="mt-8 border-b border-line pb-1 text-lg font-semibold tracking-tight">
+      <h2 key={key} id={id} className="mt-8 scroll-mt-4 border-b border-line pb-1 text-lg font-semibold tracking-tight">
         {kids}
       </h2>
     );
-  if (level === 3) return <h3 key={key} className="mt-5 text-base font-semibold">{kids}</h3>;
-  return <h4 key={key} className="mt-4 text-sm font-semibold uppercase tracking-wide text-fg-muted">{kids}</h4>;
+  if (level === 3) return <h3 key={key} id={id} className="mt-5 scroll-mt-4 text-base font-semibold">{kids}</h3>;
+  return <h4 key={key} id={id} className="mt-4 scroll-mt-4 text-sm font-semibold uppercase tracking-wide text-fg-muted">{kids}</h4>;
 }
 
 export function Markdown({ source }: { source: string }): ReactNode {
   const lines = source.replace(/\r\n/g, '\n').split('\n');
+  const headingIds = markdownOutline(source).ids;
   const L = (n: number): string => lines[n] ?? '';
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -124,7 +127,7 @@ export function Markdown({ source }: { source: string }): ReactNode {
     // Encabezado
     const h = /^(#{1,6})\s+(.*)$/.exec(line);
     if (h) {
-      blocks.push(heading((h[1] ?? '').length, h[2] ?? '', key++));
+      blocks.push(heading((h[1] ?? '').length, h[2] ?? '', key++, headingIds.get(i)));
       i++;
       continue;
     }

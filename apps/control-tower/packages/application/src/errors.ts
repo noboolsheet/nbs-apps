@@ -89,12 +89,12 @@ export function projectClosed(): AppError {
   });
 }
 
-/** La oportunidad está archivada: no admite cambios ni añadir tareas. Restáurala para volver a editarla. */
+/** La oportunidad está archivada: no admite cambios ni añadir tareas. Vuelve sola si sigue abierta en Twenty (ADR-009). */
 export function opportunityArchived(): AppError {
   return new AppError({
     code: 'OPPORTUNITY_ARCHIVED',
     kind: 'CONFLICT',
-    message: 'La oportunidad está archivada y no admite cambios. Restáurala para volver a editarla.',
+    message: 'La oportunidad está archivada y no admite cambios. Vuelve sola si sigue abierta en Twenty.',
   });
 }
 

@@ -1925,6 +1925,24 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-57 · Índice en la Guía, guía revisada contra el código y fuera el enlace a Integraciones de Organización ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** petición de la owner (2026-12-30).
+- **Cómo se resolvió:**
+  1. **Ajustes › Organización** ya no enlaza a Integraciones (fuera `settings.goToIntegrationsLink`).
+  2. **Índice de la Guía:** `lib/markdown-outline.ts` (puro, con test) saca los `##`/`###` con un `id` estable; el
+     renderer (`components/markdown.tsx`) pone ese mismo `id` a cada encabezado y `settings/guide/page.tsx` pinta el
+     índice fijo a la izquierda (encima del texto en pantalla estrecha). Un test exige que la guía real no repita ids.
+  3. **Guía revisada contra el código** (un agente, frase a frase): nombres de sección en inglés → los del menú;
+     el FAQ decía que CT empuja a Twenty los campos del cliente (sólo empuja la etapa); que WON crea el proyecto solo
+     (lo propone); que una oportunidad archivada se restaura (no desde CT); fases y reutilizables en pestañas que ya
+     no existen; las notas del contacto (sin panel desde F-54); «Gestión de datos» → «Datos»; y lo nuevo de hoy (ruta
+     con «volver», estado del servicio en su tarjeta, pestañas de la ficha del cliente).
+  4. **Dos fallos de código que salieron de esa revisión:** un contacto encontrado con ⌘K llevaba a
+     `/crm/contacts/<id>`, que ya no existe (404); ahora abre su panel sobre Clientes
+     (`search/index.ts`). Y el error/aviso de oportunidad archivada decía «Restáurala», imposible desde ADR-009.
+- **Pruebas:** typecheck · lint · unit 324 · build · e2e · `uiux-run.sh` (axe 0 en 53 vistas).
+
 ### F-56 · Decisiones sólo en línea temporal, menú lateral que se recoge, Reutilizables en tabla y árbol de Documentos desplegable ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** cuatro peticiones de la owner (2026-12-30).

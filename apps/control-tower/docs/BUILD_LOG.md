@@ -58,6 +58,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
 > código muerto fuera. Lo menor que queda está al final de F-52.
 >
+> **Índice en la Guía, guía revisada contra el código y enlace de contactos de ⌘K arreglado (F-57): cerrado.**
+>
 > **Decisiones en línea temporal, menú que se recoge, Reutilizables en tabla y carpetas desplegables (F-56): cerrado.**
 >
 > **Biblioteca como lista, búsqueda centrada y notas rápidas a la Bandeja (F-55): cerrado.**
@@ -74,6 +76,14 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Índice de la Guía y guía al día (F-57)
+
+- **Pedido de la owner:** quitar el enlace a Integraciones de Organización; índice navegable en la Guía y revisar su
+  contenido. Detalle en `FINDINGS_AND_DEFERRED.md` § F-57.
+- **Nuevo:** `lib/markdown-outline.ts` (+ test), ids en los encabezados del renderer, índice en `settings/guide`.
+- **Arreglado de paso:** ⌘K → contacto daba 404; el aviso de oportunidad archivada pedía restaurarla.
+- **Verificado:** typecheck · lint · unit 324 · build · e2e · `uiux-run.sh` (axe 0).
 
 ## 2026-12-30 — Decisiones, menú lateral, Reutilizables y Documentos (F-56)
 

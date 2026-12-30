@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { getOrganization } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -27,9 +26,6 @@ export default async function SettingsOrganizationPage() {
       />
       <DescriptionList items={[{ label: t('settings.orgSlug'), value: <code>{org.slug}</code> }]} />
       {!canManage && <p className="text-xs text-fg-subtle">{t('settings.ownerOnlyHint')}</p>}
-      <Link className="text-sm text-link underline-offset-2 hover:underline" href="/automation/integrations">
-        {t('settings.goToIntegrationsLink')}
-      </Link>
     </div>
   );
 }

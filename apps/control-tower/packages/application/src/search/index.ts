@@ -95,7 +95,8 @@ const TARGETS: SearchTarget[] = [
     vectorCol: contacts.searchVector,
     archivedCol: contacts.archivedAt,
     title: sql`trim(coalesce(${contacts.firstName}, '') || ' ' || coalesce(${contacts.lastName}, ''))`,
-    href: (id) => `/crm/contacts/${id}`,
+    // Sin página propia desde el 2026-12-30: abre su panel sobre Clientes.
+    href: (id) => `/crm/clients?rec=contact:${id}`,
     internalType: 'contact',
   },
   { type: 'opportunity', label: 'Opportunities', table: opportunities, orgCol: opportunities.organizationId, idCol: opportunities.id, vectorCol: opportunities.searchVector, archivedCol: opportunities.archivedAt, title: sql`${opportunities.name}`, href: (id) => `/crm/opportunities/${id}`, status: opportunities.stage, internalType: 'opportunity' },
