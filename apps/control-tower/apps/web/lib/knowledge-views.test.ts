@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { byMonth, decisionChains, docKind, folderTree, inFolder, learningTopics, NO_FOLDER, ROOT_FOLDER } from './knowledge-views';
+import { byMonth, decisionChains, docKind, folderAncestors, folderTree, inFolder, learningTopics, NO_FOLDER, ROOT_FOLDER, visibleFolders } from './knowledge-views';
 
 describe('folderTree / inFolder', () => {
   const paths = ['', 'Clientes/Alondra', 'Clientes/Alondra', 'Clientes/Zeta/2026', 'Admin', null];
@@ -72,5 +72,27 @@ describe('decisionChains / byMonth', () => {
       ['2026-02', ['b']],
       ['2026-01', ['c', 'a']],
     ]);
+  });
+});
+
+describe('árbol de carpetas desplegable (owner 2026-12-30)', () => {
+  const { folders } = folderTree(['Clientes/Alondra/Fotos', 'Clientes/Tempsa', 'Plantillas']);
+  it('sin nada desplegado sólo se ven las de primer nivel, y las que tienen hijas llevan flecha', () => {
+    const { visible, parents } = visibleFolders(folders, new Set());
+    expect(visible.map((f) => f.path)).toEqual(['Clientes', 'Plantillas']);
+    expect([...parents].sort()).toEqual(['Clientes', 'Clientes/Alondra']);
+  });
+  it('una carpeta se ve sólo si todas sus antecesoras están desplegadas', () => {
+    expect(visibleFolders(folders, new Set(['Clientes'])).visible.map((f) => f.path)).toEqual([
+      'Clientes',
+      'Clientes/Alondra',
+      'Clientes/Tempsa',
+      'Plantillas',
+    ]);
+    expect(visibleFolders(folders, new Set(['Clientes/Alondra'])).visible.map((f) => f.path)).toEqual(['Clientes', 'Plantillas']);
+  });
+  it('al entrar en una carpeta nacen desplegadas ella y sus antecesoras', () => {
+    expect(folderAncestors('Clientes/Alondra/Fotos')).toEqual(['Clientes', 'Clientes/Alondra', 'Clientes/Alondra/Fotos']);
+    expect(folderAncestors(null)).toEqual([]);
   });
 });

@@ -90,11 +90,12 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   donde se lee, y el **tipo**, el **sector** y el **estado** se cambian con su desplegable en la propia fila (sin panel
   ni filtros, 2026-12-30); la **Ruta de aprendizaje**
   (cursos/habilidades/temas/roadmaps), en columnas Planificado → En progreso → Completado → Pausado y con el **avance
-  de cada tema** —cuántos llevas completados de cuántos—; las **Decisiones**, en **línea temporal** por mes y con su
-  **cadena** («Cadena: la antigua → … → la vigente»); los **Reutilizables** (repos/plantillas) en **galería**; los
-  **Documentos** como un **explorador** (las carpetas de Drive a la izquierda, los ficheros de la carpeta en el centro
-  con su fecha de modificación y, al pulsar uno, una **vista previa** con sus datos y el enlace para abrirlo en Drive)
-  y la **Bandeja** (captura rápida). Ruta, Decisiones y Reutilizables conservan su **tabla** en el selector de vista.
+  de cada tema** —cuántos llevas completados de cuántos—; las **Decisiones**, sólo en **línea temporal** por mes y con su
+  **cadena** («Cadena: la antigua → … → la vigente»); los **Reutilizables** (repos/plantillas) en **tabla**; los
+  **Documentos** como un **explorador** (las carpetas de Drive a la izquierda, **desplegables** las que tienen
+  subcarpetas; los ficheros de la carpeta en el centro y, al pulsar uno, una **vista previa** con sus datos, su fecha
+  y el enlace para abrirlo en Drive) y la **Bandeja** (captura rápida). La Ruta conserva su **tabla** en el selector de
+  vista.
 - **Portafolio** — elementos de portfolio (trabajo mostrable). Es una sección propia de la barra lateral.
 - **MariFer** — tu actividad como autónoma (sustituye a la antigua sección Pagos; `/payments` lleva aquí). Un año a
   la vista, con cuatro pestañas:

@@ -1925,6 +1925,23 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-56 · Decisiones sólo en línea temporal, menú lateral que se recoge, Reutilizables en tabla y árbol de Documentos desplegable ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** cuatro peticiones de la owner (2026-12-30).
+- **Cómo se resolvió:**
+  1. **Decisiones:** fuera la vista de tabla y el selector (`knowledge/decisions/page.tsx`); `?view=table` ya no hace
+     nada. El estado se cambia en el panel. **Ojo:** el archivado a mano iba por la selección de la tabla; ahora una
+     decisión sólo sale de la lista con el autoarchivado de los estados terminales (7 días), porque el panel no tiene
+     botón de archivar: si hace falta archivar a mano, habrá que añadirlo al panel.
+  2. **Menú lateral:** la sección activa no tenía flecha y siempre estaba abierta. Ahora la lleva, y recogerla se
+     recuerda en `prefs.closed` (`sidebar.tsx`, localStorage), aparte de `prefs.open` para las no activas.
+  3. **Reutilizables:** fuera la galería; sólo la tabla.
+  4. **Documentos:** las carpetas con subcarpetas son desplegables (`components/knowledge/folder-tree.tsx`; la lógica
+     pura `visibleFolders`/`folderAncestors` en `lib/knowledge-views.ts`, con test). Nacen recogidas salvo el camino
+     hasta la carpeta abierta. Fuera las columnas «Modificado» y «Fuente» (la fecha y el enlace a Drive siguen en la
+     vista previa) y el árbol pasa de 16 a 20 rem.
+- **Pruebas:** typecheck · lint · unit 321 · build · e2e J1–J21 · `uiux-run.sh` (axe 0 en 53 vistas, objetivos 10/10).
+
 ### F-55 · Biblioteca como lista, búsqueda centrada otra vez y notas rápidas a la Bandeja ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** tres peticiones de la owner (2026-12-30).

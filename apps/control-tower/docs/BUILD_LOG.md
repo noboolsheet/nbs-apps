@@ -58,6 +58,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
 > código muerto fuera. Lo menor que queda está al final de F-52.
 >
+> **Decisiones en línea temporal, menú que se recoge, Reutilizables en tabla y carpetas desplegables (F-56): cerrado.**
+>
 > **Biblioteca como lista, búsqueda centrada y notas rápidas a la Bandeja (F-55): cerrado.**
 >
 > **Contexto plegado, interruptores y sin Contactos (F-54): cerrado.** El bloque «Contexto» del panel nace cerrado,
@@ -72,6 +74,14 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Decisiones, menú lateral, Reutilizables y Documentos (F-56)
+
+- **Pedido de la owner:** Decisiones sólo en línea temporal; que la sección activa del menú se pueda recoger;
+  Reutilizables sólo en tabla; carpetas desplegables en Documentos y fuera «Modificado» y «Fuente». Detalle en
+  `FINDINGS_AND_DEFERRED.md` § F-56.
+- **Nuevo:** `components/knowledge/folder-tree.tsx`, `visibleFolders`/`folderAncestors`, `prefs.closed` en la barra.
+- **Verificado:** typecheck · lint · unit 321 · build · e2e J1–J21 · `uiux-run.sh` (axe 0, objetivos 10/10).
 
 ## 2026-12-30 — Biblioteca como lista, búsqueda centrada y notas rápidas a la Bandeja (F-55)
 

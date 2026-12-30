@@ -39,15 +39,20 @@ import { OPEN_NAV_EVENT, type OpenNavDetail } from './mobile-nav';
  */
 const DESKTOP_QUERY = '(min-width: 1024px)';
 const PREFS_KEY = 'ct.sidebar.v1';
-type Prefs = { collapsed: boolean; open: string[] };
+/** `open`: secciones abiertas a mano · `closed`: secciones activas que la owner recogió (2026-12-30). */
+type Prefs = { collapsed: boolean; open: string[]; closed: string[] };
 
 function readPrefs(): Prefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     const p = raw ? (JSON.parse(raw) as Partial<Prefs>) : {};
-    return { collapsed: p.collapsed === true, open: Array.isArray(p.open) ? p.open : [] };
+    return {
+      collapsed: p.collapsed === true,
+      open: Array.isArray(p.open) ? p.open : [],
+      closed: Array.isArray(p.closed) ? p.closed : [],
+    };
   } catch {
-    return { collapsed: false, open: [] };
+    return { collapsed: false, open: [], closed: [] };
   }
 }
 
@@ -97,8 +102,10 @@ function SectionRow({ section, pathname, collapsed, prefs, update, counts }: Row
 
   const active = isActive(section.href, pathname);
   const hasChildren = !collapsed && (section.children?.length ?? 0) > 0;
-  // La sección activa se abre sola; las demás, si la owner las dejó abiertas.
-  const open = hasChildren && (active || prefs.open.includes(section.href));
+  // La sección activa se abre sola, salvo que la owner la haya recogido; las demás, si las dejó abiertas. Antes la
+  // activa no tenía flecha y no había forma de recogerla (owner 2026-12-30).
+  const open =
+    hasChildren && (active ? !prefs.closed.includes(section.href) : prefs.open.includes(section.href));
   const childCounts = (section.children ?? []).map(countOf).reduce((a, b) => a + b, 0);
   const shown = countOf(section.href) + (open ? 0 : childCounts);
   const label = t(section.key);
@@ -135,19 +142,19 @@ function SectionRow({ section, pathname, collapsed, prefs, update, counts }: Row
         ) : (
           link
         )}
-        {hasChildren && !active && (
+        {hasChildren && (
           <button
             type="button"
             aria-expanded={open}
             aria-label={t('nav.toggleChildren', { section: label })}
-            onClick={() =>
-              update({
-                ...prefs,
-                open: open
-                  ? prefs.open.filter((h) => h !== section.href)
-                  : [...prefs.open, section.href],
-              })
-            }
+            onClick={() => {
+              const without = (list: string[]) => list.filter((h) => h !== section.href);
+              update(
+                active
+                  ? { ...prefs, closed: open ? [...without(prefs.closed), section.href] : without(prefs.closed) }
+                  : { ...prefs, open: open ? without(prefs.open) : [...without(prefs.open), section.href] },
+              );
+            }}
             className="ml-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-muted hover:text-fg"
           >
             <ChevronRight
@@ -200,7 +207,7 @@ export function Sidebar({
   twentyUrl: string | null;
 }) {
   const pathname = usePathname();
-  const [prefs, setPrefs] = useState<Prefs>({ collapsed: false, open: [] });
+  const [prefs, setPrefs] = useState<Prefs>({ collapsed: false, open: [], closed: [] });
   useEffect(() => setPrefs(readPrefs()), []);
   const update = (p: Prefs) => {
     setPrefs(p);

@@ -49,6 +49,35 @@ export function folderTree(paths: (string | null)[]): { root: number; folders: F
   return { root: paths.length - unfiled, folders, unfiled };
 }
 
+/** Carpeta madre de una ruta (`a/b/c` → `a/b`); de primer nivel, `null`. */
+export function parentFolder(path: string): string | null {
+  const i = path.lastIndexOf('/');
+  return i < 0 ? null : path.slice(0, i);
+}
+
+/**
+ * Carpetas del árbol que se ven con las `expanded` desplegadas (owner 2026-12-30): las de primer nivel siempre, y
+ * las demás sólo si todas sus antecesoras están desplegadas. `parents` = las que tienen subcarpetas (llevan flecha).
+ */
+export function visibleFolders(
+  folders: FolderNode[],
+  expanded: ReadonlySet<string>,
+): { visible: FolderNode[]; parents: Set<string> } {
+  const parents = new Set(folders.map((f) => parentFolder(f.path)).filter((p): p is string => p != null));
+  const shown = (path: string): boolean => {
+    const up = parentFolder(path);
+    return up == null || (expanded.has(up) && shown(up));
+  };
+  return { visible: folders.filter((f) => shown(f.path)), parents };
+}
+
+/** Las antecesoras de una carpeta (y ella misma): lo que nace desplegado al entrar en ella. */
+export function folderAncestors(path: string | null): string[] {
+  if (!path) return [];
+  const parts = path.split('/');
+  return parts.map((_, i) => parts.slice(0, i + 1).join('/'));
+}
+
 /** ¿El documento está en la carpeta elegida (o en una de sus subcarpetas)? `null` = todas. */
 export function inFolder(docPath: string | null, folder: string | null): boolean {
   if (folder == null) return true;

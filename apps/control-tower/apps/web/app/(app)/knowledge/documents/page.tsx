@@ -6,12 +6,13 @@ import { listClients, listDocuments, listProjects, LIST_LIMIT } from '@ct/applic
 import { getCurrentContext } from '@/lib/auth-context';
 import { type Column } from '@/components/ui/entity-table';
 import { RecordTable } from '@/components/ui/record-table';
+import { FolderTree } from '@/components/knowledge/folder-tree';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { ListPage } from '@/components/ui/list-page';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { docKind, folderTree, inFolder, NO_FOLDER, ROOT_FOLDER, type DocKind } from '@/lib/knowledge-views';
 import { t } from '@/lib/i18n';
-import { formatDate, formatDateTime } from '@/lib/i18n/format';
+import { formatDateTime } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,8 @@ const KIND_ICON: Record<DocKind, LucideIcon> = {
  * (doc 4 §30), así que para leerlo se abre en Drive. La carpeta y la fecha las trae el sync desde M54.
  *
  * El tipo va como **icono** junto al nombre, no como columna: la columna se quitó a petición de la owner
- * (2026-09-27) porque repetía la extensión del nombre.
+ * (2026-09-27) porque repetía la extensión del nombre. «Modificado» y «Fuente» también (2026-12-30), para dar sitio
+ * al árbol: la fecha y el enlace a Drive siguen en la vista previa.
  */
 export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ folder?: string; doc?: string }> }) {
   const sp = await searchParams;
@@ -93,19 +95,6 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       cell: (r) => <span className="line-clamp-1 text-xs text-fg-muted" title={folderLabel(r.folderPath)}>{lastSegment(r.folderPath)}</span>,
       className: 'w-56',
     },
-    {
-      header: t('documents.colModified'),
-      value: (r) => (r.modifiedAt ? new Date(r.modifiedAt).toISOString() : ''),
-      cell: (r) => (r.modifiedAt ? <span className="tabular-nums text-fg-muted">{formatDate(r.modifiedAt)}</span> : <span className="text-fg-subtle">—</span>),
-      className: 'w-32 whitespace-nowrap',
-    },
-    {
-      header: t('field.sourceType'),
-      value: (r) => r.externalProvider,
-      facet: true,
-      cell: (r) => <SourceBadge source={r.externalProvider} url={r.externalUrl} linkLabel={t('knowledge.openInDrive')} />,
-      className: 'whitespace-nowrap',
-    },
   ];
 
   const crumbs = folder && folder !== ROOT_FOLDER && folder !== NO_FOLDER ? folder.split('/') : [];
@@ -113,23 +102,19 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   return (
     <ListPage title={t('documents.title')} count={rows.length}>
       <div className="flex items-start gap-4">
-        <nav aria-label={t('documents.foldersLabel')} className="sticky top-4 flex w-64 shrink-0 flex-col gap-0.5 rounded-lg border border-line bg-surface p-2 text-sm">
+        <nav aria-label={t('documents.foldersLabel')} className="sticky top-4 flex w-80 shrink-0 flex-col gap-0.5 rounded-lg border border-line bg-surface p-2 text-sm">
           <FolderLink href={href({ folder: null, doc: null })} active={folder == null} depth={0} name={t('documents.allFolders')} count={rows.length} open />
           {/* «Carpeta raíz» sólo distingue algo si hay documentos sin carpeta: si no, es lo mismo que «Todos». */}
           {tree.root > 0 && tree.unfiled > 0 && (
             <FolderLink href={href({ folder: ROOT_FOLDER, doc: null })} active={folder === ROOT_FOLDER} depth={0} name={t('documents.rootFolder')} count={tree.root} open={folder === ROOT_FOLDER} />
           )}
-          {tree.folders.map((f) => (
-            <FolderLink
-              key={f.path}
-              href={href({ folder: f.path, doc: null })}
-              active={folder === f.path}
-              depth={f.depth + 1}
-              name={f.name}
-              count={f.count}
-              open={folder != null && inFolder(folder, f.path)}
-            />
-          ))}
+          {/* Con `key` por carpeta: al cambiar de carpeta, el árbol nace desplegado hasta ella. */}
+          <FolderTree
+            key={folder ?? ''}
+            folders={tree.folders}
+            active={folder}
+            hrefs={Object.fromEntries(tree.folders.map((f) => [f.path, href({ folder: f.path, doc: null })]))}
+          />
           {tree.unfiled > 0 && (
             <FolderLink href={href({ folder: NO_FOLDER, doc: null })} active={folder === NO_FOLDER} depth={0} name={t('documents.noFolder')} count={tree.unfiled} open={false} />
           )}
