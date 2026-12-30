@@ -1,9 +1,7 @@
 import { KNOWLEDGE_TYPE } from '@ct/domain';
 import { CellSelect } from '@/components/ui/cell-select';
-import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { RecordTable } from '@/components/ui/record-table';
 import { type Column } from '@/components/ui/entity-table';
-import { singleExternalUrl } from '@/lib/external-url';
 import { KnowledgeItemStatusControl } from '@/components/knowledge/forms';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
@@ -15,7 +13,6 @@ export interface LibraryRow {
   sector: string | null;
   status: string;
   sourceType: string;
-  sourceUrl: string | null;
   /** URL de la página espejo en Notion (de `external_identities`), si el ítem está sincronizado. */
   notionUrl?: string | null;
 }
@@ -75,7 +72,6 @@ export function LibraryList({
         <CellSelect endpoint={endpoint(r)} field="sector" value={r.sector} options={sectorOptions} label={t('field.sector')} />
       ),
     },
-    { header: t('field.link'), cell: (r) => <RowLink row={r} /> },
     { header: t('field.status'), cell: (r) => <KnowledgeItemStatusControl id={r.id} current={r.status} /> },
   ];
 
@@ -89,14 +85,4 @@ export function LibraryList({
       archive={{ entityType: 'knowledge_item' }}
     />
   );
-}
-
-/**
- * Enlace de la fila: la url relacionada (la carpeta de Drive del SOP, típicamente). Si el campo trae **varias**
- * —es texto libre a propósito— no hay un destino único. La página de Notion ya la abre el título.
- */
-function RowLink({ row }: { row: LibraryRow }) {
-  const url = singleExternalUrl(row.sourceUrl);
-  if (url) return <ExternalSourceLink url={url} label={t('knowledge.openSource')} />;
-  return <span className="text-fg-subtle">—</span>;
 }

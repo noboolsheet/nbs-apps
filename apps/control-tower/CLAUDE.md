@@ -33,8 +33,8 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   que bloquean el resto; hoy **no existe canal de notificación al humano**).
 - **⚑ Plan de transformación 2027 (2026-12-27):** `docs/TRANSFORMATION_PLAN_2027.md` (progreso por fase arriba) +
   **ADR-011**. **Proyectos se llama ahora «Colaboraciones» en la interfaz** (tabla, API y `/projects` sin cambios); el
-  **tipo** de una colaboración es su **servicio** (`service_id`); la lista tiene cuatro vistas (`?view=` tabla ·
-  tablero por estado · tarjetas · cronograma, lógica en `lib/project-views.ts`) y la ficha ocho pestañas (`?tab=`,
+  **tipo** de una colaboración es su **servicio** (`service_id`); la lista es **sólo tabla** (owner 2026-12-30; se
+  quitaron tablero, tarjetas y cronograma) y la ficha ocho pestañas (`?tab=`,
   fase 5 del plan UI/UX); el antiguo `type` se muestra como «Ámbito». **No hay
   espacios ni selector**: todos los encargos van en una sola lista. **Contratos** (M48, tabla `contracts`): se crean
   desde la **ficha del cliente**, siempre de un cliente; una colaboración solo cuelga de un contrato **de su mismo
@@ -74,8 +74,9 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   `getNavCounts` (barato: es una consulta por página). **Favoritos** (tabla `favorites`, M51) son de la persona: se
   acotan por organización **y** usuario, sin auditoría y fuera de `REORDERABLE`. La paleta ⌘K y «＋ Crear» se nutren
   del registro (`globalCreateGroups`) y del menú: una entidad nueva con `createPath` aparece sola en los dos.
-- **CRM y Negocio (fase 6 UI/UX, 2026-12-29):** `/crm` es el resumen comercial y Clientes tiene vistas `?view=`
-  (General · Comercial · Operativa · Financiera) cuyas cifras se **derivan** en `lib/crm-summary.ts` —nada se guarda—.
+- **CRM y Negocio (fase 6 UI/UX, 2026-12-29):** `/crm` es el resumen comercial (cifras **derivadas** en
+  `lib/crm-summary.ts`, nada se guarda) y Clientes es **una sola tabla** (owner 2026-12-30): nombre, estado, tipo de
+  organización, colaboraciones activas y enlace a Twenty.
   El **tipo de servicio** es un enum cerrado (`SERVICE_TYPE`, M53: Consultoría · Desarrollo · Automatización ·
   Marketing) y lo que llega de Notion pasa por `parseServiceType`. **Una página no escribe su ruta de navegación**
   (la pinta el shell) y un `<nav>` de página lleva `aria-label`: lo vigila `components/ui/breadcrumbs.test.ts`.
@@ -107,7 +108,7 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
 - **Conocimiento (fase 7 UI/UX, 2026-12-29):** la portada busca sólo en Conocimiento (búsqueda global filtrada + los
   documentos por nombre). **Documentos** es un explorador: `documents.folder_path`/`modified_at` (**M54**) los rellena
   el sync de Drive, y el árbol, la ruta de aprendizaje y la cadena de decisiones salen de `lib/knowledge-views.ts`
-  (puro, con test). El avance de la ruta **se deriva del estado** (owner): no vuelvas a poner un % por ítem. Los
+  (puro, con test). El avance de la ruta **se deriva del estado** (owner): no vuelvas a poner un % por ítem. Documentos no tiene vista previa (owner 2026-12-30): cada fila enlaza a Drive. La Biblioteca ya no tiene «URLs relacionadas» (lo importante va en la página de Notion) y un contacto no lleva notas (`notes: false` en su `RecordSpec`). Las decisiones se archivan desde el panel (`archivable: true`). Los
   canales de la Bandeja se configuran en **Sistema › Integraciones**.
 - **Tablas y panel (fase 3 UI/UX, 2026-12-29):** toda lista sale por `RecordTable` → `DataTable`, que trae la barra
   común (buscar · Filtrar · Ordenar · Agrupar · Columnas · densidad · Vistas) desde `TOOLBAR_MIN_ROWS` (6) filas, el

@@ -71,7 +71,6 @@ export const updateKnowledgeItemSchema = z.object({
   content: z.string().trim().max(50000).nullish(),
   knowledgeType: z.enum(KNOWLEDGE_TYPE).optional(),
   sector: sectorLabel.nullish(),
-  sourceUrl: relatedUrls.nullish(),
 });
 export type UpdateKnowledgeItemInput = z.infer<typeof updateKnowledgeItemSchema>;
 

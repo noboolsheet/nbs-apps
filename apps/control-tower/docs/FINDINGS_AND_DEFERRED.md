@@ -1925,6 +1925,25 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-58 · Archivar decisiones desde el panel, fuera «URLs relacionadas» y las notas de contactos, Colaboraciones y Clientes en una sola tabla, Documentos sin vista previa ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** peticiones de la owner (2026-12-30), tres de ellas respuesta a sugerencias de F-57.
+- **Cómo se resolvió:**
+  1. **Decisiones:** botón «Archivar» en el pie del panel (`archivable: true` en el `RecordSpec`, `record-panel.tsx`):
+     reversible, sin confirmar y con «Deshacer». Cierra el hueco que dejó F-56.
+  2. **«URLs relacionadas»** (`knowledge_items.source_url`): fuera de la Biblioteca, de la página del ítem, del panel
+     y del `update` del esquema; el espejo a Notion deja de escribir y leer `Canonical URL`. La columna sigue en la
+     tabla (no se borra nada) y la promoción desde Bandeja/Por revisar todavía la rellena, sin enseñarla.
+  3. **Contactos sin notas:** fuera el campo `notes` del panel y el bloque «Notas» (`notes: false`); `contact` sale
+     de `NOTE_TARGETS`. Las notas viejas siguen en la base, sin pantalla.
+  4. **Colaboraciones:** sólo la tabla (fuera tablero, tarjetas, cronograma y `lib/project-views.ts`) y fuera el
+     enlace «Ver todas las tareas».
+  5. **Clientes:** una sola vista; fuera «Tipo» (empresa/particular) y «Relación»; nueva columna «Colaboraciones
+     activas» (estado `ACTIVE`, como la pestaña de Colaboraciones). `clientFigures` se retiró de `crm-summary.ts`.
+  6. **Documentos:** sin vista previa ni columna de carpeta; columna «Abrir» con el enlace a Drive. `?doc=` (⌘K) abre
+     la carpeta del documento y lo resalta.
+- **Pruebas:** typecheck · lint · unit 320 · integración 328 · build · e2e · `uiux-run.sh` (axe 0 en 53 vistas).
+
 ### F-57 · Índice en la Guía, guía revisada contra el código y fuera el enlace a Integraciones de Organización ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** petición de la owner (2026-12-30).

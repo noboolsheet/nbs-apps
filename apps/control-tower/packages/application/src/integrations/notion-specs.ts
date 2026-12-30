@@ -223,7 +223,7 @@ const knowledgeItemSpec: NotionEntitySpec<Row<typeof listKnowledgeItems>> = {
     { prop: 'Sector', kind: 'select', value: (k) => k.sector },
     { prop: 'Status', kind: 'select', value: (k) => k.status },
     { prop: 'Summary', kind: 'text', value: (k) => k.summary },
-    { prop: 'Canonical URL', kind: 'text', value: (k) => k.sourceUrl }, // "URLs relacionadas": texto libre (varios URLs)
+    // «URLs relacionadas» (Canonical URL) ya no viaja (owner 2026-12-30): lo importante vive dentro de la página.
     { prop: 'Source', kind: 'select', value: (k) => k.sourceType },
   ],
   list: listKnowledgeItems,
@@ -236,7 +236,6 @@ const knowledgeItemSpec: NotionEntitySpec<Row<typeof listKnowledgeItems>> = {
       status: readSelect(page, 'Status'),
       summary: readRichText(page, 'Summary'),
       sourceType: readSelect(page, 'Source') ?? 'NOTION',
-      sourceUrl: readRichText(page, 'Canonical URL'),
     }),
 };
 

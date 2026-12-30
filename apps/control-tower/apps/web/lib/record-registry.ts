@@ -128,6 +128,13 @@ export interface RecordSpec {
    * `entity` (que es la clave de la URL del panel). Hoy sólo `learning` → `learning_item`.
    */
   auditEntity?: string;
+  /** `false` = sin bloque «Notas» (E-15) en el panel. Hoy sólo `contact` (owner 2026-12-30: todo de él vive en Twenty). */
+  notes?: false;
+  /**
+   * `true` = botón «Archivar» en el pie del panel (owner 2026-12-30). Para las listas sin tabla con selección, que
+   * es por donde se archiva lo demás: hoy sólo `decision` (su lista es la línea temporal). Debe estar en `ARCHIVABLE`.
+   */
+  archivable?: true;
   label: string; // "Cliente", "Contacto"…
   listPath: string; // ruta de la lista (para volver)
   detailPath?: (id: string) => string; // "Abrir ficha completa" — solo entidades con secciones internas
@@ -245,9 +252,10 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
-  /** ADR-009: igual que el cliente — lo que trae el pull de Twenty (person) no se edita aquí. `notes` es de CT. */
+  /** ADR-009: lo que trae el pull de Twenty (person) no se edita aquí. Sin notas desde el 2026-12-30 (owner). */
   contact: {
     entity: 'contact',
+    notes: false,
     label: t('entity.contact'),
     listPath: '/crm/clients', // sin sección propia desde el 2026-12-30: se ven en la ficha de su cliente
     // Sin secciones internas → el panel es la ficha (no hay "Abrir ficha completa").
@@ -263,7 +271,6 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'phone', label: t('field.phone'), type: 'text', ownedBy: ['TWENTY'] },
       { name: 'jobTitle', label: t('field.jobTitle'), type: 'text', ownedBy: ['TWENTY'] },
       { name: 'clientId', label: t('field.clientId'), type: 'relation', relation: CLIENT_REL, ownedBy: ['TWENTY'] },
-      { name: 'notes', label: t('field.notes'), type: 'textarea' },
     ],
   },
   /**
@@ -493,11 +500,11 @@ export const RECORDS: Record<string, RecordSpec> = {
       { name: 'knowledgeType', label: t('field.kind'), type: 'select', options: KNOWLEDGE_TYPE },
       { name: 'sector', label: t('field.sector'), type: 'text', suggest: '/api/v1/knowledge/sectors' },
       { name: 'summary', label: t('common.summary'), type: 'textarea' },
-      { name: 'sourceUrl', label: t('field.sourceUrl'), type: 'textarea' },
     ],
   },
   decision: {
     entity: 'decision',
+    archivable: true,
     label: t('entity.decision'),
     listPath: '/knowledge/decisions',
     createPath: '/api/v1/decisions',

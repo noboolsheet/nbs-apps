@@ -58,6 +58,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
 > código muerto fuera. Lo menor que queda está al final de F-52.
 >
+> **Archivar decisiones, fuera «URLs relacionadas» y notas de contactos, Colaboraciones/Clientes en tabla, Documentos sin vista previa (F-58): cerrado.**
+>
 > **Índice en la Guía, guía revisada contra el código y enlace de contactos de ⌘K arreglado (F-57): cerrado.**
 >
 > **Decisiones en línea temporal, menú que se recoge, Reutilizables en tabla y carpetas desplegables (F-56): cerrado.**
@@ -76,6 +78,13 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Simplificación de listas (F-58)
+
+- **Pedido de la owner:** archivar decisiones desde el panel; quitar «URLs relacionadas» y las notas de contactos;
+  Colaboraciones sólo tabla y sin enlace a tareas; Clientes en una vista con colaboraciones activas; Documentos sin
+  ficha, con enlace a Drive y sin carpeta. Detalle en `FINDINGS_AND_DEFERRED.md` § F-58.
+- **Retirado:** `lib/project-views.ts` (+ test), `clientFigures`, la vista previa de Documentos, ~35 textos.
 
 ## 2026-12-30 — Índice de la Guía y guía al día (F-57)
 

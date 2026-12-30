@@ -8,7 +8,6 @@ import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
-import { singleExternalUrl } from '@/lib/external-url';
 import { KnowledgeItemStatusControl } from '@/components/knowledge/forms';
 import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
@@ -29,8 +28,6 @@ export default async function KnowledgeItemDetailPage({ params }: { params: Prom
   }
   const identity = await getIdentityForInternal(getDb(), ctx.org, 'knowledge_item', id);
   const externalUrl = (identity?.metadata as { url?: string } | null)?.url ?? null;
-  // «URLs relacionadas» es texto libre y admite varias a propósito: sólo se ofrece como enlace si hay UNA.
-  const relatedUrl = singleExternalUrl(item.sourceUrl);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -46,7 +43,6 @@ export default async function KnowledgeItemDetailPage({ params }: { params: Prom
           { name: 'knowledgeType', label: t('field.kind'), type: 'select', options: KNOWLEDGE_TYPE, value: item.knowledgeType },
           { name: 'sector', label: t('field.sector'), type: 'text', value: item.sector },
           { name: 'summary', label: t('common.summary'), type: 'textarea', value: item.summary },
-          { name: 'sourceUrl', label: t('field.sourceUrl'), type: 'textarea', value: item.sourceUrl },
         ]}
       />
 
@@ -59,14 +55,6 @@ export default async function KnowledgeItemDetailPage({ params }: { params: Prom
           items={[
             // Fuente = procedencia; los enlaces van en sus propias filas, cada uno diciendo a dónde lleva.
             { label: t('meta.sourceOfTruth'), value: <SourceBadge source={item.sourceType} /> },
-            {
-              label: t('field.sourceUrl'),
-              value: relatedUrl ? (
-                <ExternalSourceLink url={relatedUrl} label={t('knowledge.openSource')} />
-              ) : item.sourceUrl ? (
-                <span className="whitespace-pre-wrap break-all text-fg-muted">{item.sourceUrl}</span>
-              ) : null,
-            },
             {
               label: t('entity.notionPage'),
               value: externalUrl ? <ExternalSourceLink url={externalUrl} label={t('knowledge.openInNotion')} /> : null,

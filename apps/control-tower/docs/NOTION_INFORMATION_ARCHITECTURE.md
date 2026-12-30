@@ -125,11 +125,13 @@ propiedades las gobierna CT**; **el cuerpo lo gobierna Notion**.
 | Client | relation→Clients | CT→Notion | — | requiere Clients en Notion (§4.9) |
 | Service | relation→Services | CT→Notion | — | |
 | Capability | relation→Capabilities | CT→Notion | — | |
-| Canonical URL | **rich_text** | **CT→Notion** | `source_url` | «URLs relacionadas»: **texto libre que admite VARIAS urls** (owner 2026-09-02) — ver la nota de abajo. La escribe CT; Notion sólo gana en la importación inicial |
+| Canonical URL | rich_text | **ya no se sincroniza** (owner 2026-12-30) | `source_url` (sin uso) | CT dejó de escribirla y de leerla: lo importante va dentro de la página. La propiedad puede quedarse en Notion o borrarse allí. |
 | Source | select | Notion→CT | `source_type` | MANUAL/NOTION/… |
 | (cuerpo de la página) | — | **Notion (body)** | — | CT enlaza vía `notion_url`; nunca lo trae |
 | Created / Updated | created/edited time | der. | `created_at`/`updated_at` | Notion los mantiene solo |
 
+> *(Histórico desde el 2026-12-30: la propiedad ya no se sincroniza.)*
+>
 > **⚠ Nota sobre `Canonical URL` / «URLs relacionadas» (owner 2026-09-02).** Es **texto**, no una propiedad de tipo
 > `url`, y es **deliberado**: un recurso de la biblioteca puede tener varias fuentes y el owner quiere poder pegar más
 > de una. Consecuencias que hay que tener presentes si algún día da problemas:

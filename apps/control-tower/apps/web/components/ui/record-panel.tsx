@@ -24,9 +24,10 @@ import { SourceBadge } from './source-badge';
 import { ExternalSourceLink } from './external-source-link';
 import { RecordHistory } from './record-history';
 import { RecordNotes } from './record-notes';
+import { toast } from './toast';
 import { Switch } from './switch';
 import { binaryStatus } from './status-tone';
-import { t, type MessageKey } from '@/lib/i18n';
+import { t, tPlural, type MessageKey } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
 
 /**
@@ -144,6 +145,30 @@ export function RecordPanel() {
     () => router.push(withoutRec(), { scroll: false }),
     [router, withoutRec],
   );
+
+  // Archivar desde el panel (`spec.archivable`): reversible, así que no pregunta; avisa con «Deshacer».
+  async function archive() {
+    if (!id || !spec) return;
+    const body = { entityType: spec.auditEntity ?? spec.entity, ids: [id] };
+    const res = await postJson('/api/v1/archive', body);
+    if (res.error) {
+      toast({ message: res.error.message, tone: 'error' });
+      return;
+    }
+    close();
+    router.refresh();
+    toast({
+      message: tPlural('table.archived', 1),
+      action: {
+        label: t('common.undo'),
+        onClick: async () => {
+          const back = await postJson('/api/v1/restore', body);
+          if (back.error) toast({ message: back.error.message, tone: 'error' });
+          router.refresh();
+        },
+      },
+    });
+  }
 
   useEffect(() => {
     if (!rec) return;
@@ -767,7 +792,7 @@ export function RecordPanel() {
               )}
               {/* E-15: notas del registro («qué hablamos»). Va ANTES del historial: se escribe y se lee a
                   menudo, mientras que el historial se consulta de vez en cuando. */}
-              {!isNew && id && <RecordNotes entity={spec.auditEntity ?? spec.entity} id={id} />}
+              {!isNew && id && spec.notes !== false && <RecordNotes entity={spec.auditEntity ?? spec.entity} id={id} />}
               {/* F-4: historial campo a campo del registro (se carga al desplegarlo). */}
               {!isNew && id && (
                 <RecordHistory
@@ -800,6 +825,11 @@ export function RecordPanel() {
               </span>
             )}
             <div className="flex items-center gap-2">
+              {!isNew && id && spec.archivable && !archived && (
+                <button type="button" onClick={() => void archive()} className={btnSecondary}>
+                  {t('common.archive')}
+                </button>
+              )}
               <button type="button" onClick={close} className={btnSecondary}>
                 {isNew ? t('common.cancel') : t('common.close')}
               </button>

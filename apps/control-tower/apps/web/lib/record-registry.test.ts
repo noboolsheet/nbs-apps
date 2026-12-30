@@ -39,6 +39,7 @@ function viewFiles(): string[] {
 describe('registro del panel ↔ notas', () => {
   it('toda entidad con panel admite notas, con su nombre canónico', () => {
     const missing = Object.values(RECORDS)
+      .filter((spec) => spec.notes !== false)
       .map((spec) => spec.auditEntity ?? spec.entity)
       .filter((entity) => !NOTE_TARGETS.includes(entity));
     expect(missing).toEqual([]);
