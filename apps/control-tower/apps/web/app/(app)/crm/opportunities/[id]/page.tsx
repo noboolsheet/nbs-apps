@@ -52,6 +52,11 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
   const clientName = opp.clientId ? clients.find((c) => c.id === opp.clientId)?.name : null;
   const contact = opp.primaryContactId ? contacts.find((c) => c.id === opp.primaryContactId) : null;
   const contactName = contact ? [contact.firstName, contact.lastName].filter(Boolean).join(' ') : null;
+  // Sin sección de Contactos (owner 2026-12-30): el contacto se abre en Twenty, su dueño.
+  const contactIdentity = opp.primaryContactId
+    ? await getIdentityForInternal(getDb(), ctx.org, 'contact', opp.primaryContactId)
+    : null;
+  const contactUrl = (contactIdentity?.metadata as { url?: string } | null)?.url ?? null;
   // Archivada = congelada: no editable y sin poder añadir tareas (se restaura para volver a tocarla).
   const archived = !!opp.archivedAt;
   const frozenHint = t('crm.opportunityArchivedReadOnly');
@@ -127,9 +132,13 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
                       {
                         label: t('crm.viewContact'),
                         value: opp.primaryContactId ? (
-                          <Link className="underline underline-offset-2" href={`/crm/contacts/${opp.primaryContactId}`}>
-                            {contactName || opp.primaryContactId.slice(0, 8) + '…'}
-                          </Link>
+                          contactUrl ? (
+                            <a className="underline underline-offset-2" href={contactUrl} target="_blank" rel="noopener noreferrer">
+                              {contactName || opp.primaryContactId.slice(0, 8) + '…'} ↗
+                            </a>
+                          ) : (
+                            contactName || null
+                          )
                         ) : (opp.contactName ?? null),
                       },
                       {

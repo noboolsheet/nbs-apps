@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { patchJson } from '@/lib/client';
-import { toneOf, toneClasses, badgeBase } from './status-tone';
+import { toneOf, toneClasses, badgeBase, binaryStatus } from './status-tone';
+import { Switch } from './switch';
 import { TONE_ICON } from './badge';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
@@ -49,6 +50,23 @@ export function StatusSelect({
     setBusy(false);
     if (res.error) setError(res.error.message);
     else router.refresh();
+  }
+
+  // Dos valores (activo/inactivo, pendiente/pagado…): interruptor en vez de desplegable (owner 2026-12-30).
+  const binary = binaryStatus(options);
+  if (binary && (current === binary.on || current === binary.off)) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <Switch
+          checked={current === binary.on}
+          onChange={(on) => void change(on ? binary.on : binary.off)}
+          label={enumLabel(current)}
+          ariaLabel={t('common.changeStatus')}
+          disabled={busy}
+        />
+        {error && <span className="text-xs text-danger">{error}</span>}
+      </span>
+    );
   }
 
   return (

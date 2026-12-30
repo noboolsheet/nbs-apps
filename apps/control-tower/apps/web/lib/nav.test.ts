@@ -14,7 +14,7 @@ function appRoutes(dir: string, base = ''): string[] {
 
 const ROUTES = appRoutes(join(__dirname, '..', 'app', '(app)'));
 /** Redirige a otra página: nunca se llega a pintar, así que no necesita nombre. */
-const REDIRECTS = new Set(['/payments']);
+const REDIRECTS = new Set(['/payments', '/crm/contacts']);
 
 describe('mapa de navegación (F-44)', () => {
   it('toda página fija tiene nombre, para que «Más usados» no lo lea del DOM', () => {

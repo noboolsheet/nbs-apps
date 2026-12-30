@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as domain from '@ct/domain';
 const { ARCHIVED_STATUS } = domain;
 
-import { toneOf, TONED_STATUSES } from './status-tone';
+import { binaryStatus, toneOf, TONED_STATUSES } from './status-tone';
 
 /** Enums de estado que se pintan como píldora (StatusBadge / StatusSelect). */
 const STATUS_ENUMS = Object.entries(domain).filter(
@@ -31,5 +31,18 @@ describe('tonos de estado (owner 2026-12-30)', () => {
         });
     });
     expect(clashes).toEqual([]);
+  });
+});
+
+describe('estados de dos valores → interruptor (owner 2026-12-30)', () => {
+  it('cliente, cobro, vencimiento fiscal y factura son interruptores, con su lado encendido', () => {
+    expect(binaryStatus(domain.CLIENT_STATUS)).toEqual({ on: 'ACTIVE', off: 'INACTIVE' });
+    expect(binaryStatus(domain.PAYMENT_STATUS)).toEqual({ on: 'PAID', off: 'PENDING' });
+    expect(binaryStatus(domain.FISCAL_OBLIGATION_STATUS)).toEqual({ on: 'PAID', off: 'PENDING' });
+    expect(binaryStatus(domain.INVOICE_STATUS)).toEqual({ on: 'ISSUED', off: 'CANCELLED' });
+  });
+  it('lo que tiene más de dos valores, o sólo uno elegible, sigue siendo desplegable', () => {
+    expect(binaryStatus(domain.TASK_STATUS)).toBeNull();
+    expect(binaryStatus(domain.LIFECYCLE_STATUS)).toBeNull();
   });
 });

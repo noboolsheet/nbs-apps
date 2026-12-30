@@ -24,6 +24,8 @@ import { SourceBadge } from './source-badge';
 import { ExternalSourceLink } from './external-source-link';
 import { RecordHistory } from './record-history';
 import { RecordNotes } from './record-notes';
+import { Switch } from './switch';
+import { binaryStatus } from './status-tone';
 import { t, type MessageKey } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
 
@@ -718,10 +720,18 @@ export function RecordPanel() {
                 ))}
 
               {!isNew && (raw || source) && (
-                <div className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
-                  <span className="text-xs font-medium uppercase tracking-wide text-fg-subtle">
+                // Plegado por defecto (owner 2026-12-30): son metadatos que se consultan de vez en cuando, como el
+                // historial. `<details>` nativo, igual que los grupos de campos.
+                <details className="group/ctx mt-2 border-t border-line pt-3">
+                  <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium uppercase tracking-wide text-fg-subtle hover:text-fg-muted">
+                    <ChevronRight
+                      size={14}
+                      aria-hidden
+                      className="transition-transform group-open/ctx:rotate-90"
+                    />
                     {t('field.context')}
-                  </span>
+                  </summary>
+                  <div className="mt-2 flex flex-col gap-2">
                   {/* Campos heredados de solo lectura (p. ej. Proyecto/Oportunidad de una tarea): solo si tienen valor. */}
                   {spec.fields
                     .filter((f) => f.context)
@@ -752,7 +762,8 @@ export function RecordPanel() {
                   {raw?.updatedAt != null && (
                     <ContextRow label={t('meta.updatedAt')}>{fmtDate(raw.updatedAt)}</ContextRow>
                   )}
-                </div>
+                  </div>
+                </details>
               )}
               {/* E-15: notas del registro («qué hablamos»). Va ANTES del historial: se escribe y se lee a
                   menudo, mientras que el historial se consulta de vez en cuando. */}
@@ -901,6 +912,24 @@ function FieldControl({
     // El valor ACTUAL entra en la lista aunque ya no se ofrezca (caso de `ARCHIVED`, retirado de los selectores el
     // 2026-09-27): si no, el desplegable aparecería vacío para las filas que lo tenían y no habría forma de sacarlas.
     const options = field.options ?? [];
+    // Estado de dos valores → interruptor (owner 2026-12-30). Vacío cuenta como apagado (p. ej. al crear).
+    const binary = binaryStatus(options);
+    if (binary && (value === '' || value === binary.on || value === binary.off)) {
+      const set = (on: boolean) => {
+        const v = on ? binary.on : binary.off;
+        onChange(v);
+        onCommit?.(v);
+      };
+      return (
+        <Switch
+          checked={value === binary.on}
+          onChange={set}
+          label={value ? enumLabel(value) : enumLabel(binary.off)}
+          ariaLabel={field.label}
+          disabled={disabled}
+        />
+      );
+    }
     const choices = value && !options.includes(value) ? [value, ...options] : options;
     return (
       <select

@@ -58,6 +58,10 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
 > código muerto fuera. Lo menor que queda está al final de F-52.
 >
+> **Contexto plegado, interruptores y sin Contactos (F-54): cerrado.** El bloque «Contexto» del panel nace cerrado,
+> los estados de dos valores son un interruptor y Contactos deja de ser sección (sus personas, en la ficha del cliente
+> con enlace a Twenty).
+>
 > **Interfaz más limpia (F-53): cerrada.** Ruta de navegación con botón «volver», estado de los servicios editable
 > desde su tarjeta, catorce colores de estado por fase, ~70 textos explicativos fuera, Notas una sola vez en el panel
 > y fichas sin píldoras redundantes junto al nombre.
@@ -66,6 +70,15 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Contexto plegado, interruptor de estados y fuera Contactos (F-54)
+
+- **Pedido de la owner:** «Contexto» del panel como desplegable cerrado; los estados binarios con un botón que se
+  desliza; eliminar la sección de Contactos y dejar en la ficha del cliente nombre, cargo y enlace a Twenty.
+  Detalle en `FINDINGS_AND_DEFERRED.md` § F-54.
+- **Nuevo:** `components/ui/switch.tsx`, `binaryStatus` en `status-tone.ts`; `/crm/contacts` es una redirección.
+- **Verificado:** typecheck · lint · unit 318 · build · e2e J1–J21 · `uiux-run.sh` (axe 0, objetivos 10/10) con la
+  web recreada.
 
 ## 2026-12-30 — Interfaz más limpia: navegación, colores de estado, textos y fichas (F-53)
 

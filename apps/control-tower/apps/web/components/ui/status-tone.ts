@@ -150,3 +150,17 @@ export function toneClasses(tone: Tone): string {
 export function toneOf(status: string): Tone {
   return TONE[status] ?? 'slate';
 }
+
+/** El lado «encendido» de un estado de dos valores (owner 2026-12-30): activo, pagado, emitida. */
+const SWITCH_ON = ['ACTIVE', 'PAID', 'ISSUED'];
+
+/**
+ * Si un estado sólo puede tomar dos valores (sin contar `ARCHIVED`, que no se elige a mano) y uno de ellos es un
+ * «encendido», se muestra como interruptor en vez de desplegable: `{ on, off }`. Si no, `null`.
+ */
+export function binaryStatus(options: readonly string[]): { on: string; off: string } | null {
+  const opts = options.filter((o) => o !== 'ARCHIVED');
+  if (opts.length !== 2) return null;
+  const on = opts.find((o) => SWITCH_ON.includes(o));
+  return on ? { on, off: opts.find((o) => o !== on)! } : null;
+}

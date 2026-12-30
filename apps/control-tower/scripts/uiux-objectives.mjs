@@ -249,7 +249,7 @@ export async function measure(browser, { BASE, context }) {
     const lock = (await name.innerText()).includes('🔒');
     const nameDisabled = await name.locator('input').isDisabled();
     const notesEnabled = await page
-      .locator('[aria-modal="true"] [data-field="status"] select')
+      .locator('[aria-modal="true"] [data-field="status"] [role="switch"]')
       .isEnabled()
       .catch(() => false);
     const ok = lock && nameDisabled && notesEnabled;

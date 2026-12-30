@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getDb } from '@ct/db';
-import { getOrganization, listClients, listContacts, listOpportunities } from '@ct/application';
+import { getOrganization, listClients, listOpportunities } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { RecordLink } from '@/components/ui/record-link';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -26,9 +26,8 @@ export default async function CrmOverviewPage() {
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
-  const [clients, contacts, opportunities, org] = await Promise.all([
+  const [clients, opportunities, org] = await Promise.all([
     listClients(db, ctx.org),
-    listContacts(db, ctx.org),
     listOpportunities(db, ctx.org),
     getOrganization(db, ctx.org),
   ]);
@@ -61,14 +60,13 @@ export default async function CrmOverviewPage() {
       tone: closes.some((c) => c.late) ? 'danger' : undefined,
     },
     { label: t('home.metricClients'), value: String(activeClients), sub: t('crm.sumClientsTotal', { n: clients.length }), href: '/crm/clients' },
-    { label: t('crm.contactsTitle'), value: String(contacts.length), sub: t('crm.sumContactsSub'), href: '/crm/contacts' },
   ];
 
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-title font-semibold tracking-tight">{t('crm.summaryTitle')}</h1>
 
-      <nav aria-label={t('crm.summaryTitle')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <nav aria-label={t('crm.summaryTitle')} className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {indicators.map((c) => (
           <Link
             key={c.label}

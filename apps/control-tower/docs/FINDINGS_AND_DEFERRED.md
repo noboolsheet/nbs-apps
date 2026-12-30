@@ -1925,6 +1925,25 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-54 · Contexto plegado, interruptor para los estados de dos valores y fuera la sección de Contactos ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** tres peticiones de la owner (2026-12-30).
+- **Cómo se resolvió:**
+  1. **«Contexto» del panel lateral** (procedencia, creado, actualizado, campos heredados) es ahora un `<details>`
+     cerrado por defecto (`record-panel.tsx`), como los grupos de campos.
+  2. **Estados de dos valores → interruptor deslizante** (`components/ui/switch.tsx`, `role="switch"` con el estado
+     escrito al lado). Lo decide `binaryStatus` (`status-tone.ts`, con test): dos opciones elegibles (sin `ARCHIVED`) y
+     una de ellas «encendida» (`ACTIVE`, `PAID`, `ISSUED`). Hoy son el cliente (activo/inactivo), los cobros y
+     vencimientos fiscales (pendiente/pagado) y las facturas (emitida/anulada), tanto en `StatusSelect` (listas y fichas)
+     como en el panel. Un enum nuevo de dos valores entra solo si su lado encendido está en esa lista.
+  3. **Sin sección de Contactos:** fuera `/crm/contacts` y su ficha (la ruta redirige a Clientes, para no romper
+     favoritos), del menú (`lib/nav.ts`) y el indicador del resumen del CRM. En la ficha del cliente la tabla lleva sólo
+     nombre, cargo y «Abrir en el CRM ↗» a la ficha de Twenty (`external_identities.metadata.url`); el contacto
+     principal de una oportunidad también enlaza a Twenty. **Se queda** lo de debajo: el sync de personas, la tabla
+     `contacts`, su API y su panel (lo usan la búsqueda ⌘K y los selectores de contacto de cobros y recursos).
+- **Pruebas:** typecheck · lint · unit 318 · build · e2e J1–J21 · `uiux-run.sh` (axe 0 en 53 vistas, objetivos 10/10:
+  el 9 mira ahora el interruptor de estado).
+
 ### F-53 · Interfaz más limpia: ruta de navegación, colores de estado, textos y etiquetas junto al nombre ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** seis peticiones de la owner (2026-12-30).

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
-import { getClientDetail, listDocuments, getIdentityForInternal, listProjects, listResourcesByClient, listContracts, listInvoices, getOrganization } from '@ct/application';
+import { getClientDetail, listDocuments, getIdentityForInternal, listProjects, listResourcesByClient, listContracts, listInvoices, getOrganization, listIdentitiesByInternalType } from '@ct/application';
 import { InvoiceTable } from '@/components/finance/tables';
 import { ContractList } from '@/components/crm/contract-list';
 import { formatDate } from '@/lib/i18n/format';
@@ -43,7 +43,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
   // Independientes → en paralelo (antes eran 4 await en serie). La "fuente de verdad" (identity) es nativo
   // salvo que exista identidad externa (Twenty); sin pull, solo lo ya sincronizado.
   const db = getDb();
-  const [documents, clientProjects, clientResources, identity, clientContracts, clientInvoices, org] = await Promise.all([
+  const [documents, clientProjects, clientResources, identity, clientContracts, clientInvoices, org, contactIdentities] = await Promise.all([
     listDocuments(db, ctx.org, { clientId: client.id }),
     listProjects(db, ctx.org, { clientId: client.id }),
     listResourcesByClient(db, ctx.org, client.id),
@@ -51,29 +51,40 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
     listContracts(db, ctx.org, { clientId: client.id }),
     listInvoices(db, ctx.org, { clientId: client.id }), // M49: la facturación de este cliente
     getOrganization(db, ctx.org),
+    listIdentitiesByInternalType(db, ctx.org, 'contact'),
   ]);
   const today = dayIn(org.settings.timezone);
   // ADR-011: el resumen del cliente enseña lo que está en marcha con él — contratos en vigor y colaboraciones activas.
   const liveContracts = clientContracts.filter((c) => c.status === 'ACTIVE' || c.status === 'SIGNED');
   const activeProjects = clientProjects.filter((p) => p.status === 'ACTIVE' || p.status === 'BLOCKED' || p.status === 'WAITING' || p.status === 'REVIEW');
   const crmUrl = (identity?.metadata as { url?: string } | null)?.url ?? null;
+  const contactUrl = new Map(
+    contactIdentities.flatMap((i) => {
+      const url = (i.metadata as { url?: string } | null)?.url;
+      return url ? [[i.internalId, url] as const] : [];
+    }),
+  );
   const crmDisplay = clientCrmDisplay({
     externalType: identity?.externalType,
     industry: client.industry,
     relationshipRoles: client.relationshipRoles,
   });
 
+  // Sin sección de Contactos (owner 2026-12-30): nombre, cargo y el enlace a su ficha en Twenty, que es su dueño.
   const contactCols: Column<(typeof contacts)[number]>[] = [
     {
       header: t('field.name'),
-      cell: (c) => (
-        <RecordLink entity="contact" id={c.id} className="font-medium underline-offset-2 hover:underline">
-          {[c.firstName, c.lastName].filter(Boolean).join(' ') || '—'}
-        </RecordLink>
-      ),
+      value: (c) => [c.firstName, c.lastName].filter(Boolean).join(' '),
+      cell: (c) => <span className="font-medium">{[c.firstName, c.lastName].filter(Boolean).join(' ') || '—'}</span>,
     },
-    { header: t('field.email'), cell: (c) => c.email ?? '—' },
-    { header: t('field.jobTitle'), cell: (c) => c.jobTitle ?? '—' },
+    { header: t('field.jobTitle'), value: (c) => c.jobTitle, cell: (c) => c.jobTitle ?? '—' },
+    {
+      header: 'Twenty',
+      cell: (c) => {
+        const url = contactUrl.get(c.id);
+        return url ? <ExternalSourceLink url={url} label={t('crm.openInCrm')} /> : null;
+      },
+    },
   ];
   const oppCols: Column<(typeof opportunities)[number]>[] = [
     {

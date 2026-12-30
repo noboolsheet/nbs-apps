@@ -45,7 +45,9 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   (`taxReserveSummary`, la misma en Inicio). **Inicio** rehecho (Fase 4, ver abajo) y **Calendario** (Fase 5): **plan completo**. Lo que se deja fuera: **E-20**.
 - **Secciones de la app:** Inicio · **Calendario** · **Tareas** (sección propia desde la fase 2 del plan UI/UX; vistas
   `?view=` en `lib/task-views.ts` y entrada rápida desde la fase 4) · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · **Sistema** (ruta `/automation`; se llamaba «Automatización» hasta el 2026-12-27) ·
-  Ajustes. **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
+  Ajustes. **CRM no tiene sección de Contactos** (owner 2026-12-30): se ven en la ficha de su cliente y se abren en
+  Twenty; `/crm/contacts` sólo redirige. Los estados de dos valores se pintan como **interruptor** (`binaryStatus`).
+  **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
   `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Los movimientos de MariFer (tabla `payments`, migración 0019/m35 + M49) son CT-nativos: cobros (IN, con cliente/contacto y factura) y salidas (OUT, con etiqueta
   libre), con estado pendiente/pagado y totales por moneda.

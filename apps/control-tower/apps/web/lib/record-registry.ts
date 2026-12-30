@@ -249,7 +249,7 @@ export const RECORDS: Record<string, RecordSpec> = {
   contact: {
     entity: 'contact',
     label: t('entity.contact'),
-    listPath: '/crm/contacts',
+    listPath: '/crm/clients', // sin sección propia desde el 2026-12-30: se ven en la ficha de su cliente
     // Sin secciones internas → el panel es la ficha (no hay "Abrir ficha completa").
     // Sin `createPath`: los contactos nacen en Twenty (ADR-009).
     itemPath: (id) => `/api/v1/contacts/${id}`,
