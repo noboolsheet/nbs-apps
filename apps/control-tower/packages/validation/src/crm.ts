@@ -12,6 +12,7 @@ export const createClientSchema = z.object({
   slug: z
     .string()
     .trim()
+    .max(80) // F-49 #20: como `slugify`
     .regex(/^[a-z0-9-]+$/, 'slug inválido')
     .optional(),
   status: z.enum(CLIENT_STATUS).default('ACTIVE'),

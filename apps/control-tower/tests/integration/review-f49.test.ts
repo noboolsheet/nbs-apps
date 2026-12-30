@@ -24,6 +24,19 @@ import {
   createProject,
   createTask,
   updateTask,
+  createOpportunity,
+  getNavCounts,
+  getBusinessOverview,
+  createCapability,
+  archiveRecords,
+  createClient,
+  createResource,
+  updateResource,
+  listPayments,
+  listInvoices,
+  runAutomationNow,
+  getAutomation,
+  closeDay,
   type OrgContext,
 } from '@ct/application';
 import { TwentyAdapter, type TwentyDataSource, type TwentyRawRecord } from '@ct/integrations';
@@ -67,9 +80,14 @@ describe('F-49 #1 — un campo obligatorio vacío se rechaza, no se guarda como 
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
       const p = await createPayment(tx, ctx, { concept: 'x', direction: 'IN', amount: 100 });
-      await expect(updatePayment(tx, ctx, p.id, { amount: null })).rejects.toBeTruthy();
-      await expect(updatePayment(tx, ctx, p.id, { amount: '' })).rejects.toBeTruthy();
-      await expect(createInvoice(tx, ctx, { reference: 'F-1', issueDate: null, total: 10 })).rejects.toBeTruthy();
+      await expect(updatePayment(tx, ctx, p.id, { amount: null })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['amount'] })] });
+      await expect(updatePayment(tx, ctx, p.id, { amount: '' })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['amount'] })] });
+      const c = await createClient(tx, ctx, { name: 'C' });
+      const inv = { number: 'F-1', clientId: c.id, taxableAmount: 10 };
+      // El error tiene que ser de la FECHA, no de otro campo.
+      await expect(createInvoice(tx, ctx, { ...inv, issueDate: null })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['issueDate'] })] });
+      await expect(createInvoice(tx, ctx, { ...inv, issueDate: '' })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['issueDate'] })] });
+      await createInvoice(tx, ctx, { ...inv, issueDate: '2027-01-01' });
       const [row] = await tx.select().from(s.payments).where(eq(s.payments.id, p.id));
       expect(Number(row!.amount)).toBe(100);
     });
@@ -256,5 +274,115 @@ describe('F-49 #10 — las subtareas viven donde vive su tarea', () => {
       const [moved] = await tx.select().from(s.tasks).where(and(eq(s.tasks.id, sub.id), eq(s.tasks.organizationId, ctx.organizationId)));
       expect(moved!.projectId).toBe(b.id);
     });
+  });
+});
+
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+};
+
+describe('F-49 #12 — las tareas de una oportunidad cerrada salen de Inicio', () => {
+  it('no cuentan como vencidas', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const opp = await createOpportunity(tx, { ...ctx, userId: 'system' }, { name: 'Deal', stage: 'LEAD' });
+      await createTask(tx, ctx, { title: 'preventa', opportunityId: opp.id, dueDate: daysAgo(3) as unknown as Date });
+      expect((await getNavCounts(tx, ctx)).overdueTasks).toBe(1);
+      await tx.update(s.opportunities).set({ stage: 'LOST' }).where(eq(s.opportunities.id, opp.id));
+      expect((await getNavCounts(tx, ctx)).overdueTasks).toBe(0);
+      expect((await getHomeDashboard(tx, ctx)).overdue).toHaveLength(0);
+    });
+  });
+});
+
+describe('F-49 #13 — lo archivado no cuenta', () => {
+  it('Negocio no cuenta capacidades archivadas', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const cap = await createCapability(tx, ctx, { name: 'Cap' });
+      await createCapability(tx, ctx, { name: 'Otra' });
+      await archiveRecords(tx, ctx, { entityType: 'capability', ids: [cap.id] });
+      expect((await getBusinessOverview(tx, ctx)).capabilities).toBe(1);
+    });
+  });
+});
+
+describe('F-49 #14 y #15 — colaboraciones con el mismo nombre; lo creado ya hecho', () => {
+  it('dos «Web corporativa» conviven, y una tarea creada hecha lleva su fecha', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const a = await createProject(tx, ctx, { name: 'Web corporativa' });
+      const b = await createProject(tx, ctx, { name: 'Web corporativa' });
+      expect([a.slug, b.slug]).toEqual(['web-corporativa', 'web-corporativa-2']);
+      const t = await createTask(tx, ctx, { title: 'hecha', projectId: a.id, status: 'DONE' });
+      expect(t.completedAt).not.toBeNull();
+      const d = await createDecision(tx, ctx, { title: 'Ya', decision: 'Ya', status: 'APPROVED' });
+      expect(d.decidedAt).not.toBeNull();
+    });
+  });
+});
+
+describe('F-49 #16 — quitar el proyecto a un recurso no le quita el cliente', () => {
+  it('sigue siendo del cliente', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const cl = await createClient(tx, ctx, { name: 'Cliente' });
+      const p = await createProject(tx, ctx, { name: 'P', clientId: cl.id, type: 'CLIENT' });
+      const r = await createResource(tx, ctx, { name: 'Servidor', type: 'hosting', projectId: p.id });
+      const after = await updateResource(tx, ctx, r.id, { projectId: null });
+      expect(after.projectId).toBeNull();
+      expect(after.clientId).toBe(cl.id);
+    });
+  });
+});
+
+describe('F-49 #17 — los topes de MariFer cortan por el lado bueno', () => {
+  it('se quedan los movimientos más nuevos y las facturas pendientes más viejas', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const old = await createPayment(tx, ctx, { concept: 'viejo', direction: 'IN', amount: 1, dueDate: '2020-01-01' });
+      const nuevo = await createPayment(tx, ctx, { concept: 'nuevo', direction: 'IN', amount: 1, dueDate: '2027-06-01' });
+      const capped = await listPayments(tx, ctx, undefined, 1);
+      expect(capped.map((p) => p.id)).toEqual([nuevo.id]);
+      expect((await listPayments(tx, ctx, { ids: [old.id] })).map((p) => p.id)).toEqual([old.id]);
+      // La factura vieja sin cobrar sale aunque la nueva (cobrada) ocupe el tope.
+      const c = await createClient(tx, ctx, { name: 'C' });
+      const vieja = await createInvoice(tx, ctx, { number: 'F-1', issueDate: '2024-01-10', clientId: c.id, taxableAmount: 100 });
+      const cobrada = await createInvoice(tx, ctx, { number: 'F-2', issueDate: '2027-01-10', clientId: c.id, taxableAmount: 100 });
+      await createPayment(tx, ctx, { concept: 'x', direction: 'IN', amount: 100, invoiceId: cobrada.id, status: 'PAID' });
+      expect((await listInvoices(tx, ctx, { outstanding: true }, 1)).map((i) => i.id)).toEqual([vieja.id]);
+    });
+  });
+});
+
+describe('F-49 #19 — «Ejecutar ahora» avisa de lo que la purga conservó', () => {
+  it('una purga bloqueada queda «con advertencias»', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      await updateOrganization(tx, ctx, { archivedRetentionDays: 30 });
+      const cl = await createClient(tx, ctx, { name: 'Con proyecto vivo' });
+      await createProject(tx, ctx, { name: 'Vivo', clientId: cl.id, type: 'CLIENT' });
+      await tx.update(s.clients).set({ archivedAt: new Date(Date.now() - 60 * 86_400_000) }).where(eq(s.clients.id, cl.id));
+      await runAutomationNow(tx, ctx, 'sweep.archived_purge');
+      expect((await getAutomation(tx, ctx, 'sweep.archived_purge')).lastRunStatus).toBe('COMPLETED_WITH_WARNINGS');
+    });
+  });
+});
+
+describe('F-49 #20 — sueltos', () => {
+  it('una zona horaria mal escrita se rechaza', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      await expect(updateOrganization(tx, ctx, { timezone: 'Europa/Roma' })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['timezone'] })] });
+      await updateOrganization(tx, ctx, { timezone: 'Europe/Rome' });
+    });
+  });
+  it('la fecha de cierre de Twenty se lee en la zona de la organización', () => {
+    expect(closeDay('2027-03-01T23:30:00.000Z', '2027-03-01', 'Europe/Rome')).toBe('2027-03-02');
+    expect(closeDay('2027-01-02T11:20:00.000Z', '2027-01-02', 'Europe/Rome')).toBe('2027-01-02');
+    expect(closeDay('2027-01-02', '2027-01-02', 'Europe/Rome')).toBe('2027-01-02');
+    expect(closeDay(undefined, undefined, 'UTC')).toBeUndefined();
   });
 });

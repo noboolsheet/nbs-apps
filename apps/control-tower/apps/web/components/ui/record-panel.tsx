@@ -44,7 +44,16 @@ function toStr(v: unknown): string {
 /** Valor de un campo para el formulario: un `date` que llega como marca de tiempo (`paidAt`) se queda en el día. */
 function fieldStr(f: PanelField, v: unknown): string {
   const s = toStr(v);
-  return f.type === 'date' ? s.slice(0, 10) : s;
+  if (f.type !== 'date') return s;
+  // Una marca de tiempo (la fecha de pago) se lee en el día LOCAL (F-49 #20): recortar el ISO en UTC daba el día
+  // anterior para un pago apuntado pasada la medianoche en Roma.
+  if (s.length > 10) {
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+  return s.slice(0, 10);
 }
 function coerce(f: PanelField, raw: string): unknown {
   if (f.type === 'number') return Number(raw);

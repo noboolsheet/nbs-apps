@@ -465,6 +465,8 @@ si la owner la quiere automática o propuesta.
 - **Fechas y números en Zod (F-49):** nunca `z.coerce.date()` ni `z.coerce.number()` a pelo en un esquema de entrada:
   convierten `null` en 1970 y `null`/`""` en 0, y un campo vaciado se guarda sin error. Usa `dateInput()` y
   `numberInput(z.coerce.number()...)` de `packages/validation/src/coerce.ts`; para permitir vaciar, `.nullish()` encima.
+- **Slug a partir de un nombre** ⇒ `uniqueSlug` (`packages/application/src/slug.ts`), nunca `slugify` a pelo en un
+  `create*`: el slug es interno y dos registros con el mismo nombre tienen que poder convivir (F-49 #14).
 - **Migraciones aditivas** (el modelo base está congelado): `pnpm --filter @ct/db generate`, luego renombra el `.sql`
   con tag `NNNN_mXX_...` y edita `drizzle/meta/_journal.json`. **Ojo:** desde la `0024` no hay snapshots, así que
   `generate` compara contra uno viejo y saca un SQL enorme: déjalo sólo en el `ALTER` que toca, borra el

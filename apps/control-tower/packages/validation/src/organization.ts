@@ -5,7 +5,14 @@ import { numberInput } from './coerce';
 
 export const updateOrganizationSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
-  timezone: z.string().trim().max(64).nullish(),
+  // Zona IANA que entienda `Intl` (F-49 #20): una mal escrita, mandada por la API, rompía las páginas que pintan
+  // fechas en la zona de la organización. Vacío = sin zona (UTC).
+  timezone: z
+    .string()
+    .trim()
+    .max(64)
+    .refine((v) => v === '' || isTimeZone(v), 'zona horaria inválida')
+    .nullish(),
   defaultCurrency: z.string().trim().length(3).toUpperCase().nullish(),
   // Retención de tareas completadas: null = conservar siempre; N>0 = borrar tras N días (el registro
   // queda en audit_logs). 0 se normaliza a null (conservar).
@@ -51,3 +58,12 @@ export const updateProfileSchema = z
   })
   .strict();
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}

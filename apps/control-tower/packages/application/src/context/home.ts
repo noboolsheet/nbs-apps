@@ -17,7 +17,7 @@ import {
   contracts,
   clients,
 } from '@ct/db/schema';
-import { ACTIVE_TASK_STATUSES, CLOSED_PROJECT_STATUSES } from '@ct/domain';
+import { ACTIVE_TASK_STATUSES, CLOSED_PROJECT_STATUSES, CLOSED_OPPORTUNITY_STAGES } from '@ct/domain';
 import { orgEq, type OrgContext } from '../auth/index';
 import { financeSummary, listInvoices } from '../finance/index';
 import { listProjects } from '../projects/index';
@@ -87,9 +87,18 @@ function todayStr(now: Date, tz?: string | null): string {
 
 // Proyectos cerrados/archivados: sus tareas NO cuentan ni aparecen en Home (trabajo terminado). Requiere
 // leftJoin de `projects` en la query. Las personales o de oportunidad no tienen proyecto (projectId NULL) → se conservan.
-const notInClosedProject = or(
-  isNull(tasks.projectId),
-  and(notInArray(projects.status, [...CLOSED_PROJECT_STATUSES]), isNull(projects.archivedAt)),
+// Y oportunidades cerradas o archivadas (F-49 #12): sus tareas de preventa se quedan congeladas
+// (`assertOpportunityNotFrozen`) los 7 días que tardan en archivarse, así que en Inicio sólo eran filas que no se
+// podían completar. Va como subconsulta para no tener que añadir otro join a cada bloque.
+const notInClosedWork = and(
+  or(isNull(tasks.projectId), and(notInArray(projects.status, [...CLOSED_PROJECT_STATUSES]), isNull(projects.archivedAt))),
+  or(
+    isNull(tasks.opportunityId),
+    sql`not exists (select 1 from ${opportunities} o where o.id = ${tasks.opportunityId} and (o.archived_at is not null or o.stage in (${sql.join(
+      CLOSED_OPPORTUNITY_STAGES.map((st) => sql`${st}`),
+      sql`, `,
+    )})))`,
+  ),
 );
 
 /**
@@ -104,7 +113,7 @@ function overdueTaskWhere(ctx: OrgContext, today: string) {
     inArray(tasks.status, [...ACTIVE_TASK_STATUSES]),
     isNotNull(tasks.dueDate),
     lt(tasks.dueDate, today),
-    notInClosedProject,
+    notInClosedWork,
   );
 }
 
@@ -179,8 +188,8 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     contractsEnding,
     openInvoices,
   ] = await Promise.all([
-    toCount(db.select({ n: count() }).from(opportunities).where(and(orgEq(opportunities.organizationId, ctx), eq(opportunities.status, 'OPEN')))),
-    toCount(db.select({ n: count() }).from(tasks).leftJoin(projects, eq(projects.id, tasks.projectId)).where(and(orgEq(tasks.organizationId, ctx), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), notInClosedProject))),
+    toCount(db.select({ n: count() }).from(opportunities).where(and(orgEq(opportunities.organizationId, ctx), isNull(opportunities.archivedAt), eq(opportunities.status, 'OPEN')))),
+    toCount(db.select({ n: count() }).from(tasks).leftJoin(projects, eq(projects.id, tasks.projectId)).where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), notInClosedWork))),
     listProjects(db, ctx),
     // Today's Work: sólo tareas activas de nivel superior con fecha == hoy (sin subtareas, vencidas ni completadas).
     // Las subtareas solo asoman fuera de su tarea madre cuando están VENCIDAS (bloque Overdue de abajo).
@@ -188,7 +197,7 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       .select({ id: tasks.id, title: tasks.title, status: tasks.status, dueDate: tasks.dueDate, projectId: tasks.projectId })
       .from(tasks)
       .leftJoin(projects, eq(projects.id, tasks.projectId))
-      .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), eq(tasks.dueDate, today), notInClosedProject))
+      .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), eq(tasks.dueDate, today), notInClosedWork))
       .orderBy(tasks.dueDate)
       .limit(10),
     // Próximos 7 días (de mañana en adelante): lo que viene, que antes no se veía hasta el día mismo.
@@ -196,7 +205,7 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       .select({ id: tasks.id, title: tasks.title, status: tasks.status, dueDate: tasks.dueDate, projectId: tasks.projectId })
       .from(tasks)
       .leftJoin(projects, eq(projects.id, tasks.projectId))
-      .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), gt(tasks.dueDate, today), lte(tasks.dueDate, weekEndStr), notInClosedProject))
+      .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), gt(tasks.dueDate, today), lte(tasks.dueDate, weekEndStr), notInClosedWork))
       .orderBy(tasks.dueDate)
       .limit(20),
     // Tareas activas SIN fecha: no se listan (serían un cajón de sastre), pero se dice cuántas hay y se enlaza.
@@ -205,7 +214,7 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
         .select({ n: count() })
         .from(tasks)
         .leftJoin(projects, eq(projects.id, tasks.projectId))
-        .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), isNull(tasks.dueDate), notInClosedProject)),
+        .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), isNull(tasks.dueDate), notInClosedWork)),
     ),
     // Today's Events: eventos de calendario SÓLO de hoy (con hora dentro del día en tz de la org, o de día completo).
     db
@@ -237,7 +246,7 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       .limit(25),
     // Contador de vencidas (exacto) para el aviso de Attention Required.
     toCount(db.select({ n: count() }).from(tasks).leftJoin(projects, eq(projects.id, tasks.projectId)).where(overdueTaskWhere(ctx, today))),
-    toCount(db.select({ n: count() }).from(deliverables).where(and(orgEq(deliverables.organizationId, ctx), eq(deliverables.status, 'REVIEW')))),
+    toCount(db.select({ n: count() }).from(deliverables).where(and(orgEq(deliverables.organizationId, ctx), isNull(deliverables.archivedAt), eq(deliverables.status, 'REVIEW')))),
     toCount(db.select({ n: count() }).from(knowledgeInbox).where(pendingInboxWhere(ctx))),
     // Decisiones EN REVISIÓN, no «las últimas»: una decisión ya aprobada es lectura y su sitio es su sección; lo que
     // pide algo de ti es lo que está esperando que la cierres (owner 2026-09-27).
@@ -492,7 +501,7 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
             .select({ n: count() })
             .from(tasks)
             .leftJoin(projects, eq(projects.id, tasks.projectId))
-            .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), eq(tasks.dueDate, today), notInClosedProject)),
+            .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), eq(tasks.dueDate, today), notInClosedWork)),
         );
   return {
     /**

@@ -15,8 +15,7 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
 > Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
 > abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
-> E-9a · E-18 · A-7/E-11 · **F-49 del 12 al 20** (segunda revisión, sin pedir todavía). Con los datos reales por meter
-> (ver la cabecera de `BUILD_LOG.md`).
+> E-9a · E-18 · A-7/E-11. Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
 > encargó la owner. Sus correcciones inmediatas están en **F-44**, y lo que deja fuera (con el selector de ámbito ❌), en
@@ -1844,11 +1843,11 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
       `reviewItemNotPromoted`. **Se conservan a propósito** `unlinkServiceCapability` (el owner lo dejó como
       andamiaje el 2026-09-01) y `formatTime` (CLAUDE.md lo nombra como la forma de pintar horas).
 
-### F-49 · Segunda revisión (ponytail-audit): del 1 al 11 ✅ RESUELTO (2026-12-30) · del 12 al 20 🟡 ABIERTO
+### F-49 · Segunda revisión (ponytail-audit): veinte arreglos ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** la segunda pasada que pidió la owner tras F-48 (UI de MariFer, mappers y adapters de Drive/Git/
   Calendar, esquemas Zod uno a uno y las funciones de aplicación de los handlers). Informe numerado del 1 al 20; la
-  owner pidió arreglar del 1 al 11. Tests: `tests/integration/review-f49.test.ts` (uno por arreglo que toca la base),
+  owner pidió arreglar del 1 al 11 y luego del 12 al 20. Tests: `tests/integration/review-f49.test.ts` (uno por arreglo que toca la base),
   `notion/props.test.ts`, `context/calendar-days.test.ts` y uno nuevo en `drive/client.test.ts`.
 - **Cómo se resolvió, uno por uno:**
   1. **Un campo obligatorio vaciado se guardaba como 1970 o como 0.** `z.coerce.date()` convierte `null` en 1970 y
@@ -1884,22 +1883,46 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   11. **Drive ignoraba las unidades compartidas y, sin carpeta, la papelera.** `supportsAllDrives` e
       `includeItemsFromAllDrives` siempre, `corpora=allDrives` sin carpeta y `trashed = false` en los dos casos
       (`drive/client.ts`).
-- **🟡 Sigue abierto (del 12 al 20 del informe, sin pedir todavía):**
-  12. Las tareas de preventa de una oportunidad cerrada siguen saliendo en Inicio (y completarlas falla) los 7 días
-      antes de archivarse (`home.ts`, `overdueTaskWhere`).
-  13. Se cuentan filas archivadas: entregables «en revisión» de Inicio, contadores de Negocio
-      (`governance/queries.ts`) y capacidades de un servicio. Falta `isNull(archivedAt)`.
-  14. Dos colaboraciones no pueden llamarse igual (el slug es único y sale del nombre). Sufijo al chocar.
-  15. Lo creado ya en estado final no lleva fecha (`createTask` hecha sin `completedAt` → la purga nunca la borra;
-      igual `createDecision`).
-  16. Un recurso se queda sin cliente al vaciarle el proyecto (`resources/index.ts`).
-  17. Los topes de MariFer cortan las filas equivocadas: con más de 500 movimientos se pierden los más nuevos.
-  18. Las piezas del portafolio de antes de M55 no se pueden despublicar ni descartar (`portfolioBlocker`).
-  19. «Ejecutar ahora» no marca las advertencias de una purga que conservó filas (`automations/run.ts`).
-  20. Sueltos: zona horaria sin `.refine` en la API · fecha de pago del panel cerca de medianoche · slugs sin largo
-      máximo · `'(contacto)'` escrito en la capa de aplicación (F-40) · enlaces de año de MariFer pierden la pestaña ·
-      moneda con sólo gastos no se muestra · doble envío duplica una nota rápida o una promoción · `GITHUB_OWNER`
-      pierde repos privados · fecha de cierre de Twenty quizá un día antes (sin confirmar).
+  12. **Las tareas de preventa de una oportunidad cerrada salían en Inicio** (y completarlas fallaba) los 7 días antes de
+      archivarse. El filtro común de Inicio (`notInClosedWork`, antes `notInClosedProject`) excluye también las de
+      oportunidades LOST/ONBOARDED o archivadas, con una subconsulta para no añadir un join a cada bloque.
+  13. **Se contaba lo archivado:** entregables «en revisión» y tareas activas de Inicio, oportunidades abiertas, los
+      cuatro contadores de Negocio (`getBusinessOverview`) y las capacidades de la ficha de un servicio. Ahora todos
+      llevan `isNull(archivedAt)`.
+  14. **Dos colaboraciones no podían llamarse igual.** `uniqueSlug` (`packages/application/src/slug.ts`) añade `-2`,
+      `-3`… cuando el slug ya existe en la organización (lo archivado incluido, porque el UNIQUE también lo cuenta).
+      Vale para colaboraciones, clientes y servicios. Un slug escrito a mano sigue fallando si choca.
+  15. **Lo creado ya terminado no llevaba fecha:** una tarea creada hecha recibe `completedAt` (si no, la purga no la
+      borraba nunca) y una decisión creada aprobada, `decidedAt` y quien decide.
+  16. **Quitarle el proyecto a un recurso le quitaba el cliente.** Ahora conserva el que tenía, salvo que la misma
+      edición diga otro (`updateResource`).
+  17. **Los topes de MariFer cortaban por el lado malo.** `listPayments` pide los N más nuevos y les da la vuelta (el
+      orden que ves no cambia), y acepta `ids`: el importe confirmado de los vencimientos se lee de los movimientos
+      enlazados, no de la lista topada. Las facturas pendientes se filtran en la base (`listInvoices({ outstanding })`).
+  18. **Las piezas del portafolio de antes de M55 no se podían despublicar ni descartar.** `portfolioBlocker` sólo
+      exige la comprobación de confidencialidad al ir hacia publicar (marcar publicable o publicar). Crear se valida
+      como un cambio hacia su estado inicial.
+  19. **«Ejecutar ahora» no marcaba las advertencias.** El resultado trae `warnings` (`skipped`/`blocked`/
+      `skippedParents`, los mismos nombres que el barrido diario) y entran en la huella, así que una purga a mano que
+      se dejó filas sale «con advertencias».
+  20. **Sueltos:**
+      - la zona horaria se valida con `Intl` en `updateOrganizationSchema` (una mal escrita rompía las páginas);
+      - el panel lee la fecha de pago en el día **local** (recortar el ISO en UTC daba el día anterior pasada la
+        medianoche en Roma);
+      - los slugs escritos a mano tienen un largo máximo de 80, como `slugify`;
+      - `contactLabel` devuelve `null` en vez de escribir «(contacto)» (F-40): la vista pone su raya;
+      - los enlaces de año de MariFer conservan la pestaña;
+      - una moneda con sólo gastos sale en el resumen (con sus gastos; la gráfica mensual sigue sin ella, porque
+        sólo dibuja lo facturado y lo cobrado);
+      - doble envío: `useFormAction` ignora un segundo `run` mientras el primero está en vuelo (un ref, no el estado
+        de React, que tarda un render), y en el servidor archivar una nota rápida y promover una captura bloquean la
+        fila (`FOR UPDATE`), así que la segunda petición ya no crea un duplicado;
+      - GitHub: con `GITHUB_OWNER` se piden los repos del token (`/user/repos`, privados incluidos) y se filtran por
+        dueño; `/users/{owner}/repos` sólo daba los públicos;
+      - Twenty: **confirmado** en el Twenty local que `closeDate` es una marca de tiempo (`2027-01-02 12:20+01`). El
+        sync lee el día en la zona de la organización (`closeDay`), no recortando el ISO en UTC.
+- **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
+  Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
 ### F-47 · Nueve páginas pintaban la ruta de navegación dos veces, y dos guardas de test no corrían nunca ✅ RESUELTO (2026-12-29)
 

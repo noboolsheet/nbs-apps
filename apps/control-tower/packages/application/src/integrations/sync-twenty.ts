@@ -17,6 +17,7 @@ import { findIdentityByExternal, resolveInternalId, upsertIdentity } from './ide
 import { reconcileMissing } from './reconcile';
 import { archiveRecords } from '../maintenance/archive';
 import { pendingPushTargets } from '../outbox/index';
+import { orgTimezoneOf } from '../finance/index';
 import { errMsg, type SyncSkip } from './sync-common';
 import { logger } from '@ct/shared';
 
@@ -329,6 +330,8 @@ export async function syncTwenty(
   }
 
   // --- Opportunities ---
+  // `closeDate` es una marca de tiempo en Twenty: su día es el de la zona de la organización, no el del ISO en UTC.
+  const tz = await orgTimezoneOf(db, ctx);
   for (const o of data.opportunities) {
     try {
       const clientId = o.companyExternalId
@@ -338,6 +341,7 @@ export async function syncTwenty(
       // Un stage que el mapper no reconoció: `stage` es el fallback, no el estado real. Se junta para avisar una vez.
       if (o.unknownStage) unknownStageLabels.add(o.unknownStage);
       const existing = await resolveInternalId(db, ctx, P, 'opportunity', o.externalId);
+      const expectedCloseDate = closeDay(o.expectedCloseAt, o.expectedCloseDate, tz);
       if (existing && pendingPush.opportunity!.has(existing)) {
         summary.skipped.push({ entity: 'opportunity', externalId: o.externalId, error: PENDING_PUSH_MSG });
         continue;
@@ -352,7 +356,7 @@ export async function syncTwenty(
             // `?? null` (F-49 #3): quitarle el importe o la fecha en Twenty los quita aquí.
             estimatedValue: o.estimatedValue != null ? o.estimatedValue.toFixed(2) : null,
             currencyCode: o.currencyCode ?? null,
-            expectedCloseDate: o.expectedCloseDate ?? null,
+            expectedCloseDate: expectedCloseDate ?? null,
             // Igual que en contactos: quitarle la empresa en Twenty la desenlaza aquí.
             clientId: o.companyExternalId ? clientId : null,
             // `null` y no `undefined`: si en Twenty se borra el texto, aquí también se borra.
@@ -370,7 +374,7 @@ export async function syncTwenty(
           clientId,
           estimatedValue: o.estimatedValue,
           currencyCode: o.currencyCode,
-          expectedCloseDate: o.expectedCloseDate,
+          expectedCloseDate,
           companyName: o.companyName,
           contactName: o.contactName,
         });
@@ -422,4 +426,16 @@ export async function syncTwenty(
   }
 
   return summary;
+}
+
+/**
+ * Día (`YYYY-MM-DD`) de una fecha de cierre de Twenty en la zona de la organización (F-49 #20). Comprobado en el
+ * Twenty local: `closeDate` se guarda con hora (`2027-01-02 12:20+01`), así que recortar el ISO en UTC daba el día
+ * anterior para una hora entre la medianoche de Roma y la de UTC. Una fecha sin hora se deja tal cual.
+ */
+export function closeDay(at: string | undefined, fallback: string | undefined, tz: string): string | undefined {
+  if (!at || at.length <= 10) return fallback;
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }

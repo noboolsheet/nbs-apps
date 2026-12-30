@@ -40,7 +40,8 @@ export async function createPortfolioItem(db: Database, ctx: OrgContext, input: 
   requireCan(ctx.role, 'write');
   const data = createPortfolioItemSchema.parse(input);
   // Fase 10: un elemento nuevo no tiene comprobación hecha, así que no puede nacer publicable ni publicado.
-  assertPortfolioAllowed({ status: data.status, visibility: data.visibility, confidentialityChecks: null }, {});
+  // Crear es ir desde la nada hasta su estado y su visibilidad: se valida como un cambio hacia ellos.
+  assertPortfolioAllowed({ status: '', visibility: '', confidentialityChecks: null }, { status: data.status, visibility: data.visibility });
   await assertRefInOrg(db, ctx, projects, data.projectId, 'project');
   await assertRefInOrg(db, ctx, assets, data.assetId, 'asset');
   try {

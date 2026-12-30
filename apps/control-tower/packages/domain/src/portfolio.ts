@@ -51,7 +51,10 @@ export function portfolioBlocker(
 ): 'CONFIDENTIALITY_PENDING' | 'NOT_PUBLISHABLE' | null {
   const visibility = change.visibility ?? item.visibility;
   const status = change.status ?? item.status;
-  if (visibility === 'PUBLISHABLE' && !confidentialityProgress(item.confidentialityChecks).complete) {
+  // La comprobación sólo se exige al ir HACIA publicar (F-49 #18): una pieza de antes de M55, ya publicable o
+  // publicada y sin comprobación, no se podía ni despublicar ni descartar.
+  const towardPublishing = change.visibility === 'PUBLISHABLE' || change.status === 'PUBLISHED';
+  if (towardPublishing && visibility === 'PUBLISHABLE' && !confidentialityProgress(item.confidentialityChecks).complete) {
     return 'CONFIDENTIALITY_PENDING';
   }
   if (status === 'PUBLISHED' && visibility !== 'PUBLISHABLE') return 'NOT_PUBLISHABLE';

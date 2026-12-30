@@ -85,8 +85,12 @@ export async function updateResource(db: Database, ctx: OrgContext, id: string, 
 
   const patch: Record<string, unknown> = { ...data, updatedAt: new Date() };
   // Si cambia el proyecto, re-denormaliza el cliente desde el proyecto.
-  if ('projectId' in data) {
-    patch.clientId = data.projectId ? await resolveClientFromProject(db, ctx, data.projectId) : (data.clientId ?? null);
+  if ('projectId' in data && data.projectId) {
+    patch.clientId = await resolveClientFromProject(db, ctx, data.projectId);
+  } else if ('projectId' in data && !('clientId' in data)) {
+    // Quitar el proyecto no quita el cliente (F-49 #16): antes se vaciaban los dos y el recurso desaparecía de las
+    // dos fichas. Sigue siendo del cliente que tenía, salvo que la misma edición diga otro.
+    patch.clientId = current.clientId;
   } else if (data.clientId) {
     await assertClientInOrg(db, ctx, data.clientId);
   }

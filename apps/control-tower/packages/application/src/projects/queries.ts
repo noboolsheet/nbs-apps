@@ -57,8 +57,9 @@ export interface ProjectWithDerived extends ProjectRow {
 }
 
 /** Nombre mostrable de un contacto: "Nombre Apellido" o email. */
-function contactLabel(c: { firstName: string | null; lastName: string | null; email: string | null }): string {
-  return [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || c.email || '(contacto)';
+function contactLabel(c: { firstName: string | null; lastName: string | null; email: string | null }): string | null {
+  // Sin nombre ni email: `null`, y la vista pone su raya (F-40; antes se escribía «(contacto)» aquí, F-49 #20).
+  return [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || c.email || null;
 }
 
 /** Cuenta tasks (total y done) por proyecto para una organización. */

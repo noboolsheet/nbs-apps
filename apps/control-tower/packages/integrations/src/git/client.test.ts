@@ -26,9 +26,26 @@ describe('HttpGitHubDataSource.repos', () => {
   it('sin header Link trae solo una página', async () => {
     const fetchImpl = (async () =>
       new Response(JSON.stringify([{ id: 1 }]))) as unknown as typeof fetch;
-    const ds = new HttpGitHubDataSource({ token: 't', owner: 'acme', fetchImpl });
+    const ds = new HttpGitHubDataSource({ token: 't', fetchImpl });
     const repos = await ds.repos();
     expect(repos.map((r) => r.id)).toEqual([1]);
+  });
+
+  // F-49 #20: `/users/{owner}/repos` sólo da los públicos; con owner se piden los del token y se filtran.
+  it('con owner pide /user/repos (privados incluidos) y filtra por dueño', async () => {
+    const calls: string[] = [];
+    const fetchImpl = (async (url: unknown) => {
+      calls.push(String(url));
+      return new Response(
+        JSON.stringify([
+          { id: 1, private: true, owner: { login: 'Acme' } },
+          { id: 2, owner: { login: 'otra' } },
+        ]),
+      );
+    }) as unknown as typeof fetch;
+    const repos = await new HttpGitHubDataSource({ token: 't', owner: 'acme', fetchImpl }).repos();
+    expect(repos.map((r) => r.id)).toEqual([1]);
+    expect(calls).toEqual(['https://api.github.com/user/repos?per_page=100']);
   });
 
   // M40: si se alcanza el tope de páginas el pull está incompleto; el sync archivaría los repos que faltan.

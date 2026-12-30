@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull, ne, sum } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, sum } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { payments, clients, contacts, invoices, projects, fiscalObligations } from '@ct/db/schema';
 import { categoryDirection, type PaymentStatus, type PaymentCategory } from '@ct/domain';
@@ -260,18 +260,22 @@ export interface PaymentRow extends PaymentRecord {
 }
 
 /** Nombre mostrable de un contacto: "Nombre Apellido" o su email. */
-function contactLabel(c: { firstName: string | null; lastName: string | null; email: string | null }): string {
-  return [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || c.email || '(contacto)';
+function contactLabel(c: { firstName: string | null; lastName: string | null; email: string | null }): string | null {
+  // Sin nombre ni email: `null`, y la vista pone su raya (F-40; antes se escribía «(contacto)» aquí, F-49 #20).
+  return [c.firstName, c.lastName].filter(Boolean).join(' ').trim() || c.email || null;
 }
 
 /** Lista de pagos (sin archivar), opcionalmente filtrada por estado. Ordena por vencimiento y luego por creación. */
 export async function listPayments(
   db: Database,
   ctx: OrgContext,
-  filter?: { status?: PaymentStatus },
+  filter?: { status?: PaymentStatus; ids?: string[] },
   limit?: number,
 ): Promise<PaymentRow[]> {
-  const rows = await db
+  if (filter?.ids && filter.ids.length === 0) return [];
+  // Se piden los N MÁS NUEVOS y se dan la vuelta (F-49 #17): ordenar ascendente y topar perdía justo los últimos
+  // movimientos en cuanto había más que el tope. El orden que ve la vista no cambia (fecha prevista ascendente).
+  const newest = await db
     .select()
     .from(payments)
     .where(
@@ -279,10 +283,12 @@ export async function listPayments(
         orgEq(payments.organizationId, ctx),
         isNull(payments.archivedAt),
         filter?.status ? eq(payments.status, filter.status) : undefined,
+        filter?.ids ? inArray(payments.id, filter.ids) : undefined,
       ),
     )
-    .orderBy(asc(payments.dueDate), desc(payments.createdAt))
+    .orderBy(desc(payments.dueDate), asc(payments.createdAt))
     .limit(rowCap(limit));
+  const rows = newest.reverse();
 
   const [clientRows, contactRows] = await Promise.all([
     db.select({ id: clients.id, name: clients.name }).from(clients).where(orgEq(clients.organizationId, ctx)),

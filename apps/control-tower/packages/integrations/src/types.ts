@@ -69,7 +69,9 @@ export interface NormalizedOpportunity {
   unknownStage?: string;
   estimatedValue?: number;
   currencyCode?: string;
-  expectedCloseDate?: string; // YYYY-MM-DD
+  expectedCloseDate?: string; // YYYY-MM-DD (recortado en UTC)
+  /** `closeDate` tal cual llega: en Twenty es una marca de tiempo, y su día depende de la zona (F-49 #20). */
+  expectedCloseAt?: string;
   companyExternalId?: string;
   /** Empresa y contacto escritos a mano en la oportunidad (campos de texto de Twenty), sin relación al CRM. */
   companyName?: string;

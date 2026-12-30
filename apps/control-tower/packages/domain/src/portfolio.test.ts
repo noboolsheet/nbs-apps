@@ -35,4 +35,11 @@ describe('portfolioBlocker', () => {
     expect(portfolioBlocker(base, { visibility: 'PRIVATE' })).toBeNull();
     expect(portfolioBlocker(base, { status: 'CANDIDATE' })).toBeNull();
   });
+  it('una pieza de antes de M55, publicada sin comprobación, se puede despublicar y descartar (F-49 #18)', () => {
+    const legacy = { status: 'PUBLISHED', visibility: 'PUBLISHABLE', confidentialityChecks: null };
+    expect(portfolioBlocker(legacy, { status: 'DISCARDED' })).toBeNull();
+    expect(portfolioBlocker(legacy, { status: 'IN_PREPARATION' })).toBeNull();
+    // …pero volver a publicarla sí pide la comprobación.
+    expect(portfolioBlocker({ ...legacy, status: 'IN_PREPARATION' }, { status: 'PUBLISHED' })).toBe('CONFIDENTIALITY_PENDING');
+  });
 });

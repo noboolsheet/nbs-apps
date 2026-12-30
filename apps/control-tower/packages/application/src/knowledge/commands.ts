@@ -81,7 +81,10 @@ export async function promoteInboxToItem(db: Database, ctx: OrgContext, inboxId:
     const [inbox] = await tx
       .select()
       .from(knowledgeInbox)
-      .where(and(eq(knowledgeInbox.id, inboxId), orgEq(knowledgeInbox.organizationId, ctx)));
+      .where(and(eq(knowledgeInbox.id, inboxId), orgEq(knowledgeInbox.organizationId, ctx)))
+      // Bloqueada (F-49 #20): con dos promociones a la vez las dos veían la captura sin resolver y salían dos
+      // ítems en la Biblioteca. Ahora la segunda espera y ve PROCESSED.
+      .for('update');
     if (!inbox) throw notFound('knowledge_inbox');
     if (inbox.status === 'PROCESSED' || inbox.status === 'DISCARDED') {
       throw new AppError({
@@ -307,7 +310,12 @@ export async function createDecision(db: Database, ctx: OrgContext, input: unkno
     return await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(decisions)
-        .values({ organizationId: ctx.organizationId, ...data })
+        .values({
+          organizationId: ctx.organizationId,
+          ...data,
+          // Creada ya aprobada (F-49 #15): con fecha y quien decide, como si hubiera pasado por `updateDecisionStatus`.
+          ...(data.status === 'APPROVED' ? { decidedAt: new Date(), decidedByUserId: ctx.userId } : {}),
+        })
         .returning();
       await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'decision', entityId: row!.id });
       return row!;

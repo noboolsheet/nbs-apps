@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { strategicAreas, goals, capabilities, services, serviceCapabilities } from '@ct/db/schema';
 import {
-  slugify,
+  
   assertServiceTransition,
   assertCapabilityTransition,
   type ServiceStatus,
@@ -19,6 +19,7 @@ import {
   updateServiceSchema,
 } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
+import { uniqueSlug } from '../slug';
 import { recordAudit, recordChangeEvent, recordFieldChanges } from '../audit/index';
 import { mapDbError, notFound } from '../errors';
 
@@ -211,7 +212,7 @@ export async function updateCapability(db: Database, ctx: OrgContext, id: string
 export async function createService(db: Database, ctx: OrgContext, input: unknown) {
   requireCan(ctx.role, 'write');
   const data = createServiceSchema.parse(input);
-  const slug = data.slug ?? slugify(data.name);
+  const slug = data.slug ?? (await uniqueSlug(db, ctx, services, data.name, 'service'));
   try {
     return await db.transaction(async (tx) => {
       const [row] = await tx

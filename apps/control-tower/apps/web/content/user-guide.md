@@ -79,7 +79,8 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   vencido, lo de hoy y lo bloqueado; es la que se abre) · **Semana** · **Próximas** · **Vencidas** · **Sin fecha** ·
   **Por colaboración** (todas, agrupadas) · **Completadas**. Arriba, una **entrada rápida**: escribes y Enter. La tarea
   nace personal (y, en Mi día, para hoy); para colgarla de una colaboración, ábrela y cámbialo en el panel. Dentro de una tarea
-  puedes añadir **subtareas** (solo de CT). Las subtareas van siempre con su tarea: si la mueves de colaboración, se
+  puedes añadir **subtareas** (solo de CT). Dos colaboraciones pueden llamarse igual (por ejemplo, la misma «Web
+  corporativa» para dos clientes). Las subtareas van siempre con su tarea: si la mueves de colaboración, se
   mueven con ella. Una subtarea no tiene subtareas propias.
 - **Conocimiento** — su portada tiene un **buscador** que mira sólo aquí (biblioteca, decisiones, reutilizables,
   aprendizaje, por revisar y los **documentos de Drive por su nombre**), la **captura** rápida a la Bandeja y lo

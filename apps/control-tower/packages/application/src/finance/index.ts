@@ -277,7 +277,7 @@ async function paidByInvoice(db: Database, ids: string[]): Promise<Map<string, n
 export async function listInvoices(
   db: Database,
   ctx: OrgContext,
-  filter?: { year?: number; clientId?: string; projectId?: string },
+  filter?: { year?: number; clientId?: string; projectId?: string; outstanding?: boolean },
   limit?: number,
 ): Promise<InvoiceRow[]> {
   const rows = await db
@@ -292,6 +292,11 @@ export async function listInvoices(
         filter?.year ? eq(invoices.fiscalYear, filter.year) : undefined,
         filter?.clientId ? eq(invoices.clientId, filter.clientId) : undefined,
         filter?.projectId ? eq(invoices.projectId, filter.projectId) : undefined,
+        // Sólo lo que falta por cobrar, filtrado EN la base (F-49 #17): filtrarlo después del tope dejaba fuera las
+        // pendientes más viejas en cuanto había más facturas que el tope. Misma regla que `paidByInvoice`.
+        filter?.outstanding
+          ? sql`${invoices.status} <> 'CANCELLED' and ${invoices.total} - coalesce((select sum(p.amount) from ${payments} p where p.invoice_id = ${invoices.id} and p.archived_at is null and p.status = 'PAID'), 0) > 0.005`
+          : undefined,
       ),
     )
     .orderBy(desc(invoices.issueDate), desc(invoices.number))
@@ -557,7 +562,8 @@ export async function taxReservePctOf(db: Database, ctx: OrgContext): Promise<nu
  * Zona horaria de la organización (Ajustes), validada: va **literal** en el `at time zone` del agrupado mensual (un
  * parámetro no sirve ahí, porque Postgres vería distintos el del SELECT y el del GROUP BY). Sin zona, UTC.
  */
-async function orgTimezoneOf(db: Database, ctx: OrgContext): Promise<string> {
+/** Zona de la organización, validada; `UTC` si no hay o no vale. */
+export async function orgTimezoneOf(db: Database, ctx: OrgContext): Promise<string> {
   const [org] = await db
     .select({ settings: organizations.settings })
     .from(organizations)

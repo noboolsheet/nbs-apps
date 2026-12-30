@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 /**
@@ -21,16 +21,26 @@ export function useFormAction() {
   const [msg, setMsg] = useState<string | null>(null);
   const [isError, setIsError] = useState(false);
   const [busy, setBusy] = useState(false);
+  // `busy` es estado de React y tarda un render en llegar al botón: un doble clic o Intro dos veces mandaba dos
+  // peticiones (dos notas rápidas iguales). El ref se ve al instante (F-49 #20).
+  const inFlight = useRef(false);
 
   async function run(
     fn: () => Promise<{ error?: { message: string } }>,
     okMsg?: string,
   ): Promise<boolean> {
+    if (inFlight.current) return false;
+    inFlight.current = true;
     setBusy(true);
     setMsg(null);
     setIsError(false);
-    const res = await fn();
-    setBusy(false);
+    let res: { error?: { message: string } };
+    try {
+      res = await fn();
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
     if (res.error) {
       setMsg(res.error.message);
       setIsError(true);

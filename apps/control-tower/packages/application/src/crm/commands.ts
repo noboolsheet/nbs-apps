@@ -2,7 +2,7 @@ import { and, eq, lt, isNull, isNotNull, inArray } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { clients, contacts, opportunities } from '@ct/db/schema';
 import {
-  slugify,
+  
   assertOpportunityStageTransition,
   deriveOpportunityStatus,
   isOpportunityStageTerminal,
@@ -17,6 +17,7 @@ import {
   createOpportunitySchema,
 } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
+import { uniqueSlug } from '../slug';
 import { recordAudit, recordChangeEvent, recordFieldChanges, isSystemActor } from '../audit/index';
 import { mapDbError, notFound, opportunityArchived, opportunityExternalOnly } from '../errors';
 import { assertNotEditingOwnedFields } from '../integrations/identity';
@@ -46,7 +47,7 @@ async function assertBelongs(
 export async function createClient(db: Database, ctx: OrgContext, input: unknown) {
   requireCan(ctx.role, 'write');
   const data = createClientSchema.parse(input);
-  const slug = data.slug ?? slugify(data.name);
+  const slug = data.slug ?? (await uniqueSlug(db, ctx, clients, data.name, 'client'));
   try {
     const [row] = await db
       .insert(clients)

@@ -45,12 +45,29 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > archivó el 2026-12-28 (venía de una segunda página de Notion, que sigue allí).
 >
 > **Revisión del 2026-12-30 (F-48): cerrada.** Los diecinueve puntos se hicieron en dos tandas. **Segunda revisión
-> (F-49):** del 1 al 11 hechos el mismo día (migración **M56**, `0040`); del 12 al 20 anotados en F-49, sin pedir.
+> (F-49): cerrada**, los veinte puntos en dos tandas el mismo día (migración **M56**, `0040`).
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
-> implementar todavía**) · E-9a, E-18, A-7/E-11 · F-49 del 12 al 20. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+> implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Segunda revisión, segunda tanda: del 12 al 20 (F-49)
+
+- **Inicio y Negocio** dejan de contar lo archivado y las tareas de oportunidades cerradas.
+- **Colaboraciones, clientes y servicios** con el mismo nombre conviven (slug `-2`, `-3`…).
+- **Lo creado ya hecho o aprobado** lleva su fecha; **un recurso** sin proyecto conserva su cliente.
+- **MariFer:** los topes cortan lo más viejo, el confirmado de los vencimientos no depende del tope, las pendientes
+  se filtran en la base, el año no te saca de la pestaña y una moneda con sólo gastos se ve.
+- **Portafolio:** lo de antes de M55 se puede despublicar y descartar.
+- **Sistema:** «Ejecutar ahora» marca las advertencias de una purga.
+- **Sueltos:** zona horaria validada, fecha de pago en el día local, slugs con tope, doble envío bloqueado (en el
+  navegador y en la base), repos privados de GitHub con `GITHUB_OWNER` y la fecha de cierre de Twenty en la zona de
+  la organización (confirmado en el Twenty local que es una marca de tiempo).
+
+Verificado: typecheck · lint · unit **306** · integración **286** (18 en `review-f49.test.ts`, con el worker parado)
+· build · e2e J1–J21. Web y worker reconstruidos; el sync de Drive con los parámetros nuevos no cambió nada (119
+actualizados, 0 creados, 0 archivados).
 
 ## 2026-12-30 — Segunda revisión: del 1 al 11 (F-49)
 

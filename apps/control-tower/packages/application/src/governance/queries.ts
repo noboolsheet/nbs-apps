@@ -106,19 +106,20 @@ export async function getServiceWithCapabilities(db: Database, ctx: OrgContext, 
     })
     .from(serviceCapabilities)
     .innerJoin(capabilities, eq(capabilities.id, serviceCapabilities.capabilityId))
-    .where(eq(serviceCapabilities.serviceId, id))
+    // Lo archivado sale de las listas (F-49 #13): sin esto, una capacidad archivada seguía en la ficha del servicio.
+    .where(and(eq(serviceCapabilities.serviceId, id), isNull(capabilities.archivedAt)))
     .orderBy(asc(capabilities.name));
 
   return { service, capabilities: linked };
 }
 
-/** Contadores para la Business Overview (doc 7 pantalla 2). */
+/** Contadores para la Business Overview (doc 7 pantalla 2). Sin lo archivado (F-49 #13). */
 export async function getBusinessOverview(db: Database, ctx: OrgContext) {
   const [[areas], [goalsCount], [caps], [svcs], [procs]] = await Promise.all([
-    db.select({ n: count() }).from(strategicAreas).where(orgEq(strategicAreas.organizationId, ctx)),
-    db.select({ n: count() }).from(goals).where(orgEq(goals.organizationId, ctx)),
-    db.select({ n: count() }).from(capabilities).where(orgEq(capabilities.organizationId, ctx)),
-    db.select({ n: count() }).from(services).where(orgEq(services.organizationId, ctx)),
+    db.select({ n: count() }).from(strategicAreas).where(and(orgEq(strategicAreas.organizationId, ctx), isNull(strategicAreas.archivedAt))),
+    db.select({ n: count() }).from(goals).where(and(orgEq(goals.organizationId, ctx), isNull(goals.archivedAt))),
+    db.select({ n: count() }).from(capabilities).where(and(orgEq(capabilities.organizationId, ctx), isNull(capabilities.archivedAt))),
+    db.select({ n: count() }).from(services).where(and(orgEq(services.organizationId, ctx), isNull(services.archivedAt))),
     // Procesos (SOP): son ítems de conocimiento de tipo PROCESS, no una entidad propia (owner 2026-09-02).
     db
       .select({ n: count() })

@@ -23,7 +23,7 @@ export interface GitDataSource {
 
 export interface GitHubHttpConfig {
   token: string; // secreto, desde env (GITHUB_TOKEN)
-  owner?: string; // usuario/org; si se omite se usan los repos del token (/user/repos)
+  owner?: string; // usuario/org: filtra los repos del token (/user/repos) por su dueño; sin él, todos
   baseUrl?: string; // default https://api.github.com
   fetchImpl?: typeof fetch;
 }
@@ -49,8 +49,19 @@ export class HttpGitHubDataSource implements GitDataSource {
     };
   }
 
+  /**
+   * Siempre `/user/repos` (los del token, privados incluidos) y, con `owner`, se filtran por su dueño (F-49 #20).
+   * `/users/{owner}/repos` sólo devuelve los PÚBLICOS: con `GITHUB_OWNER` puesto, los privados desaparecían del pull
+   * y la reconciliación los archivaba.
+   */
   private path(): string {
-    return this.owner ? `/users/${this.owner}/repos?per_page=100` : `/user/repos?per_page=100`;
+    return `/user/repos?per_page=100`;
+  }
+
+  private ownedByOwner(repo: GitRawRepo): boolean {
+    if (!this.owner) return true;
+    const login = (repo.owner as { login?: unknown } | undefined)?.login;
+    return typeof login === 'string' && login.toLowerCase() === this.owner.toLowerCase();
   }
 
   async ping(): Promise<boolean> {
@@ -78,6 +89,6 @@ export class HttpGitHubDataSource implements GitDataSource {
       url = nextLink(res.headers.get('link'));
     }
     if (url) throw new Error(`GitHub repos: tope de ${MAX_PAGES} páginas alcanzado; el pull está incompleto`);
-    return all;
+    return all.filter((r) => this.ownedByOwner(r));
   }
 }

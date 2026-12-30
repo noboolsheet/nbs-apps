@@ -186,6 +186,7 @@ export function mapOpportunity(raw: TwentyRawRecord): NormalizedOpportunity {
     estimatedValue,
     currencyCode,
     expectedCloseDate: close ? close.slice(0, 10) : undefined,
+    expectedCloseAt: close,
     companyExternalId: str(raw.companyId),
     companyName: str((raw as Record<string, unknown>)[OPPORTUNITY_COMPANY_NAME_FIELD]),
     contactName: str((raw as Record<string, unknown>)[OPPORTUNITY_CONTACT_NAME_FIELD]),

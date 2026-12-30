@@ -14,7 +14,7 @@ import {
   contracts,
 } from '@ct/db/schema';
 import {
-  slugify,
+  
   assertProjectTransition,
   assertTaskTransition,
   assertDeliverableTransition,
@@ -38,6 +38,7 @@ import {
   updateDeliverableSchema,
 } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
+import { uniqueSlug } from '../slug';
 import { emitOutbox } from '../outbox/index';
 import { recordAudit, recordChangeEvent, recordFieldChanges } from '../audit/index';
 import { assertNotEditingOwnedFields } from '../integrations/identity';
@@ -139,7 +140,7 @@ export async function createProject(db: Database, ctx: OrgContext, input: unknow
   await assertRefInOrg(db, ctx, contacts, data.contactId, 'contact');
   await assertRefInOrg(db, ctx, opportunities, data.opportunityId, 'opportunity');
   await assertRefInOrg(db, ctx, services, data.serviceId, 'service');
-  const slug = data.slug ?? slugify(data.name);
+  const slug = data.slug ?? (await uniqueSlug(db, ctx, projects, data.name, 'project'));
   try {
     // Atomicidad: INSERT + recordAudit (que encola el push a Notion) en la misma transacción.
     return await db.transaction(async (tx) => {
@@ -433,6 +434,8 @@ export async function createTask(db: Database, ctx: OrgContext, input: unknown) 
         assigneeUserId: data.assigneeUserId,
         personal,
         dueDate: data.dueDate?.toISOString().slice(0, 10),
+        // Creada ya hecha (F-49 #15): sin `completedAt` la purga de completadas no la borraba nunca.
+        completedAt: data.status === 'DONE' ? new Date() : null,
       })
       .returning();
     await recordAudit(db, ctx, { action: 'CREATE', entityType: 'task', entityId: row!.id });

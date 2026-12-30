@@ -10,7 +10,7 @@ import {
   LIST_LIMIT,
   type FinanceCurrencySummary,
 } from '@ct/application';
-import { TAX_RESERVE_PCT } from '@ct/domain';
+import { TAX_RESERVE_PCT, taxReserveSummary } from '@ct/domain';
 import { getCurrentContext } from '@/lib/auth-context';
 import { ListPage } from '@/components/ui/list-page';
 import { Tabs } from '@/components/ui/tabs';
@@ -58,7 +58,7 @@ export default async function MariFerPage({
     financeSummary(db, ctx.org, year, today),
     financeMonthly(db, ctx.org, year),
     listInvoices(db, ctx.org, { year }, LIST_LIMIT),
-    listInvoices(db, ctx.org, {}, LIST_LIMIT),
+    listInvoices(db, ctx.org, { outstanding: true }, LIST_LIMIT),
     listPayments(db, ctx.org, undefined, LIST_LIMIT),
     listFiscalObligations(db, ctx.org, { year }, LIST_LIMIT),
     listFiscalObligations(db, ctx.org, { from: today, status: 'PENDING' }, 5),
@@ -68,23 +68,45 @@ export default async function MariFerPage({
     // Lo vencido primero; después, por fecha de vencimiento.
     .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
   const canManage = ctx.org.role === 'OWNER';
-  // Lo **confirmado** de cada vencimiento: el importe del movimiento pagado que tiene enlazado.
-  const paidById = new Map(movements.filter((m) => m.status === 'PAID').map((m) => [m.id, Number(m.amount)]));
+  // Lo **confirmado** de cada vencimiento: el importe del movimiento pagado que tiene enlazado. Se piden ESOS
+  // movimientos por id (F-49 #17): sacarlos de la lista topada los perdía en cuanto había más movimientos que el tope.
+  const linked = await listPayments(db, ctx.org, { ids: fiscal.flatMap((o) => (o.paymentId ? [o.paymentId] : [])) });
+  const paidById = new Map(linked.filter((m) => m.status === 'PAID').map((m) => [m.id, Number(m.amount)]));
   const paidAmount = new Map<string, number>();
   for (const o of fiscal) if (o.paymentId && paidById.has(o.paymentId)) paidAmount.set(o.id, paidById.get(o.paymentId)!);
   const expensesBy = new Map(monthly.map((c) => [c.currencyCode, c.months.reduce((n, m) => n + m.expenses, 0)]));
+  // Una moneda con sólo gastos también se enseña (F-49 #20): el resumen sale de facturas y cobros, y sin esto esos
+  // gastos no aparecían en ninguna cifra.
+  const byCurrency = [
+    ...summary.byCurrency,
+    ...[...expensesBy]
+      .filter(([code, n]) => n > 0 && !summary.byCurrency.some((c) => c.currencyCode === code))
+      .map(([currencyCode]) => ({
+        currencyCode,
+        ...taxReserveSummary(0, 0, summary.pct),
+        invoicedTotal: 0,
+        invoiceCount: 0,
+        collected: 0,
+        outstanding: 0,
+        outstandingCount: 0,
+        overdue: 0,
+        overdueCount: 0,
+      })),
+  ];
   const showPending = sp.pending === '1';
   const pendingHref = '/marifer?tab=facturas&pending=1';
   const tabIndex = Math.max(0, TABS.indexOf((sp.tab ?? 'resumen') as (typeof TABS)[number]));
 
+  // Cambiar de año no te saca de la pestaña en la que estás (F-49 #20).
+  const yearHref = (y: number) => `/marifer?year=${y}${tabIndex > 0 ? `&tab=${TABS[tabIndex]}` : ''}`;
   const yearNav = (
     <span className="flex items-center gap-3 text-sm">
-      <Link className="text-link hover:underline" href={`/marifer?year=${year - 1}`}>
+      <Link className="text-link hover:underline" href={yearHref(year - 1)}>
         {t('marifer.prevYear', { year: String(year - 1) })}
       </Link>
       <span className="font-medium tabular-nums">{year}</span>
       {year < currentYear + 1 && (
-        <Link className="text-link hover:underline" href={`/marifer?year=${year + 1}`}>
+        <Link className="text-link hover:underline" href={yearHref(year + 1)}>
           {t('marifer.nextYear', { year: String(year + 1) })}
         </Link>
       )}
@@ -93,10 +115,10 @@ export default async function MariFerPage({
 
   const summaryTab = (
     <div className="flex flex-col gap-6">
-      {summary.byCurrency.length === 0 ? (
+      {byCurrency.length === 0 ? (
         <EmptyState title={t('marifer.empty', { year: String(year) })} hint={t('marifer.emptyHint')} />
       ) : (
-        summary.byCurrency.map((c) => (
+        byCurrency.map((c) => (
           <CurrencySummary key={c.currencyCode} c={c} year={year} pct={summary.pct} expenses={expensesBy.get(c.currencyCode) ?? 0} pendingHref={pendingHref} />
         ))
       )}

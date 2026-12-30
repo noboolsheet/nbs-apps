@@ -24,7 +24,16 @@ import { recordAutomationRun } from './runs';
  */
 export type RunAutomationResult =
   | { kind: 'sync'; jobId: string; jobType: string }
-  | { kind: 'sweep'; sweep: string; deleted?: number; archived?: number; skipped?: boolean; reason?: string };
+  | {
+      kind: 'sweep';
+      sweep: string;
+      deleted?: number;
+      archived?: number;
+      skipped?: boolean;
+      reason?: string;
+      /** Lo que la purga conservó a propósito, con los mismos nombres que el barrido diario (F-49 #19). */
+      warnings?: { skipped?: number; blocked?: number; skippedParents?: number };
+    };
 
 export async function runAutomationNow(
   db: Database,
@@ -64,6 +73,8 @@ export async function runAutomationNow(
       // Lo que se anota son los CONTADORES, no la envoltura de la respuesta.
       const counts: Record<string, number> = {};
       for (const [k, v] of Object.entries(result)) if (typeof v === 'number') counts[k] = v;
+      // Y lo conservado, como lo anota el barrido diario: así un run a mano que se dejó filas sale «con advertencias».
+      for (const [k, v] of Object.entries(result.warnings ?? {})) if (typeof v === 'number') counts[k] = v;
       await recordAutomationRun(db, ctx, { automationKey: key, startedAt, result: counts });
     }
     return result;
@@ -90,7 +101,7 @@ async function runSweepInline(
         return { kind: 'sweep', sweep: 'retention', skipped: true, reason: 'Sin política de retención configurada' };
       }
       const res = await purgeCompletedTasks(db, ctx, { retentionDays: days });
-      return { kind: 'sweep', sweep: 'retention', deleted: res.deleted };
+      return { kind: 'sweep', sweep: 'retention', deleted: res.deleted, warnings: { blocked: res.blocked, skippedParents: res.skippedParents } };
     }
     case 'opportunity_archive': {
       const res = await archiveClosedOpportunities(db, ctx, { olderThanDays: OPPORTUNITY_ARCHIVE_AFTER_DAYS });
@@ -131,7 +142,7 @@ async function runSweepInline(
         return { kind: 'sweep', sweep: 'archived_purge', skipped: true, reason: 'Sin política de retención de archivados configurada' };
       }
       const res = await purgeArchivedRecords(db, ctx, { retentionDays: days });
-      return { kind: 'sweep', sweep: 'archived_purge', deleted: res.deleted };
+      return { kind: 'sweep', sweep: 'archived_purge', deleted: res.deleted, warnings: { skipped: res.skipped } };
     }
   }
 }

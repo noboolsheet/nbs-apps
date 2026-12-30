@@ -105,45 +105,51 @@ export async function fileQuickNote(
 ): Promise<FiledQuickNote> {
   requireCan(ctx.role, 'write');
   const { destination } = fileQuickNoteSchema.parse(input);
-  const [note] = await db
-    .select()
-    .from(quickNotes)
-    .where(and(eq(quickNotes.id, id), orgEq(quickNotes.organizationId, ctx)));
-  if (!note) throw notFound('quick_note');
-  const { title, rest, url } = parseQuickNote(note.body);
+  // Todo en una transacción y con la nota BLOQUEADA (F-49 #20): un doble clic archivaba la misma nota dos veces
+  // (dos tareas); ahora la segunda espera, ya no encuentra la nota y devuelve «no encontrada». Si el destino no se
+  // puede crear, la transacción se deshace y la nota se queda donde estaba.
+  return db.transaction(async (rawTx) => {
+    const tx = rawTx as unknown as Database;
+    const [note] = await tx
+      .select()
+      .from(quickNotes)
+      .where(and(eq(quickNotes.id, id), orgEq(quickNotes.organizationId, ctx)))
+      .for('update');
+    if (!note) throw notFound('quick_note');
+    const { title, rest, url } = parseQuickNote(note.body);
 
-  let entityId: string;
-  try {
-    switch (destination) {
-      case 'task':
-        // Tarea PERSONAL: una idea suelta no pertenece a ningún proyecto (si lo fuera, se crea desde el proyecto).
-        entityId = (await createTask(db, ctx, { title, description: rest ?? undefined, personal: true })).id;
-        break;
-      case 'decision':
-        // `decision` es obligatorio en el esquema: si la nota era de una línea, esa línea ES la decisión.
-        entityId = (await createDecision(db, ctx, { title, decision: rest ?? title })).id;
-        break;
-      case 'knowledge_item':
-        entityId = (await createKnowledgeItem(db, ctx, { title, summary: rest ?? undefined })).id;
-        break;
-      case 'review_item':
-        entityId = (await createReviewItem(db, ctx, { title, url: url ?? undefined, notes: rest ?? undefined })).id;
-        break;
+    let entityId: string;
+    try {
+      switch (destination) {
+        case 'task':
+          // Tarea PERSONAL: una idea suelta no pertenece a ningún proyecto (si lo fuera, se crea desde el proyecto).
+          entityId = (await createTask(tx, ctx, { title, description: rest ?? undefined, personal: true })).id;
+          break;
+        case 'decision':
+          // `decision` es obligatorio en el esquema: si la nota era de una línea, esa línea ES la decisión.
+          entityId = (await createDecision(tx, ctx, { title, decision: rest ?? title })).id;
+          break;
+        case 'knowledge_item':
+          entityId = (await createKnowledgeItem(tx, ctx, { title, summary: rest ?? undefined })).id;
+          break;
+        case 'review_item':
+          entityId = (await createReviewItem(tx, ctx, { title, url: url ?? undefined, notes: rest ?? undefined })).id;
+          break;
+      }
+    } catch (e) {
+      throw mapDbError(e, { entity: destination });
     }
-  } catch (e) {
-    // La nota se queda donde está: el destino no se pudo crear y la idea no se pierde.
-    throw mapDbError(e, { entity: destination });
-  }
 
-  await db.delete(quickNotes).where(and(eq(quickNotes.id, id), orgEq(quickNotes.organizationId, ctx)));
-  // `targetType`/`targetId` son los que lee la Actividad reciente para enlazar al registro del que habla la entrada.
-  await recordAudit(db, ctx, {
-    action: 'DELETE',
-    entityType: 'quick_note',
-    entityId: id,
-    metadata: { reason: 'filed', destination, targetType: destination, targetId: entityId },
+    await tx.delete(quickNotes).where(and(eq(quickNotes.id, id), orgEq(quickNotes.organizationId, ctx)));
+    // `targetType`/`targetId` son los que lee la Actividad reciente para enlazar al registro del que habla la entrada.
+    await recordAudit(tx, ctx, {
+      action: 'DELETE',
+      entityType: 'quick_note',
+      entityId: id,
+      metadata: { reason: 'filed', destination, targetType: destination, targetId: entityId },
+    });
+    return { destination, entityId, title };
   });
-  return { destination, entityId, title };
 }
 
 /** El id del usuario, o null si el actor es el sistema (`userId = 'system'` no es un uuid). */
