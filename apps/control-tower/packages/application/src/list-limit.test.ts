@@ -18,7 +18,7 @@ const SIN_TOPE_A_PROPOSITO: Record<string, string> = {
   listSectors: 'opciones de un desplegable, derivadas con DISTINCT',
   listArchived: 'tiene su tope POR GRUPO dentro de la consulta (19 en paralelo)',
   // Listas acotadas por su PADRE: lo que las limita es el proyecto/tarea/cliente al que cuelgan.
-  listGoalsByArea: 'objetivos de un área',
+  listGoalsByService: 'objetivos de un servicio',
   listProjectTasks: 'tareas de un proyecto',
   listOpportunityTasks: 'tareas de una oportunidad',
   listSubtasks: 'subtareas de una tarea',

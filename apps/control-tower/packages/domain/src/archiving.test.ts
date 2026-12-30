@@ -32,7 +32,6 @@ const ENUM_BY_ENTITY: Record<string, readonly string[]> = {
   service: SERVICE_STATUS,
   resource: RESOURCE_STATUS,
   goal: LIFECYCLE_STATUS,
-  strategic_area: LIFECYCLE_STATUS,
 };
 
 describe('estados terminales que archivan', () => {

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getDb } from '@ct/db';
-import { LIST_LIMIT, listGoals, listStrategicAreas } from '@ct/application';
+import { LIST_LIMIT, listGoals, listServices } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { type Column } from '@/components/ui/entity-table';
 import { RecordTable } from '@/components/ui/record-table';
@@ -19,8 +19,8 @@ export default async function GoalsPage() {
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
-  const [rows, areas] = await Promise.all([listGoals(db, ctx.org, LIST_LIMIT), listStrategicAreas(db, ctx.org)]);
-  const areaById = new Map(areas.map((a) => [a.id, a.name]));
+  const [rows, services] = await Promise.all([listGoals(db, ctx.org, LIST_LIMIT), listServices(db, ctx.org)]);
+  const serviceById = new Map(services.map((sv) => [sv.id, sv.name]));
 
   const columns: Column<Goal>[] = [
     {
@@ -33,13 +33,13 @@ export default async function GoalsPage() {
       ),
     },
     {
-      header: t('business.areaLabel'),
-      value: (r) => (r.strategicAreaId ? (areaById.get(r.strategicAreaId) ?? null) : null),
+      header: t('entity.service'),
+      value: (r) => (r.serviceId ? (serviceById.get(r.serviceId) ?? null) : null),
       facet: true,
       cell: (r) =>
-        r.strategicAreaId ? (
-          <Link className="underline underline-offset-2 hover:no-underline" href={`/business/strategic-areas/${r.strategicAreaId}`}>
-            {areaById.get(r.strategicAreaId) ?? '—'}
+        r.serviceId ? (
+          <Link className="underline underline-offset-2 hover:no-underline" href={`/business/services/${r.serviceId}`}>
+            {serviceById.get(r.serviceId) ?? '—'}
           </Link>
         ) : (
           <span className="text-fg-subtle">—</span>

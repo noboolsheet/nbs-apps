@@ -229,7 +229,6 @@ export const es = {
   'enum.organization': 'organización',
   'enum.project': 'colaboración',
   'enum.service': 'servicio',
-  'enum.strategic_area': 'área estratégica',
   'enum.task': 'tarea',
 
   // ─── Navegación y chrome ────────────────────────────────────────────────────────────────────────────
@@ -324,7 +323,6 @@ export const es = {
   'create.task': 'Nueva tarea',
   'create.project_phase': 'Nueva fase',
   'create.deliverable': 'Nuevo entregable',
-  'create.strategic_area': 'Nueva área estratégica',
   'create.goal': 'Crear objetivo',
   'create.capability': 'Nueva capacidad',
   'create.service': 'Nuevo servicio',
@@ -481,7 +479,6 @@ export const es = {
   'entity.project_phase': 'Fase',
   'entity.resource': 'Recurso',
   'entity.service': 'Servicio',
-  'entity.strategic_area': 'Área estratégica',
   'entity.review_item': 'Por revisar',
   'entity.task': 'Tarea',
 
@@ -716,7 +713,6 @@ export const es = {
   'documents.kind.other': 'Otro fichero',
   'common.view': 'Vista',
   'system.notionDb.decisions': 'Decisiones',
-  'system.notionDb.strategicAreas': 'Áreas estratégicas',
   'system.notionDb.capabilities': 'Capacidades',
   'system.notionDb.services': 'Servicios',
   'system.notionDb.goals': 'Objetivos',
@@ -1056,16 +1052,13 @@ export const es = {
   // ─── business ───────────────────────────────────────────────────────────────────────────────────────
   'business.capabilitiesTitle': 'Capacidades',
   'business.capabilitiesEmpty': 'Aún no hay capacidades',
-  'business.viewArea': 'Ver área',
   'business.goalsTitle': 'Objetivos',
   'business.goalsEmpty': 'Aún no hay objetivos',
-  'business.areaLabel': 'Área',
-  'business.areasTitle': 'Áreas estratégicas',
   'business.processesTitle': 'Procesos (SOP)',
   'business.newProcess': 'Nuevo proceso',
   'business.processesEmpty': 'Aún no hay procesos documentados',
   'business.processesEmptyHint': 'Crea uno con «Nuevo» (nace ya como Proceso y se espeja a Notion), o créalo en la base de Knowledge Items de Notion y llegará al sincronizar.',
-  'business.noArea': 'Sin área estratégica',
+  'business.noService': 'Sin servicio',
   'business.goalsDone.one': '· 1 cumplido',
   'business.goalsDone.other': '· {n} cumplidos',
   'business.goalsBoardEmpty': 'Todavía no hay objetivos abiertos.',
@@ -1079,8 +1072,7 @@ export const es = {
   'business.capabilitiesLinkedEmpty': 'Ninguna capacidad vinculada.',
   'business.servicesEmpty': 'Aún no hay servicios',
   'business.newGoal': 'Nuevo objetivo',
-  'business.goalsLinkedEmpty': 'Ningún objetivo vinculado a esta área todavía.',
-  'business.areasEmpty': 'Aún no hay áreas estratégicas',
+  'business.goalsLinkedEmpty': 'Este servicio no tiene objetivos todavía.',
 
   // ─── resources ──────────────────────────────────────────────────────────────────────────────────────
   'resources.credentialPointerLabel': 'Credencial en (puntero, no el secreto)',
@@ -1192,7 +1184,6 @@ export const es = {
   'knowledge.tokenHeader': 'Úsalo en la cabecera',
 
   // ─── Procedencia «nativa de Control Tower» y avisos de solo lectura por congelación ─────────────────
-  'business.areaNativeSource': 'Control Tower (área nativa)',
   'business.capabilityNativeSource': 'Control Tower (capability nativa)',
   'business.goalNativeSource': 'Control Tower (objetivo nativo)',
   'crm.noClient': 'Sin cliente',

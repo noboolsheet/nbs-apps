@@ -8,7 +8,6 @@
 /** Bases de datos de Notion que CT sabe sincronizar. `notion-specs.ts` ata su tabla de runners a esta lista por tipo. */
 export const NOTION_DATABASE_KEYS = [
   'decisions',
-  'strategicAreas',
   'capabilities',
   'services',
   'goals',

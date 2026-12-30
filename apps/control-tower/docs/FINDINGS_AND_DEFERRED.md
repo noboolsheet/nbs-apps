@@ -1925,6 +1925,24 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-59 · Decisiones pasa a Negocio y fuera las áreas estratégicas: los objetivos cuelgan de un servicio ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** petición de la owner (2026-12-30): «el servicio puede cumplir la misma función».
+- **Cómo se resolvió:**
+  1. **Decisiones** se mudó a `/business/decisions` (lista y ficha, `git mv`); `/knowledge/decisions` y su `[id]`
+     redirigen. Sale de la portada de Conocimiento (acceso, recientes y buscador) y entra en los accesos de Negocio.
+  2. **Áreas estratégicas, fuera del todo** (migración **M58**, `0042_m58_goals_by_service.sql`): la tabla
+     `strategic_areas` y `goals.strategic_area_id` se borran —la owner no tenía ninguna área ni objetivo con área—, y
+     con ellas sus notas, identidades y favoritos. Es la primera migración **no aditiva** desde el modelo base, a
+     propósito. Fuera también páginas, API, `RecordSpec`, comandos, consultas, esquemas, spec de Notion
+     (`NOTION_DATABASE_KEYS`), `REORDERABLE`, `ARCHIVABLE`/`PURGE_ORDER`, `NOTE_TARGETS`, `NOTION_MIRRORED` y textos.
+  3. **Lo que hacían las áreas lo hace el servicio:** `goals.service_id` (`ON DELETE SET NULL`). Un objetivo se elige
+     su servicio en el panel; la ficha del servicio lista sus objetivos (orden manual, `listGoalsByService`) con
+     creación contextual; Negocio agrupa los objetivos por servicio y la lista de Objetivos tiene columna Servicio.
+- **Queda fuera:** la base «Strategic Areas» de Notion sigue existiendo allí; CT ya no la toca (se puede borrar).
+- **Pruebas:** typecheck · lint · unit 320 · integración 328 · build · e2e (J10 reescrito con servicios) · `uiux-run.sh`
+  (axe 0 en 53 vistas). Migración aplicada en la base local.
+
 ### F-58 · Archivar decisiones desde el panel, fuera «URLs relacionadas» y las notas de contactos, Colaboraciones y Clientes en una sola tabla, Documentos sin vista previa ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** peticiones de la owner (2026-12-30), tres de ellas respuesta a sugerencias de F-57.

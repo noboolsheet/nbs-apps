@@ -7,7 +7,7 @@ import { logger } from '@ct/shared';
 /**
  * Seed determinista de desarrollo (doc old_9 §7 / doc 5 §45). UUIDs fijos → idempotente y
  * seguro de resetear. NO contiene datos reales de clientes. Contenido mínimo:
- * 1 org · 1 user + membership · 1 strategic area · 1 goal · 3 capabilities · 2 services
+ * 1 org · 1 user + membership · 1 goal (de un servicio) · 3 capabilities · 2 services
  * (+ service_capabilities) · 2 clients · 1 contact · 1 opportunity · 3 projects · 1 phase
  * · 5 tasks · 1 deliverable · 2 decisions · 3 knowledge items · 2 assets · 2 portfolio items.
  *
@@ -24,7 +24,6 @@ import { logger } from '@ct/shared';
 const ID = {
   org: '00000000-0000-0000-0000-000000000001',
   user: '00000000-0000-0000-0000-000000000002',
-  area: '00000000-0000-0000-0000-000000000010',
   goal: '00000000-0000-0000-0000-000000000011',
   cap1: '00000000-0000-0000-0000-000000000020',
   cap2: '00000000-0000-0000-0000-000000000021',
@@ -58,7 +57,6 @@ const ALL_TABLES = [
   'organizations',
   'users',
   'organization_members',
-  'strategic_areas',
   'goals',
   'capabilities',
   'services',
@@ -127,18 +125,6 @@ async function main(): Promise<void> {
     log.info('seed: credencial creada para owner@example.com');
   }
 
-  await db
-    .insert(s.strategicAreas)
-    .values({ id: ID.area, organizationId: ID.org, name: 'Business OS', status: 'ACTIVE' });
-  await db.insert(s.goals).values({
-    id: ID.goal,
-    organizationId: ID.org,
-    strategicAreaId: ID.area,
-    name: 'Lanzar Control Tower',
-    status: 'ACTIVE',
-    priority: 'HIGH',
-  });
-
   await db.insert(s.capabilities).values([
     { id: ID.cap1, organizationId: ID.org, name: 'Web Development', status: 'AVAILABLE', maturity: 'ADVANCED' },
     { id: ID.cap2, organizationId: ID.org, name: 'Automation', status: 'DEVELOPING', maturity: 'INTERMEDIATE' },
@@ -148,6 +134,15 @@ async function main(): Promise<void> {
     { id: ID.svc1, organizationId: ID.org, name: 'Web App Development', slug: 'web-app', status: 'ACTIVE' },
     { id: ID.svc2, organizationId: ID.org, name: 'Automation Consulting', slug: 'automation', status: 'READY' },
   ]);
+  await db.insert(s.goals).values({
+    id: ID.goal,
+    organizationId: ID.org,
+    serviceId: ID.svc1,
+    name: 'Lanzar Control Tower',
+    status: 'ACTIVE',
+    priority: 'HIGH',
+  });
+
   await db.insert(s.serviceCapabilities).values([
     { serviceId: ID.svc1, capabilityId: ID.cap1 },
     { serviceId: ID.svc2, capabilityId: ID.cap2 },

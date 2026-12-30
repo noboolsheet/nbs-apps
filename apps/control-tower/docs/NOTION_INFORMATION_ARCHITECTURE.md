@@ -189,13 +189,13 @@ CT entity: `services`.
 | Capabilities | relation→Capabilities | CT→Notion | (N:M) |
 | Notes | rich_text | CT→Notion | `notes` |
 
-### 4.5 Strategic Areas  ·  `⟨PENDIENTE⟩`  ·  CT→Notion
-CT entity: `strategic_areas`. Campos: `name`(title), `description`(rich_text), `status`(select ACTIVE/ARCHIVED),
-`sort_order`(number). Relación inversa: Goals.
+### 4.5 Strategic Areas  ·  ❌ RETIRADA (M58, owner 2026-12-30)
+La tabla `strategic_areas` se borró: los objetivos cuelgan ahora de un **servicio**. CT ya no sincroniza esta base;
+la base de Notion puede borrarse allí (su id sigue abajo, por historia).
 
 ### 4.6 Goals  ·  `⟨PENDIENTE⟩`  ·  CT→Notion
 CT entity: `goals`. Campos: `name`(title), `description`(rich_text), `status`(ACTIVE/ARCHIVED), `priority`(LOW/MEDIUM/
-HIGH/URGENT), `target_date`(date), Area(relation→Strategic Areas ← `strategic_area_id`).
+HIGH/URGENT), `target_date`(date). Desde M58 el objetivo cuelga de un servicio (`service_id`, sin relación en Notion).
 
 ### 4.7 Projects → **Colaboraciones**  ·  ficha CT→Notion + notas Notion
 CT entity: `projects`. **CT dueño de la ficha**; la página de proyecto en Notion aloja Overview/Meetings/Notes
@@ -335,7 +335,7 @@ LOW/MEDIUM/HIGH/URGENT.
 | Entidad | database_id | Estado |
 |---|---|---|
 | Decisions | `3babecf260de802aa2d0c25fa802780b` | ✅ piloto en producción (bidireccional) |
-| Strategic Areas | `3bbbecf260de8067a74ec7fbaa46c7cc` | ✅ (limpiar relación duplicada `Goals 1`) |
+| Strategic Areas | `3bbbecf260de8067a74ec7fbaa46c7cc` | ❌ retirada (M58, 2026-12-30): CT ya no la sincroniza |
 | Capabilities | `3bbbecf260de80a29200fe7102d73a1f` | ✅ ok |
 | Services | `3bbbecf260de803ab430c7a1adb7a550` | 🔧 `Capabilities` texto sobra; la relación es `Capabilities 1` → renombrar a `Capabilities` |
 | Goals | `3bbbecf260de80f296f3e7cdd9ed2426` | ✅ ok (Area, Priority, Target Date, Status) |

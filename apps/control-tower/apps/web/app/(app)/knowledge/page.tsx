@@ -5,7 +5,6 @@ import { getDb } from '@ct/db';
 import {
   globalSearch,
   listAssets,
-  listDecisions,
   listDocuments,
   listInbox,
   listKnowledgeItems,
@@ -21,7 +20,7 @@ import { formatDate } from '@/lib/i18n/format';
 export const dynamic = 'force-dynamic';
 
 /** Tipos de la búsqueda global que son de Conocimiento (los demás —clientes, tareas…— no pintan aquí). */
-const KNOWLEDGE_SEARCH = new Set(['knowledge', 'decision', 'asset', 'learning_item', 'review_item']);
+const KNOWLEDGE_SEARCH = new Set(['knowledge', 'asset', 'learning_item', 'review_item']);
 const RECENT_SHOWN = 8;
 const DOCS_FOUND = 10;
 
@@ -38,10 +37,9 @@ export default async function KnowledgeOverviewPage({ searchParams }: { searchPa
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
-  const [inbox, items, decisions, assets, docs, learning, review, found, foundDocs] = await Promise.all([
+  const [inbox, items, assets, docs, learning, review, found, foundDocs] = await Promise.all([
     listInbox(db, ctx.org),
     listKnowledgeItems(db, ctx.org),
-    listDecisions(db, ctx.org),
     listAssets(db, ctx.org),
     listDocuments(db, ctx.org),
     listLearningItems(db, ctx.org),
@@ -59,14 +57,12 @@ export default async function KnowledgeOverviewPage({ searchParams }: { searchPa
     { label: t('knowledge.libraryCardTitle'), href: '/knowledge/library', n: items.length },
     { label: t('knowledge.learningPathTitle'), href: '/knowledge/learning', n: learning.length },
     { label: t('review.title'), href: '/knowledge/review', n: pendingReview, hint: t('knowledge.pendingShort') },
-    { label: t('decisions.title'), href: '/knowledge/decisions', n: decisions.length },
     { label: t('assets.title'), href: '/knowledge/assets', n: assets.length },
     { label: t('documents.title'), href: '/knowledge/documents', n: docs.length },
   ];
 
   const recent: Recent[] = [
     ...items.map((r) => ({ key: `k${r.id}`, kind: t('search.type.knowledge'), at: r.updatedAt, link: <RecordLink entity="knowledge_item" id={r.id} className="font-medium hover:underline">{r.title}</RecordLink> })),
-    ...decisions.map((r) => ({ key: `d${r.id}`, kind: t('search.type.decision'), at: r.updatedAt, link: <RecordLink entity="decision" id={r.id} className="font-medium hover:underline">{r.title}</RecordLink> })),
     ...assets.map((r) => ({ key: `a${r.id}`, kind: t('search.type.asset'), at: r.updatedAt, link: <RecordLink entity="asset" id={r.id} className="font-medium hover:underline">{r.name}</RecordLink> })),
     ...learning.map((r) => ({ key: `l${r.id}`, kind: t('search.type.learning_item'), at: r.updatedAt, link: <RecordLink entity="learning" id={r.id} className="font-medium hover:underline">{r.title}</RecordLink> })),
     // El documento: la fecha que importa es la de Drive (cuándo lo tocaste tú), no la del último sync.

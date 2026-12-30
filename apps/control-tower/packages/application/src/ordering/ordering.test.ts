@@ -23,7 +23,7 @@ describe('REORDERABLE', () => {
       expect(REORDERABLE[key]?.parent, key).toBeDefined();
     }
     // Las de nivel de organización NO deben declararlo (no tienen padre dentro del que ordenar).
-    for (const key of ['strategic_area', 'portfolio_item']) {
+    for (const key of ['portfolio_item']) {
       expect(REORDERABLE[key]?.parent, key).toBeUndefined();
     }
   });

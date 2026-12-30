@@ -74,7 +74,7 @@ test('J2: crear Client → Project → Task → completar', async ({ page }) => 
 
 test('J3: registrar Decision → Review → Approve', async ({ page }) => {
   await login(page);
-  await page.goto('/knowledge/decisions');
+  await page.goto('/business/decisions');
   await page.getByPlaceholder('Título de la decisión').fill('Decisión E2E');
   await page.getByPlaceholder('¿Qué se decidió?').fill('Hacer X');
   await page.getByRole('button', { name: '+ Registrar' }).click();

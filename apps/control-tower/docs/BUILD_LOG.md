@@ -58,6 +58,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
 > código muerto fuera. Lo menor que queda está al final de F-52.
 >
+> **Decisiones en Negocio y fuera las áreas estratégicas; los objetivos cuelgan de un servicio (F-59, M58): cerrado.**
+>
 > **Archivar decisiones, fuera «URLs relacionadas» y notas de contactos, Colaboraciones/Clientes en tabla, Documentos sin vista previa (F-58): cerrado.**
 >
 > **Índice en la Guía, guía revisada contra el código y enlace de contactos de ⌘K arreglado (F-57): cerrado.**
@@ -78,6 +80,14 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Decisiones a Negocio, áreas estratégicas fuera (F-59, M58)
+
+- **Pedido de la owner:** mover Decisiones de Conocimiento a Negocio y borrar las áreas estratégicas («el servicio
+  cumple la misma función»). Detalle en `FINDINGS_AND_DEFERRED.md` § F-59.
+- **Migración M58** (`0042`): `goals.service_id`, fuera `goals.strategic_area_id` y la tabla `strategic_areas`
+  (0 filas en local). Aplicada en la base local.
+- **Verificado:** typecheck · lint · unit 320 · integración 328 · build · e2e · `uiux-run.sh` (axe 0).
 
 ## 2026-12-30 — Simplificación de listas (F-58)
 

@@ -9,7 +9,6 @@ const NOTION_MIRRORED = new Set([
   'decision',
   'knowledge_item',
   'asset',
-  'strategic_area',
   'capability',
   'service',
   'goal',

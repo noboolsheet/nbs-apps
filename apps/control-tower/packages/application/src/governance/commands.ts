@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '@ct/db';
-import { strategicAreas, goals, capabilities, services, serviceCapabilities } from '@ct/db/schema';
+import { goals, capabilities, services, serviceCapabilities } from '@ct/db/schema';
 import {
   
   assertServiceTransition,
@@ -9,11 +9,9 @@ import {
   type CapabilityStatus,
 } from '@ct/domain';
 import {
-  createStrategicAreaSchema,
   createGoalSchema,
   createCapabilitySchema,
   createServiceSchema,
-  updateStrategicAreaSchema,
   updateGoalSchema,
   updateCapabilitySchema,
   updateServiceSchema,
@@ -28,57 +26,15 @@ import { mapDbError, notFound } from '../errors';
  * autoriza por rol, valida entrada, aplica reglas de dominio, persiste con scope de organización y audita.
  */
 
-export async function createStrategicArea(db: Database, ctx: OrgContext, input: unknown) {
-  requireCan(ctx.role, 'write');
-  const data = createStrategicAreaSchema.parse(input);
-  try {
-    return await db.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(strategicAreas)
-        .values({ organizationId: ctx.organizationId, ...data })
-        .returning();
-      await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'strategic_area', entityId: row!.id });
-      return row!;
-    });
-  } catch (e) {
-    throw mapDbError(e, { entity: 'strategic_area' });
-  }
-}
-
-export async function updateStrategicArea(db: Database, ctx: OrgContext, id: string, input: unknown) {
-  requireCan(ctx.role, 'write');
-  const data = updateStrategicAreaSchema.parse(input);
-  const [current] = await db
-    .select()
-    .from(strategicAreas)
-    .where(and(eq(strategicAreas.id, id), orgEq(strategicAreas.organizationId, ctx)));
-  if (!current) throw notFound('strategic_area');
-  try {
-    return await db.transaction(async (tx) => {
-      const [row] = await tx
-        .update(strategicAreas)
-        .set({ ...data, updatedAt: new Date() })
-        .where(and(eq(strategicAreas.id, id), orgEq(strategicAreas.organizationId, ctx)))
-        .returning();
-      // F-4: diff campo a campo de la edición (además del audit de "quién tocó qué").
-      await recordFieldChanges(tx, ctx, { entityType: 'strategic_area', entityId: id, before: current, changed: data });
-      await recordAudit(tx, ctx, { action: 'UPDATE', entityType: 'strategic_area', entityId: id });
-      return row!;
-    });
-  } catch (e) {
-    throw mapDbError(e, { entity: 'strategic_area' });
-  }
-}
-
 export async function createGoal(db: Database, ctx: OrgContext, input: unknown) {
   requireCan(ctx.role, 'write');
   const data = createGoalSchema.parse(input);
-  if (data.strategicAreaId) {
-    const [area] = await db
-      .select({ id: strategicAreas.id })
-      .from(strategicAreas)
-      .where(and(eq(strategicAreas.id, data.strategicAreaId), orgEq(strategicAreas.organizationId, ctx)));
-    if (!area) throw notFound('strategic_area');
+  if (data.serviceId) {
+    const [svc] = await db
+      .select({ id: services.id })
+      .from(services)
+      .where(and(eq(services.id, data.serviceId), orgEq(services.organizationId, ctx)));
+    if (!svc) throw notFound('service');
   }
   // El objetivo padre, de la misma organización (F-50): antes valía el de otra, y uno inexistente salía como 400 por FK.
   if (data.parentGoalId) {
@@ -96,7 +52,7 @@ export async function createGoal(db: Database, ctx: OrgContext, input: unknown) 
           organizationId: ctx.organizationId,
           name: data.name,
           description: data.description,
-          strategicAreaId: data.strategicAreaId,
+          serviceId: data.serviceId,
           parentGoalId: data.parentGoalId,
           status: data.status,
           priority: data.priority,
@@ -119,12 +75,12 @@ export async function updateGoal(db: Database, ctx: OrgContext, id: string, inpu
     .from(goals)
     .where(and(eq(goals.id, id), orgEq(goals.organizationId, ctx)));
   if (!current) throw notFound('goal');
-  if (data.strategicAreaId) {
-    const [area] = await db
-      .select({ id: strategicAreas.id })
-      .from(strategicAreas)
-      .where(and(eq(strategicAreas.id, data.strategicAreaId), orgEq(strategicAreas.organizationId, ctx)));
-    if (!area) throw notFound('strategic_area');
+  if (data.serviceId) {
+    const [svc] = await db
+      .select({ id: services.id })
+      .from(services)
+      .where(and(eq(services.id, data.serviceId), orgEq(services.organizationId, ctx)));
+    if (!svc) throw notFound('service');
   }
   try {
     return await db.transaction(async (tx) => {

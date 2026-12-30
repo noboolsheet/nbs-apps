@@ -2,7 +2,6 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Database } from '@ct/db';
 import {
-  strategicAreas,
   goals,
   projects,
   projectPhases,
@@ -48,12 +47,6 @@ interface ReorderableMeta {
 // Sin prototipo (F-50 #11): con un objeto normal, `REORDERABLE["constructor"]` existía y el tipo «constructor» pasaba
 // la comprobación y reventaba más abajo con un 500 en vez de un 404.
 export const REORDERABLE: Record<string, ReorderableMeta> = Object.assign(Object.create(null) as Record<string, ReorderableMeta>, {
-  strategic_area: {
-    table: strategicAreas,
-    sort: strategicAreas.sortOrder,
-    org: strategicAreas.organizationId,
-    auditEntity: 'strategic_area',
-  },
   portfolio_item: {
     table: portfolioItems,
     sort: portfolioItems.sortOrder,
@@ -63,7 +56,7 @@ export const REORDERABLE: Record<string, ReorderableMeta> = Object.assign(Object
   goal: {
     table: goals,
     sort: goals.sortOrder,
-    parent: goals.strategicAreaId,
+    parent: goals.serviceId,
     org: goals.organizationId,
     auditEntity: 'goal',
   },

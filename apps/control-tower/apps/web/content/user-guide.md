@@ -52,10 +52,13 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   en lista). La leyenda de arriba es también un **filtro**: pulsa un tipo para esconderlo o volver a verlo. Al pulsar
   cualquier cosa se abre una tarjeta con lo que es, de dónde viene, cuándo, y el enlace para abrirla (su panel, o
   Google Calendar si es un evento). Lo hecho o pagado se ve tachado. Un clic en un día abre ese día.
-- **Negocio** — gobernanza: áreas estratégicas, capacidades, servicios, objetivos y **Procesos (SOP)**. Su portada es
-  un **tablero**: los **objetivos** abiertos por área (los urgentes y con la fecha más cercana primero; en rojo si la
+- **Negocio** — gobernanza: servicios, objetivos, capacidades, **Procesos (SOP)** y **Decisiones** (desde el
+  2026-12-30; antes estaban en Conocimiento). Su portada es un **tablero**: los **objetivos** abiertos agrupados por
+  **servicio** (los urgentes y con la fecha más cercana primero; en rojo si la
   fecha ya pasó) y los **servicios** con su tipo, su **estado** (se cambia desde la propia tarjeta) y cuántas colaboraciones vivas tiene cada uno. Arriba, accesos a
-  áreas, capacidades y procesos con su número. El **tipo de servicio** es uno de cuatro: Consultoría, Desarrollo,
+  capacidades, procesos y decisiones con su número. Cada **objetivo** cuelga de un servicio, y la ficha del servicio
+  lista los suyos (ordenables a mano). Las **Decisiones** se ven sólo en **línea temporal** por mes y con su
+  **cadena** («Cadena: la antigua → … → la vigente»), y se archivan desde su panel. Las **áreas estratégicas** se quitaron el 2026-12-30: el servicio hace su papel. El **tipo de servicio** es uno de cuatro: Consultoría, Desarrollo,
   Automatización o Marketing.
 - **CRM** — clientes y oportunidades (pipeline de ventas). Se alimenta de Twenty. Su portada es el
   **resumen comercial**: lo que hay **en juego** (oportunidades abiertas y su importe), lo que debería **cerrarse en
@@ -81,15 +84,14 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
   puedes añadir **subtareas** (solo de CT). Dos colaboraciones pueden llamarse igual (por ejemplo, la misma «Web
   corporativa» para dos clientes). Las subtareas van siempre con su tarea: si la mueves de colaboración, se
   mueven con ella. Una subtarea no tiene subtareas propias.
-- **Conocimiento** — su portada tiene un **buscador** que mira sólo aquí (biblioteca, decisiones, reutilizables,
+- **Conocimiento** — su portada tiene un **buscador** que mira sólo aquí (biblioteca, reutilizables,
   aprendizaje, por revisar y los **documentos de Drive por su nombre**), la **captura** rápida a la Bandeja y lo
   **reciente**, con accesos a cada sección y su número. Dentro: **Por revisar** (artículos, vídeos y libros que quieres
   leer/ver, con su enlace); la **Biblioteca** (notas de conocimiento), una lista sencilla: el título abre la página en **Notion**, que es
   donde se lee, y el **tipo**, el **sector** y el **estado** se cambian con su desplegable en la propia fila (sin panel
   ni filtros, 2026-12-30); la **Ruta de aprendizaje**
   (cursos/habilidades/temas/roadmaps), en columnas Planificado → En progreso → Completado → Pausado y con el **avance
-  de cada tema** —cuántos llevas completados de cuántos—; las **Decisiones**, sólo en **línea temporal** por mes y con su
-  **cadena** («Cadena: la antigua → … → la vigente»), y se archivan desde su panel; los **Reutilizables** (repos/plantillas) en **tabla**; los
+  de cada tema** —cuántos llevas completados de cuántos—; los **Reutilizables** (repos/plantillas) en **tabla**; los
   **Documentos** como un **explorador** (las carpetas de Drive a la izquierda, **desplegables** las que tienen
   subcarpetas; a la derecha, los ficheros de la carpeta con el enlace para **abrirlos en Drive**) y la **Bandeja** (captura rápida). La Ruta conserva su **tabla** en el selector de
   vista.
@@ -148,7 +150,7 @@ cada **Cliente** o **Proyecto**.
 > maneja con el teclado: **↑↓** para moverte, **Enter** para abrir, **⌘Enter** para abrirlo en otra pestaña y **Esc**
 > para cerrar.
 
-> **La ruta de navegación.** Arriba de cada subpágina sale dónde estás (p. ej. «Conocimiento › Decisiones») con un
+> **La ruta de navegación.** Arriba de cada subpágina sale dónde estás (p. ej. «Negocio › Decisiones») con un
 > botón para **volver** a la página de la que vienes.
 
 > **Atajos de teclado.** **`?`** los enseña todos. **`/`** busca, **`N`** abre «＋ Crear» y **`G`** seguida de **`H`**,
@@ -210,8 +212,8 @@ Qué información maneja CT, quién es su dueño, de dónde viene y qué hacer p
 | **Tareas de CT y subtareas** | Tareas, y la ficha de cada tarea | **Control Tower** | nativo → NO se envían a Twenty | Créalas **en CT**. Las subtareas se añaden dentro de una tarea. |
 | **Tareas de oportunidad** | CRM › Oportunidades › ficha › Tareas (y vista «Tareas» en Oportunidades) | **Control Tower** | nativo → NO se envían a Twenty | Trabajo de **preventa** (antes de ganar). Créalas dentro de la ficha de la oportunidad; admiten subtareas. «Ver tareas ↗» muestra todas juntas en una lista. No se mezclan con las tareas de proyectos. Si la oportunidad se archiva, sus tareas quedan de solo lectura. |
 | **Procesos (SOP)** | Negocio › Procesos (SOP) | **Notion** (el documento) + **Control Tower** (el registro) | `knowledge_item` con tipo *Proceso* ↔ Notion (bidireccional) | Un SOP **no es una entidad aparte**: es un ítem de la biblioteca de tipo **Proceso**. El **documento** se escribe en la base *Knowledge Items* de **Notion**; en CT gobiernas su **estado** (Borrador → En revisión → Aprobado) y su **sector**. Los **anexos** (checklists, formularios, plantillas) viven en **Drive**, y su enlace va **dentro de la página de Notion** (desde el 2026-12-30 ya no hay campo «URLs relacionadas» en CT). |
-| **Áreas estratégicas, Capacidades, Servicios, Objetivos** | Negocio | **Control Tower** | nativo ↔ Notion (propiedad por campo) | Créalos/edítalos **en CT**; se espejan a Notion (el cuerpo de la página lo gestionas en Notion). |
-| **Decisiones** | Conocimiento › Decisiones | **Control Tower** ↔ Notion | nativo, o importado de la DB de Notion → bidireccional (por campo) | Créala en CT, o créala en Notion y se importa. Para **reemplazar** una decisión aprobada: crea la nueva y rellena su campo «Reemplaza a» → la antigua pasa sola a *Sustituida* y la lista muestra la cadena en los dos sentidos. El enlace vive solo en CT (no viaja a Notion). |
+| **Servicios, Objetivos, Capacidades** | Negocio | **Control Tower** | nativo ↔ Notion (propiedad por campo) | Créalos/edítalos **en CT**; se espejan a Notion (el cuerpo de la página lo gestionas en Notion). |
+| **Decisiones** | Negocio › Decisiones | **Control Tower** ↔ Notion | nativo, o importado de la DB de Notion → bidireccional (por campo) | Créala en CT, o créala en Notion y se importa. Para **reemplazar** una decisión aprobada: crea la nueva y rellena su campo «Reemplaza a» → la antigua pasa sola a *Sustituida* y la lista muestra la cadena en los dos sentidos. El enlace vive solo en CT (no viaja a Notion). |
 | **Ítems de conocimiento (Biblioteca)** | Conocimiento › Biblioteca | **Control Tower** ↔ Notion | nativo, o page de Notion → bidireccional (por campo) | Créalo en CT (con **sector** para clasificar; tipo, sector y estado se cambian en la propia fila), o en Notion y se importa. |
 | **Por revisar** | Conocimiento › Por revisar | **Control Tower** ↔ Notion | nativo, o página de Notion → bidireccional (por campo) | Guarda ahí lo que quieras leer o ver luego: título, enlace, tipo (artículo/vídeo/libro…) y sector. El **sector** es un desplegable que se rellena solo con los que ya usas en Conocimiento; si escribes uno nuevo, queda disponible para la próxima. Marca **Por revisar → Revisando → Revisado** desde la propia lista. **Ojo: «Revisado» no tiene marcha atrás** — es una afirmación sobre lo que ya hiciste, así que deshacerla borraría la fecha de revisión y devolvería a la cola algo que quizá ya está en la biblioteca. Una vez revisado, el recurso queda de **solo lectura** (ni se edita ni se descarta); lo que sí puedes seguir haciendo es **procesarlo**. Cuando algo está **revisado**, su panel ofrece **«Pasar a la biblioteca»**: lo guarda como conocimiento **aprobado** (con su enlace, su sector y tus notas como resumen) y deja el enlace a lo creado, para que no lo guardes dos veces. Lo revisado y **no** procesado se conserva siempre; lo procesado se puede limpiar con la retención de **Ajustes › Retención de «Por revisar»**. Lo que tiene **página en Notion** se archiva también allí (va a la papelera de Notion, de donde se puede recuperar): si no, el sync lo volvería a traer. Vale para cualquier forma de borrarlo desde Control Tower. Si conectas su base de datos de Notion, puedes añadir enlaces desde el móvil y aparecen aquí. |
 | **Ruta de aprendizaje** | Conocimiento › Ruta de aprendizaje | **Control Tower** | nativo → espejo a Notion (solo push) | Créalo **en CT**: título, tipo (curso/habilidad/tema/roadmap), estado, sector y link directo. El avance de cada tema se calcula con los estados (completados sobre el total): no hay un porcentaje que rellenar. |
@@ -227,7 +229,7 @@ Qué información maneja CT, quién es su dueño, de dónde viene y qué hacer p
 | **Canales de Inbox** | **Sistema › Integraciones** (desde 2026-12-29; antes en la Bandeja) | **Control Tower** | nativo (token hasheado) | Crea un canal para recibir capturas externas; el token se muestra una sola vez. |
 | **Capturas ya procesadas** | — (se borran) | **Control Tower** | nativo | Al procesar una captura, su texto pasa al **Resumen** del elemento de la biblioteca y la captura **se borra** en el barrido diario: la información vive en un solo sitio y la bandeja no se llena. Las descartadas, igual. |
 | **Filtros de una lista** | Cualquier lista | **Control Tower** | preferencia de pantalla, no se guarda | Toda lista trae un **buscador** (texto libre sobre lo que se ve) y, en las columnas de valores cerrados —Estado, Prioridad, Tipo, Origen, Cliente, Sector…—, un **desplegable** con las opciones que existen de verdad en la lista y cuántas filas tiene cada una. Los desplegables se combinan entre sí y con el buscador; «Quitar todo» los quita todos. Las **pestañas** de arriba (Activas/Archivadas, Pendientes/Completadas…) son otra cosa: cambian lo que se pide al servidor, no filtran lo cargado. Los filtros no se guardan al salir —salvo que los guardes en una **Vista**—, a propósito: un filtro invisible es cómo se pierde media lista sin darse cuenta. |
-| **Orden de una lista** | Áreas estratégicas · Portafolio · Fases y Entregables de un proyecto · Subtareas de una tarea · Objetivos de un área | **Control Tower** | nativo → NO se sincroniza | Estas seis listas se ordenan **a mano**: arrastra una fila por el asa (⠿) de su izquierda, o muévela con **↑/↓** teniendo el asa enfocada. El orden se guarda solo. Si has ordenado por una columna o has puesto un filtro, el asa se desactiva: lo que ves no está en su orden real y guardarlo mentiría. El resto de listas se ordenan por su criterio (vencimiento, fecha, nombre) y no se reordenan a mano. |
+| **Orden de una lista** | Portafolio · Fases y Entregables de un proyecto · Subtareas de una tarea · Objetivos de un servicio | **Control Tower** | nativo → NO se sincroniza | Estas cinco listas se ordenan **a mano**: arrastra una fila por el asa (⠿) de su izquierda, o muévela con **↑/↓** teniendo el asa enfocada. El orden se guarda solo. Si has ordenado por una columna o has puesto un filtro, el asa se desactiva: lo que ves no está en su orden real y guardarlo mentiría. El resto de listas se ordenan por su criterio (vencimiento, fecha, nombre) y no se reordenan a mano. |
 | **Notas** | Panel lateral de cualquier registro (salvo los contactos) › **Notas** | **Control Tower** | nativo → NO se sincroniza | Texto libre sobre ese registro: lo que hablaste, lo que decidiste o lo que hay que recordar («hablado con el cliente, mueve la entrega a marzo»). Se escribe **en CT** y **no viaja a Notion ni a Twenty**: es trabajo interno. Cada nota guarda quién y cuándo, y puedes editarla o borrarla; si borras el registro definitivamente, sus notas se van con él. No confundir con el **Historial**, que es automático. |
 | **Historial de cambios** | Panel lateral de cualquier registro › **Historial** | **Control Tower** | derivado (se escribe solo al editar) | No se rellena a mano: cada edición guarda qué campo cambió y desde qué valor. Despliega «Historial» al pie del panel para verlo. |
 | **Envíos fallidos** | Sistema › Estado del sistema | **Control Tower** | derivado | Cambios hechos en CT que no llegaron a Twenty/Notion. **No se resuelven solos**: o **«Reintentar»** (manda el valor que CT tiene ahora) o **«Descartar»** (lo cierras sin enviar, p. ej. si ya lo corregiste a mano allí). Mientras estén ahí, el sync no sobrescribe ese registro. |
@@ -246,7 +248,7 @@ Direcciones: **pull** = el sistema externo manda y CT importa · **push** = CT m
   lo único que se cambia aquí es **la etapa** del Kanban (y eso sí se empuja a Twenty). Ver ADR-008.
 - **Colaboración** → en CT, sección **Colaboraciones**. Si viene de una venta, al pasar la oportunidad a **WON** CT te **propone** crearla (aviso en Inicio y botón «Crear su colaboración» en su ficha).
 - **Tarea o subtarea** → en CT, dentro de la colaboración o desde la sección **Tareas**. Son de CT; no van a Twenty.
-- **Decisión o nota de conocimiento** → en CT (Conocimiento › Decisiones / Biblioteca), o créala en su DB de Notion y se importa.
+- **Decisión o nota de conocimiento** → en CT (Negocio › Decisiones / Conocimiento › Biblioteca), o créala en su DB de Notion y se importa.
 - **Proceso / SOP** → escribe el documento en la base *Knowledge Items* de **Notion** (tipo *Proceso*) y llegará a **Negocio › Procesos (SOP)** con el sync; o créalo en CT desde ahí con «Nuevo» —nace ya como Proceso— y el sync crea la página en Notion. Los checklists y formularios, en su carpeta de **Drive**, enlazada desde la propia página de Notion.
 - **Recurso** (acceso, app hosteada, infraestructura, dominio…) → en la pestaña **Recursos** del cliente o proyecto.
   Guarda **el puntero** a la credencial, nunca la credencial.
@@ -256,7 +258,7 @@ Direcciones: **pull** = el sistema externo manda y CT importa · **push** = CT m
 - **Repositorio** → créalo en **GitHub**; se importa como asset (referencia + enlace).
 - **Evento / reunión** → créalo en **Google Calendar**; los de **hoy** aparecen en Inicio, en el bloque **Agenda**, tras el
   sync. Es solo lectura: para cambiarlos, edítalos en Google Calendar.
-- **Elemento de gobernanza** (área estratégica, capacidad, servicio, objetivo) → en CT, sección **Negocio**.
+- **Elemento de gobernanza** (servicio, objetivo, capacidad) → en CT, sección **Negocio**.
 - **Conectar o revisar una integración** → Sistema › **Integraciones** (Conectar / «Sincronizar ahora») y **Estado del sistema** para ver cómo va.
   Para **Drive** y **Notion**, abre **«Configuración»** en su tarjeta y **pega el enlace** de la carpeta de Drive o de
   cada base de datos de Notion, tal cual lo copias del navegador (vale también el id). Si no es un enlace válido te lo

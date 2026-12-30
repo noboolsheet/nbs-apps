@@ -54,7 +54,7 @@ cleanup() {
              outbox_events portfolio_items review_items fiscal_obligations payments invoices tasks deliverables decisions documents \
              knowledge_items knowledge_inbox external_identities integrations jobs automation_runs \
              automations sync_runs calendar_events log_archives projects contracts contacts opportunities clients \
-             assets services capabilities goals strategic_areas; do
+             assets goals services capabilities; do
       psql_t "delete from $t where organization_id='$ORGID';" >/dev/null
     done
     psql_t "delete from organization_members where organization_id='$ORGID';" >/dev/null
@@ -164,18 +164,16 @@ check "$(echo "$PURGE" | grep -oE '"deleted":1')" '"deleted":1' "purga: borra 1 
 check "$(psql_t "select count(*) from tasks where id='$TASKID';")" "0" "tarea completada eliminada de la tabla"
 check "$(psql_t "select count(*) from audit_logs where organization_id='$ORGID' and entity_type='task' and action='DELETE';")" "1" "el borrado queda registrado en el audit log"
 
-echo "J10: Business cross-refs (Área↔Goal) + Client→Projects inverso"
-AR1=$(curl -s -b $JAR -X POST "$B/api/v1/strategic-areas" -H 'Content-Type: application/json' -d '{"name":"Área J"}'); AR1ID=$(echo "$AR1" | uuid)
-AR2=$(curl -s -b $JAR -X POST "$B/api/v1/strategic-areas" -H 'Content-Type: application/json' -d '{"name":"Área J2"}'); AR2ID=$(echo "$AR2" | uuid)
-GOAL=$(curl -s -b $JAR -X POST "$B/api/v1/goals" -H 'Content-Type: application/json' -d "{\"name\":\"Objetivo J\",\"strategicAreaId\":\"$AR1ID\"}"); GOALID=$(echo "$GOAL" | uuid)
-check "$(curl -s -b $JAR "$B/api/v1/goals/$GOALID" | grep -oE "\"strategicAreaId\":\"$AR1ID\"")" "\"strategicAreaId\":\"$AR1ID\"" "goal creado con área (selector nombre→id)"
-# Reasignar el goal a otra área desde el detalle (edición de relación por nombre).
-curl -s -b $JAR -o /dev/null -X PATCH "$B/api/v1/goals/$GOALID" -H 'Content-Type: application/json' -d "{\"strategicAreaId\":\"$AR2ID\"}"
-check "$(curl -s -b $JAR "$B/api/v1/goals/$GOALID" | grep -oE "\"strategicAreaId\":\"$AR2ID\"")" "\"strategicAreaId\":\"$AR2ID\"" "reasignar área del goal persiste"
-# El detalle del área lista sus goals.
-check "$(curl -s -b $JAR "$B/business/strategic-areas/$AR2ID" | grep -c 'Objetivo J')" "1" "detalle de Área lista su Goal"
-# Cross-org: área de otra org → 404 (aislamiento).
-check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X PATCH "$B/api/v1/goals/$GOALID" -H 'Content-Type: application/json' -d '{"strategicAreaId":"00000000-0000-0000-0000-000000000000"}')" "404" "área inexistente → 404"
+echo "J10: Business cross-refs (Servicio↔Objetivo) + Client→Projects inverso"
+SV1=$(curl -s -b $JAR -X POST "$B/api/v1/services" -H 'Content-Type: application/json' -d '{"name":"Servicio J10"}'); SV1ID=$(echo "$SV1" | uuid)
+SV2=$(curl -s -b $JAR -X POST "$B/api/v1/services" -H 'Content-Type: application/json' -d '{"name":"Servicio J10b"}'); SV2ID=$(echo "$SV2" | uuid)
+GOAL=$(curl -s -b $JAR -X POST "$B/api/v1/goals" -H 'Content-Type: application/json' -d "{\"name\":\"Objetivo J\",\"serviceId\":\"$SV1ID\"}"); GOALID=$(echo "$GOAL" | uuid)
+check "$(curl -s -b $JAR "$B/api/v1/goals/$GOALID" | grep -oE "\"serviceId\":\"$SV1ID\"")" "\"serviceId\":\"$SV1ID\"" "objetivo creado con servicio (M58)"
+curl -s -b $JAR -o /dev/null -X PATCH "$B/api/v1/goals/$GOALID" -H 'Content-Type: application/json' -d "{\"serviceId\":\"$SV2ID\"}"
+check "$(curl -s -b $JAR "$B/api/v1/goals/$GOALID" | grep -oE "\"serviceId\":\"$SV2ID\"")" "\"serviceId\":\"$SV2ID\"" "cambiar el servicio del objetivo persiste"
+check "$(curl -s -b $JAR "$B/business/services/$SV2ID" | grep -c 'Objetivo J')" "1" "la ficha del servicio lista su objetivo"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X PATCH "$B/api/v1/goals/$GOALID" -H 'Content-Type: application/json' -d '{"serviceId":"00000000-0000-0000-0000-000000000000"}')" "404" "servicio inexistente → 404"
+check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/api/v1/strategic-areas")" "404" "las áreas estratégicas ya no existen"
 # Client → Projects inverso: el proyecto de J2 (cliente CLIID) aparece en la pestaña del cliente.
 check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Colaboraciones \([0-9]+\)' | head -1)" "Colaboraciones (1)" "detalle de cliente cuenta sus colaboraciones (ADR-011)"
 

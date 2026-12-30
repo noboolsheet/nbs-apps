@@ -26,7 +26,6 @@ import {
   createTask,
   createDeliverable,
   createResource,
-  createStrategicArea,
   createGoal,
   createCapability,
   createService,
@@ -97,11 +96,9 @@ async function seedEverything(ctx: OrgContext): Promise<Record<string, string>> 
   ids.task = (await createTask(db, ctx, { title: 'Tarea', projectId: pr.id })).id;
   ids.deliverable = (await createDeliverable(db, ctx, pr.id, { name: 'Entregable' })).id;
   ids.resource = (await createResource(db, ctx, { name: 'Recurso', clientId: cl.id, type: 'Hosting' })).id;
-  const area = await createStrategicArea(db, ctx, { name: 'Área' });
-  ids.strategic_area = area.id;
-  ids.goal = (await createGoal(db, ctx, { name: 'Objetivo', strategicAreaId: area.id })).id;
   ids.capability = (await createCapability(db, ctx, { name: 'Capacidad' })).id;
   ids.service = (await createService(db, ctx, { name: 'Servicio' })).id;
+  ids.goal = (await createGoal(db, ctx, { name: 'Objetivo', serviceId: ids.service })).id;
   ids.decision = (await createDecision(db, ctx, { title: 'Decisión', decision: 'Hacerlo' })).id;
   ids.knowledge_item = (await createKnowledgeItem(db, ctx, { title: 'Conocimiento' })).id;
   ids.document = (await createDocument(db, ctx, { name: 'Documento', projectId: pr.id })).id;

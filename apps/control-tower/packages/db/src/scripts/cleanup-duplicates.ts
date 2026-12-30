@@ -103,7 +103,6 @@ const TABLES: Record<string, Target> = {
   document: { table: s.documents, id: s.documents.id, org: s.documents.organizationId },
   decision: { table: s.decisions, id: s.decisions.id, org: s.decisions.organizationId },
   knowledge_item: { table: s.knowledgeItems, id: s.knowledgeItems.id, org: s.knowledgeItems.organizationId },
-  strategic_area: { table: s.strategicAreas, id: s.strategicAreas.id, org: s.strategicAreas.organizationId },
   goal: { table: s.goals, id: s.goals.id, org: s.goals.organizationId },
   capability: { table: s.capabilities, id: s.capabilities.id, org: s.capabilities.organizationId },
   service: { table: s.services, id: s.services.id, org: s.services.organizationId },

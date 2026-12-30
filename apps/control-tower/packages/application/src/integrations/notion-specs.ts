@@ -4,7 +4,6 @@ import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Database } from '@ct/db';
 import {
   decisions,
-  strategicAreas,
   capabilities,
   services,
   goals,
@@ -19,15 +18,12 @@ import {
   readSelect,
   readDate,
   readUrl,
-  readNumber,
 } from '@ct/integrations';
 import { orgEq, type OrgContext } from '../auth/index';
 import {
-  createStrategicArea,
   createCapability,
   createService,
   createGoal,
-  listStrategicAreas,
   listCapabilities,
   listServices,
   listGoals,
@@ -95,26 +91,6 @@ const decisionSpec: NotionEntitySpec<Row<typeof listDecisions>> = {
       context: readRichText(page, 'Context'),
       rationale: readRichText(page, 'Rationale'),
       status: readSelect(page, 'Status'),
-    }),
-};
-
-const strategicAreaSpec: NotionEntitySpec<Row<typeof listStrategicAreas>> = {
-  internalType: 'strategic_area',
-  title: (a) => a.name,
-  rowId: (a) => a.id,
-  fields: [
-    { prop: 'Description', kind: 'text', value: (a) => a.description },
-    { prop: 'Status', kind: 'select', value: (a) => a.status },
-    { prop: 'Sort Order', kind: 'number', value: (a) => a.sortOrder },
-  ],
-  list: listStrategicAreas,
-  get: byId<Row<typeof listStrategicAreas>>(strategicAreas),
-  importFromNotion: (db, ctx, page) =>
-    createStrategicArea(db, ctx, {
-      name: readTitle(page) ?? '(sin nombre)',
-      description: readRichText(page, 'Description'),
-      status: readSelect(page, 'Status'),
-      sortOrder: readNumber(page, 'Sort Order'),
     }),
 };
 
@@ -341,7 +317,6 @@ const reviewItemSpec: NotionEntitySpec<Row<typeof listReviewItems>> = {
  */
 export const NOTION_BIDIRECTIONAL_TYPES: readonly string[] = [
   decisionSpec,
-  strategicAreaSpec,
   capabilitySpec,
   serviceSpec,
   goalSpec,
@@ -361,7 +336,6 @@ const RUNNERS: Record<
   (db: Database, ctx: OrgContext, ds: NotionDataSource, dbId: string) => Promise<NotionEntitySummary>
 > = {
   decisions: (db, ctx, ds, id) => syncNotionEntity(db, ctx, ds, id, decisionSpec),
-  strategicAreas: (db, ctx, ds, id) => syncNotionEntity(db, ctx, ds, id, strategicAreaSpec),
   capabilities: (db, ctx, ds, id) => syncNotionEntity(db, ctx, ds, id, capabilitySpec),
   services: (db, ctx, ds, id) => syncNotionEntity(db, ctx, ds, id, serviceSpec),
   goals: (db, ctx, ds, id) => syncNotionEntity(db, ctx, ds, id, goalSpec),
@@ -426,7 +400,6 @@ export function syncNotionDecisions(
 type PushTarget = { key: string; push: (db: Database, ctx: OrgContext, ds: NotionDataSource, dbId: string, id: string) => Promise<'created' | 'updated' | 'skip'> };
 const PUSH_TARGETS: Record<string, PushTarget> = {
   decision: { key: 'decisions', push: (db, ctx, ds, dbId, id) => pushNotionEntityById(db, ctx, ds, dbId, decisionSpec, id) },
-  strategic_area: { key: 'strategicAreas', push: (db, ctx, ds, dbId, id) => pushNotionEntityById(db, ctx, ds, dbId, strategicAreaSpec, id) },
   capability: { key: 'capabilities', push: (db, ctx, ds, dbId, id) => pushNotionEntityById(db, ctx, ds, dbId, capabilitySpec, id) },
   service: { key: 'services', push: (db, ctx, ds, dbId, id) => pushNotionEntityById(db, ctx, ds, dbId, serviceSpec, id) },
   goal: { key: 'goals', push: (db, ctx, ds, dbId, id) => pushNotionEntityById(db, ctx, ds, dbId, goalSpec, id) },

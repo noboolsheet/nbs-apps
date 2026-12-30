@@ -17,18 +17,10 @@ import {
 const name = z.string().trim().min(1).max(200);
 const optionalText = z.string().trim().max(5000).optional();
 
-export const createStrategicAreaSchema = z.object({
-  name,
-  description: optionalText,
-  status: z.enum(LIFECYCLE_STATUS).default('ACTIVE'),
-  sortOrder: z.number().int().min(0).default(0),
-});
-export type CreateStrategicAreaInput = z.infer<typeof createStrategicAreaSchema>;
-
 export const createGoalSchema = z.object({
   name,
   description: optionalText,
-  strategicAreaId: z.string().uuid().optional(),
+  serviceId: z.string().uuid().optional(),
   parentGoalId: z.string().uuid().optional(),
   status: z.enum(LIFECYCLE_STATUS).default('ACTIVE'),
   priority: z.enum(PRIORITY).default('MEDIUM'),
@@ -75,20 +67,12 @@ export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;
 
 export const linkServiceCapabilitySchema = z.object({ capabilityId: z.string().uuid() });
 
-export const updateStrategicAreaSchema = z.object({
-  name: name.optional(),
-  description: optionalText.nullish(),
-  status: z.enum(LIFECYCLE_STATUS).optional(),
-  sortOrder: z.number().int().min(0).optional(),
-});
-export type UpdateStrategicAreaInput = z.infer<typeof updateStrategicAreaSchema>;
-
 export const updateGoalSchema = z.object({
   name: name.optional(),
   description: optionalText.nullish(),
   status: z.enum(LIFECYCLE_STATUS).optional(),
   priority: z.enum(PRIORITY).optional(),
-  strategicAreaId: z.string().uuid().nullish(),
+  serviceId: z.string().uuid().nullish(),
   targetDate: dateInput().nullish(),
 });
 export type UpdateGoalInput = z.infer<typeof updateGoalSchema>;

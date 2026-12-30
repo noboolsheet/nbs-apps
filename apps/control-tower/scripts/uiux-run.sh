@@ -61,7 +61,7 @@ cleanup() {
              outbox_events portfolio_items review_items fiscal_obligations payments invoices tasks deliverables decisions documents \
              knowledge_items knowledge_inbox external_identities integrations jobs automation_runs \
              automations sync_runs calendar_events log_archives projects contracts contacts opportunities clients \
-             assets services capabilities goals strategic_areas; do
+             assets goals services capabilities; do
       psql_t "delete from $t where organization_id='$ORGID';" >/dev/null
     done
     psql_t "delete from organization_members where organization_id='$ORGID';" >/dev/null

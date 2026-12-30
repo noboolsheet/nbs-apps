@@ -166,7 +166,6 @@ const CONTACT_REL = { source: '/api/v1/contacts', labelFields: ['firstName', 'la
 const OPPORTUNITY_REL = { source: '/api/v1/opportunities', labelFields: ['name'] };
 const SERVICE_REL = { source: '/api/v1/services', labelFields: ['name'] };
 const PROJECT_REL = { source: '/api/v1/projects', labelFields: ['name'] };
-const AREA_REL = { source: '/api/v1/strategic-areas', labelFields: ['name'] };
 const ASSET_REL = { source: '/api/v1/assets', labelFields: ['name'] };
 /** Contactos ACOTADOS al cliente ya elegido en el mismo formulario (si no hay cliente, se ofrecen todos). */
 const CONTACT_OF_CLIENT_REL = { ...CONTACT_REL, dependsOn: { field: 'clientId', rowKey: 'clientId' } };
@@ -407,31 +406,19 @@ export const RECORDS: Record<string, RecordSpec> = {
   },
 
   // ── Business ──────────────────────────────────────────────────────────────
-  strategic_area: {
-    entity: 'strategic_area',
-    label: t('entity.strategic_area'),
-    listPath: '/business/strategic-areas',
-    detailPath: (id) => `/business/strategic-areas/${id}`, // objetivos vinculados → ficha completa
-    createPath: '/api/v1/strategic-areas',
-    itemPath: (id) => `/api/v1/strategic-areas/${id}`,
-    fields: [
-      { name: 'name', label: t('field.name'), type: 'text', required: true },
-      { name: 'description', label: t('field.description'), type: 'textarea' },
-      { name: 'sortOrder', label: t('field.sortOrder'), type: 'number' },
-    ],
-  },
   goal: {
     entity: 'goal',
     label: t('entity.goal'),
     listPath: '/business/goals',
     createPath: '/api/v1/goals',
     itemPath: (id) => `/api/v1/goals/${id}`,
-    contextCreate: { strategic_area: { presetField: 'strategicAreaId' } },
+    // Un objetivo cuelga de un servicio (M58, owner 2026-12-30: sustituye a las áreas estratégicas).
+    contextCreate: { service: { presetField: 'serviceId' } },
     fields: [
       { name: 'name', label: t('field.name'), type: 'text', required: true },
       { name: 'description', label: t('field.description'), type: 'textarea' },
       { name: 'priority', group: 'planning', label: t('field.priority'), type: 'select', options: PRIORITY },
-      { name: 'strategicAreaId', label: t('entity.strategic_area'), type: 'relation', relation: AREA_REL },
+      { name: 'serviceId', label: t('entity.service'), type: 'relation', relation: SERVICE_REL },
       { name: 'targetDate', group: 'planning', label: t('field.targetDateGoal'), type: 'date' },
     ],
   },
@@ -506,7 +493,7 @@ export const RECORDS: Record<string, RecordSpec> = {
     entity: 'decision',
     archivable: true,
     label: t('entity.decision'),
-    listPath: '/knowledge/decisions',
+    listPath: '/business/decisions',
     createPath: '/api/v1/decisions',
     itemPath: (id) => `/api/v1/decisions/${id}`,
     contextCreate: { project: { presetField: 'projectId' }, service: { presetField: 'serviceId' } },

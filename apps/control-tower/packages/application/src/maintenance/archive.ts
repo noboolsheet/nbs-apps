@@ -6,7 +6,6 @@ import {
   clients,
   contacts,
   opportunities,
-  strategicAreas,
   goals,
   capabilities,
   services,
@@ -68,7 +67,6 @@ export const ARCHIVABLE: Record<string, ArchivableMeta> = Object.assign(Object.c
     nameCol: sql<string>`coalesce(nullif(trim(concat_ws(' ', ${contacts.firstName}, ${contacts.lastName})), ''), ${contacts.email})`,
   },
   opportunity: { table: opportunities, nameCol: opportunities.name },
-  strategic_area: { table: strategicAreas, nameCol: strategicAreas.name },
   goal: { table: goals, nameCol: goals.name },
   capability: { table: capabilities, nameCol: capabilities.name },
   service: { table: services, nameCol: services.name },
@@ -322,7 +320,7 @@ const PURGE_ORDER: readonly string[] = [
   'project', // → client, contact, opportunity, service
   'opportunity', // → client, contact
   'contact', // → client
-  'goal', // → strategic_area, goal(self)
+  'goal', // → service (SET NULL), goal(self)
   'knowledge_item',
   'asset',
   'learning_item',
@@ -330,7 +328,6 @@ const PURGE_ORDER: readonly string[] = [
   'service',
   // 3) padres
   'client',
-  'strategic_area',
 ];
 
 /** Entidades de `ARCHIVABLE` que faltan en `PURGE_ORDER` (⇒ nunca se purgarían). Lo usa el test de regresión. */

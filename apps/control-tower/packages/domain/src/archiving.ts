@@ -57,7 +57,6 @@ export const TERMINAL_STATUS: Record<string, readonly string[]> = {
   // Objetivo y área estratégica sólo tenían ACTIVE/ARCHIVED: su «estado» ERA el archivado. El campo desaparece de
   // su panel y estas dos entradas existen para recoger las filas que ya quedaron con ese valor.
   goal: [ARCHIVED_STATUS],
-  strategic_area: [ARCHIVED_STATUS],
 };
 // `learning_item` NO está: su enum (PLANNED/IN_PROGRESS/COMPLETED/PAUSED) no tiene estado terminal de retirada
 // —un curso terminado es justo lo que quieres seguir viendo en la ruta— así que se archiva a mano.

@@ -1,13 +1,17 @@
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
-import { getServiceWithCapabilities, listCapabilities } from '@ct/application';
+import { getServiceWithCapabilities, listCapabilities, listGoalsByService } from '@ct/application';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { RecordLink } from '@/components/ui/record-link';
 import { ContextNewButton } from '@/components/ui/context-new-button';
 import { StatusControl, LinkCapabilityControl } from '@/components/business/forms';
+import { RecordTable } from '@/components/ui/record-table';
+import { type Column } from '@/components/ui/entity-table';
+import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +28,19 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
     throw e;
   }
   const { service, capabilities: linked } = detail;
-  const all = await listCapabilities(getDb(), ctx.org);
+  const [all, goals] = await Promise.all([listCapabilities(getDb(), ctx.org), listGoalsByService(getDb(), ctx.org, id)]);
+  // Los objetivos del servicio (M58: sustituyen a las áreas estratégicas), en su orden manual.
+  const goalCols: Column<(typeof goals)[number]>[] = [
+    {
+      header: t('entity.goal'),
+      value: (g) => g.name,
+      cell: (g) => (
+        <RecordLink entity="goal" id={g.id} className="font-medium underline-offset-2 hover:underline">{g.name}</RecordLink>
+      ),
+    },
+    { header: t('field.priority'), value: (g) => enumLabel(g.priority), cell: (g) => enumLabel(g.priority) },
+    { header: t('field.targetDateGoal'), value: (g) => g.targetDate, cell: (g) => (g.targetDate ? formatDate(g.targetDate) : '—') },
+  ];
   const linkedIds = new Set(linked.map((c) => c.id));
   const linkable = all.filter((c) => !linkedIds.has(c.id)).map((c) => ({ id: c.id, name: c.name }));
 
@@ -38,6 +54,20 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       </section>
 
       {service.description && <p className="text-sm text-fg-muted">{service.description}</p>}
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-medium text-fg-muted">{t('business.goalsTitle')}</h2>
+          <ContextNewButton entity="goal" ctxKey="service" parentId={service.id} label={t('business.newGoal')} />
+        </div>
+        <RecordTable
+          columns={goalCols}
+          rows={goals}
+          getKey={(g) => g.id}
+          empty={{ title: t('business.goalsLinkedEmpty') }}
+          reorder={{ entityType: 'goal' }}
+        />
+      </section>
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">

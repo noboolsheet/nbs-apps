@@ -14,25 +14,6 @@ import { pk, createdAt, updatedAt, archivedAt, inValues, searchVector } from './
 import { organizations } from './organizations';
 import { CAPABILITY_STATUS, CAPABILITY_MATURITY, SERVICE_STATUS, SERVICE_TYPE } from './enums';
 
-// doc 5 §8 — strategic_areas
-export const strategicAreas = pgTable(
-  'strategic_areas',
-  {
-    id: pk(),
-    organizationId: uuid('organization_id')
-      .notNull()
-      .references(() => organizations.id),
-    name: varchar('name').notNull(),
-    description: text('description'),
-    status: varchar('status').notNull(),
-    sortOrder: integer('sort_order').notNull().default(0),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-    archivedAt: archivedAt(),
-  },
-  (t) => [index('strategic_areas_org_idx').on(t.organizationId)],
-);
-
 // doc 5 §9 — goals (self-ref parent_goal_id → jerarquía)
 export const goals = pgTable(
   'goals',
@@ -41,7 +22,8 @@ export const goals = pgTable(
     organizationId: uuid('organization_id')
       .notNull()
       .references(() => organizations.id),
-    strategicAreaId: uuid('strategic_area_id').references(() => strategicAreas.id),
+    // Desde M58 (owner 2026-12-30) un objetivo cuelga de un SERVICIO: las áreas estratégicas se retiraron.
+    serviceId: uuid('service_id').references((): AnyPgColumn => services.id, { onDelete: 'set null' }),
     parentGoalId: uuid('parent_goal_id').references((): AnyPgColumn => goals.id),
     name: varchar('name').notNull(),
     description: text('description'),
@@ -60,7 +42,7 @@ export const goals = pgTable(
   },
   (t) => [
     index('goals_org_idx').on(t.organizationId),
-    index('goals_strategic_area_idx').on(t.strategicAreaId),
+    index('goals_service_idx').on(t.serviceId),
   ],
 );
 

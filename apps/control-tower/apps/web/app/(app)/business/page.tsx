@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getDb } from '@ct/db';
 import { dayIn, priorityRank } from '@ct/domain';
-import { getBusinessOverview, getOrganization, listGoals, listProjects, listServices, listStrategicAreas } from '@ct/application';
+import { getBusinessOverview, getOrganization, listDecisions, listGoals, listProjects, listServices } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { RecordLink } from '@/components/ui/record-link';
 import { NewRecordButton } from '@/components/ui/new-record-button';
@@ -17,18 +17,18 @@ export const dynamic = 'force-dynamic';
 const LIVE_PROJECT = ['ACTIVE', 'BLOCKED', 'WAITING', 'REVIEW'];
 
 /**
- * **Negocio como tablero estratégico** (plan UI/UX, fase 6). Antes eran cinco tarjetas con un número cada una, que
- * sólo servían para entrar en otra página. Ahora se ven los **objetivos** (por área estratégica, los urgentes y con
- * fecha más cercana primero) y los **servicios** con cuántas colaboraciones vivas tiene cada uno —qué vendes y qué
- * está en marcha—; áreas, capacidades y procesos quedan como accesos con su número.
+ * **Negocio como tablero estratégico** (plan UI/UX, fase 6). Se ven los **objetivos** (por servicio, los urgentes y
+ * con fecha más cercana primero) y los **servicios** con cuántas colaboraciones vivas tiene cada uno —qué vendes y
+ * qué está en marcha—; capacidades, procesos y decisiones quedan como accesos con su número. Las áreas estratégicas
+ * se retiraron el 2026-12-30 (owner): el servicio hace su papel.
  */
 export default async function BusinessOverviewPage() {
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
   const db = getDb();
-  const [overview, areas, goals, services, projects, org] = await Promise.all([
+  const [overview, decisions, goals, services, projects, org] = await Promise.all([
     getBusinessOverview(db, ctx.org),
-    listStrategicAreas(db, ctx.org),
+    listDecisions(db, ctx.org),
     listGoals(db, ctx.org),
     listServices(db, ctx.org),
     listProjects(db, ctx.org),
@@ -45,20 +45,20 @@ export default async function BusinessOverviewPage() {
         (day(a.targetDate) ?? '9999').localeCompare(day(b.targetDate) ?? '9999'),
     );
   const doneGoals = goals.filter((g) => !g.archivedAt && g.completedAt).length;
-  // Por área, en el orden de las áreas; los objetivos sin área, al final.
-  const areaName = new Map(areas.map((a) => [a.id, a.name]));
-  const groups = [...new Set(openGoals.map((g) => g.strategicAreaId ?? ''))]
-    .sort((a, b) => (a === '' ? 1 : b === '' ? -1 : (areaName.get(a) ?? '').localeCompare(areaName.get(b) ?? '')))
-    .map((id) => ({ id, name: id ? (areaName.get(id) ?? '—') : t('business.noArea'), goals: openGoals.filter((g) => (g.strategicAreaId ?? '') === id) }));
+  // Por servicio, por nombre; los objetivos sin servicio, al final.
+  const serviceName = new Map(services.map((sv) => [sv.id, sv.name]));
+  const groups = [...new Set(openGoals.map((g) => g.serviceId ?? ''))]
+    .sort((a, b) => (a === '' ? 1 : b === '' ? -1 : (serviceName.get(a) ?? '').localeCompare(serviceName.get(b) ?? '')))
+    .map((id) => ({ id, name: id ? (serviceName.get(id) ?? '—') : t('business.noService'), goals: openGoals.filter((g) => (g.serviceId ?? '') === id) }));
 
   const liveByService = new Map<string, number>();
   for (const p of projects) if (p.serviceId && LIVE_PROJECT.includes(p.status)) liveByService.set(p.serviceId, (liveByService.get(p.serviceId) ?? 0) + 1);
   const liveServices = services.filter((s) => !s.archivedAt && s.status !== 'RETIRED');
 
   const shortcuts = [
-    { label: t('business.areasTitle'), href: '/business/strategic-areas', n: overview.strategicAreas },
     { label: t('business.capabilitiesTitle'), href: '/business/capabilities', n: overview.capabilities },
     { label: t('business.processesTitle'), href: '/business/processes', n: overview.processes },
+    { label: t('decisions.title'), href: '/business/decisions', n: decisions.length },
   ];
 
   return (
@@ -96,7 +96,7 @@ export default async function BusinessOverviewPage() {
             <div key={g.id || 'none'} className="flex flex-col gap-2">
               <h3 className="text-block font-semibold">
                 {g.id ? (
-                  <RecordLink entity="strategic_area" id={g.id} className="hover:underline">{g.name}</RecordLink>
+                  <Link href={`/business/services/${g.id}`} className="hover:underline">{g.name}</Link>
                 ) : (
                   <span className="text-fg-muted">{g.name}</span>
                 )}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@ct/db';
-import { getGoal, listStrategicAreas } from '@ct/application';
+import { getGoal, listServices } from '@ct/application';
 import { LIFECYCLE_STATUS, PRIORITY } from '@ct/domain';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
@@ -24,8 +24,8 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
     if (isAppError(e) && e.kind === 'NOT_FOUND') notFound();
     throw e;
   }
-  const areas = await listStrategicAreas(getDb(), ctx.org);
-  const area = goal.strategicAreaId ? areas.find((a) => a.id === goal.strategicAreaId) : null;
+  const services = await listServices(getDb(), ctx.org);
+  const service = goal.serviceId ? services.find((sv) => sv.id === goal.serviceId) : null;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -42,12 +42,12 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
           { name: 'status', label: t('field.status'), type: 'select', options: LIFECYCLE_STATUS, value: goal.status },
           { name: 'priority', label: t('field.priority'), type: 'select', options: PRIORITY, value: goal.priority },
           {
-            name: 'strategicAreaId',
-            label: t('entity.strategic_area'),
+            name: 'serviceId',
+            label: t('entity.service'),
             type: 'select',
-            options: areas.map((a) => ({ value: a.id, label: a.name })),
-            value: goal.strategicAreaId,
-            display: area?.name ?? null,
+            options: services.map((sv) => ({ value: sv.id, label: sv.name })),
+            value: goal.serviceId,
+            display: service?.name ?? null,
           },
           {
             name: 'targetDate',
@@ -63,10 +63,10 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
         <DescriptionList
           items={[
             {
-              label: t('business.viewArea'),
-              value: goal.strategicAreaId ? (
-                <Link className="underline underline-offset-2" href={`/business/strategic-areas/${goal.strategicAreaId}`}>
-                  {area?.name ?? goal.strategicAreaId.slice(0, 8) + '…'}
+              label: t('entity.service'),
+              value: goal.serviceId ? (
+                <Link className="underline underline-offset-2" href={`/business/services/${goal.serviceId}`}>
+                  {service?.name ?? goal.serviceId.slice(0, 8) + '…'}
                 </Link>
               ) : null,
             },

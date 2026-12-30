@@ -47,6 +47,9 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   `?view=` en `lib/task-views.ts` y entrada rápida desde la fase 4) · Negocio · CRM · Colaboraciones · Conocimiento · Portafolio · **MariFer** · **Sistema** (ruta `/automation`; se llamaba «Automatización» hasta el 2026-12-27) ·
   Ajustes. **CRM no tiene sección de Contactos** (owner 2026-12-30): se ven en la ficha de su cliente y se abren en
   Twenty; `/crm/contacts` sólo redirige. Los estados de dos valores se pintan como **interruptor** (`binaryStatus`).
+  **Negocio** (owner 2026-12-30): **no hay áreas estratégicas** (M58 borró la tabla); un **objetivo cuelga de un
+  servicio** (`goals.service_id`, `ON DELETE SET NULL`) y la ficha del servicio lista los suyos con orden manual.
+  **Decisiones** vive en Negocio (`/business/decisions`; `/knowledge/decisions` redirige).
   **Negocio › Procesos (SOP)** (2026-09-02) es la Biblioteca acotada a `knowledgeType = PROCESS`: un SOP **no
   es una entidad**, es un `knowledge_item` de tipo proceso (el documento vive en Notion y sus anexos en Drive; ver
   `docs/INFORMATION_ORGANIZATION.md`). Antes de proponer una tabla nueva para algo documental, mira si encaja aquí. Los movimientos de MariFer (tabla `payments`, migración 0019/m35 + M49) son CT-nativos: cobros (IN, con cliente/contacto y factura) y salidas (OUT, con etiqueta
@@ -232,14 +235,14 @@ panel. **Iniciativa terminada y validada por el owner con datos reales** — est
 - `components/ui/{new-record-button,context-new-button,record-link}.tsx` — botones/enlaces que abren el panel
   preservando la query (p. ej. `?status=`). `lib/source-meta.ts` — `meta.source` de los GET.
 
-**Cobertura:** todas las familias. Ficha completa: project, task, strategic_area, service, opportunity. Panel-only:
+**Cobertura:** todas las familias. Ficha completa: project, task, service, opportunity. Panel-only:
 goal, capability, knowledge_item, decision, asset, learning, portfolio_item, resource, deliverable, project_phase y
 **subtarea** (el panel oculta "Abrir ficha completa" si hay `parentTaskId` → corta la recursión). Jerarquía elegida por
 el owner: Proyecto → Tarea (ficha con su lista de subtareas) → Subtarea (solo panel). **Fases (2026-09-27):** nacen
 `PLANNED` y la fase en curso es la que esté `ACTIVE` — se retiró `projects.current_phase_id` de la UI y de los comandos
 (la columna sigue en la tabla, sin escribirse).
 **Creación contextual** en secciones: Proyecto (tareas/entregables/decisiones/activos/fases), Cliente (contactos/
-proyectos/activos), Área estratégica (objetivos), Tarea (subtareas), Oportunidad (tareas de preventa).
+proyectos/activos), Servicio (objetivos y capacidades), Tarea (subtareas), Oportunidad (tareas de preventa).
 **`opportunity` es un caso aparte (ADR-008):** NO se crea desde CT (sin `createPath` ni creación contextual) y su
 **único campo editable es `stage`**; el resto va bloqueado (`ownedBy: ['TWENTY']` o `readOnly`).
 
@@ -248,7 +251,7 @@ proyectos/activos), Área estratégica (objetivos), Tarea (subtareas), Oportunid
 caso de uso real.
 
 **Al añadir una entidad al panel** (receta): 1) asegúrate de que existan `GET`/`PATCH` en `api/v1/<recurso>/[id]` y un
-`update*Schema`+comando (créalos espejando `updateStrategicArea`); 2) añade el `RecordSpec` en `record-registry.ts`
+`update*Schema`+comando (créalos espejando `updateGoal`); 2) añade el `RecordSpec` en `record-registry.ts`
 (status por `commitPath` si no está en el `update*`); 3) en la lista, botón `NewRecordButton` + fila con `RecordLink`;
 4) si se crea dentro de un padre, `contextCreate` + `ContextNewButton` en la sección. Verifica typecheck·lint·build.
 

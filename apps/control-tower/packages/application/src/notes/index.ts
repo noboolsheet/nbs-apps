@@ -29,7 +29,7 @@ export const NOTE_TARGETS: readonly string[] = [
   // Sin 'contact' desde el 2026-12-30 (owner): un contacto es todo de Twenty y no lleva notas.
   'client', 'opportunity',
   'project', 'project_phase', 'task', 'deliverable',
-  'strategic_area', 'goal', 'capability', 'service',
+  'goal', 'capability', 'service',
   'knowledge_item', 'knowledge_inbox', 'decision', 'document', 'asset', 'learning_item', 'review_item',
   'portfolio_item', 'resource', 'payment', 'contract', 'invoice', 'fiscal_obligation',
 ];

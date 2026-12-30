@@ -6,10 +6,10 @@ import {
   createProject,
   createClient,
   createDeliverable,
-  createStrategicArea,
+  createService,
   createGoal,
   reorderRecords,
-  listGoalsByArea,
+  listGoalsByService,
   type OrgContext,
 } from '@ct/application';
 
@@ -53,14 +53,14 @@ describe('orden manual de listas (E-12)', () => {
   it('guarda el orden que se manda y la consulta lo devuelve así', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      const area = await createStrategicArea(tx, ctx, { name: 'Área' });
-      const a = await createGoal(tx, ctx, { name: 'A', strategicAreaId: area.id });
-      const b = await createGoal(tx, ctx, { name: 'B', strategicAreaId: area.id });
-      const c = await createGoal(tx, ctx, { name: 'C', strategicAreaId: area.id });
+      const area = await createService(tx, ctx, { name: 'Servicio' });
+      const a = await createGoal(tx, ctx, { name: 'A', serviceId: area.id });
+      const b = await createGoal(tx, ctx, { name: 'B', serviceId: area.id });
+      const c = await createGoal(tx, ctx, { name: 'C', serviceId: area.id });
 
       await reorderRecords(tx, ctx, { entityType: 'goal', ids: [c.id, a.id, b.id] });
 
-      const rows = await listGoalsByArea(tx, ctx, area.id);
+      const rows = await listGoalsByService(tx, ctx, area.id);
       expect(rows.map((g) => g.name)).toEqual(['C', 'A', 'B']);
       // `sort_order` es la posición 1..n, no un hueco arbitrario.
       expect(rows.map((g) => g.sortOrder)).toEqual([1, 2, 3]);
@@ -92,10 +92,10 @@ describe('orden manual de listas (E-12)', () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
       const other = await makeOrg(tx);
-      const area = await createStrategicArea(tx, ctx, { name: 'Área' });
-      const mine = await createGoal(tx, ctx, { name: 'Mío', strategicAreaId: area.id });
-      const otherArea = await createStrategicArea(tx, other, { name: 'Área ajena' });
-      const theirs = await createGoal(tx, other, { name: 'Ajeno', strategicAreaId: otherArea.id });
+      const area = await createService(tx, ctx, { name: 'Servicio' });
+      const mine = await createGoal(tx, ctx, { name: 'Mío', serviceId: area.id });
+      const otherArea = await createService(tx, other, { name: 'Servicio ajeno' });
+      const theirs = await createGoal(tx, other, { name: 'Ajeno', serviceId: otherArea.id });
 
       await expect(reorderRecords(tx, ctx, { entityType: 'goal', ids: [theirs.id, mine.id] })).rejects.toThrow();
 
