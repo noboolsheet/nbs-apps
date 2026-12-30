@@ -72,6 +72,8 @@ export interface NotionEntitySpec<Row> {
   title: (row: Row) => string;
   fields: NotionFieldMap<Row>[];
   list: (db: Database, ctx: OrgContext) => Promise<Row[]>;
+  /** Una fila por id (la misma forma que `list`), para el push en tiempo real: sin él se carga la lista entera. */
+  get?: (db: Database, ctx: OrgContext, id: string) => Promise<Row | undefined>;
   rowId: (row: Row) => string;
   /** Cómo importar una fila de Notion a CT (pull). Si se omite, la entidad es **push-only** (CT es su único autor). */
   importFromNotion?: (db: Database, ctx: OrgContext, page: NotionPage, titleProp: string) => Promise<{ id: string }>;
@@ -245,8 +247,9 @@ export async function pushNotionEntityById<Row>(
   spec: NotionEntitySpec<Row>,
   entityId: string,
 ): Promise<'created' | 'updated' | 'skip'> {
-  const rows = await spec.list(db, ctx);
-  const row = rows.find((r) => spec.rowId(r) === entityId);
+  const row = spec.get
+    ? await spec.get(db, ctx, entityId)
+    : (await spec.list(db, ctx)).find((r) => spec.rowId(r) === entityId);
   if (!row) return 'skip';
   const info = await ds.retrieveDatabase(databaseId);
   return pushRow(db, ctx, ds, databaseId, spec, row, info.titlePropName, info.propertyTypes);

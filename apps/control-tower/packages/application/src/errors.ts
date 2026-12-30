@@ -228,15 +228,3 @@ export function reviewItemFrozen(): AppError {
       'Este recurso ya está marcado como revisado y no admite cambios. Si aún no lo has pasado a la biblioteca, usa «Procesar».',
   });
 }
-
-/**
- * La retención no borra un recurso REVISADO que todavía no está en la biblioteca: sería tirar lo único
- * que queda de él. Ver `purgeReviewedItems`.
- */
-export function reviewItemNotPromoted(): AppError {
-  return new AppError({
-    code: 'REVIEW_ITEM_NOT_PROMOTED',
-    kind: 'CONFLICT',
-    message: 'Este recurso está revisado pero no se ha pasado a la biblioteca; procesarlo antes de borrarlo.',
-  });
-}

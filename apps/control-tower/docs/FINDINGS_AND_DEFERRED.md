@@ -14,7 +14,7 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > Colaboraciones → contratos → MariFer → Inicio → Calendario. Lo que ese plan deja fuera a propósito está en **E-20**.
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
 > Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
-> abierto de verdad:** el resto de **F-48** (revisión del 2026-12-30) · E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
+> abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
 > E-9a · E-18 · A-7/E-11. Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
@@ -1331,7 +1331,9 @@ hay que volver a medir antes de dar por bueno el síntoma.
   que desbloquea una regla ya escrita y probada), más `doNotContact` y `preferredLanguage`; **dejar fuera**
   `annualRevenue` —el handoff lo desactiva explícitamente—, `address`, `linkedinLink` y `accountOwnerId`, que hoy no
   alimentan ninguna decisión de CT.
-- **Lo que sigue bloqueado y no depende de esto:** el motor del **SOP** (puertas y matriz) espera sus documentos.
+- **El motor del SOP** (puertas y matriz) se **borró** el 2026-12-30 a petición de la owner (F-48 #18): llevaba desde
+  septiembre sin consumidor, esperando unos documentos que no han llegado. Está en el historial de git (`8c18032`) si
+  algún día llegan.
 
 **Decisión del owner (2026-10-03), que cierra casi todo el ítem:**
 
@@ -1784,10 +1786,10 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **El anillo de foco global no se podía sobreescribir**: estaba fuera de `@layer` y ganaba a cualquier utilidad de
   Tailwind. Se movió a `@layer base` (`globals.css`; anotado en `DESIGN_TOKENS.md`).
 
-### F-48 · Revisión del proyecto (ponytail-audit): once arreglos de dinero, sync y seguridad ✅ RESUELTO (2026-12-30)
+### F-48 · Revisión del proyecto (ponytail-audit): diecinueve arreglos de dinero, sync, seguridad y limpieza ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** una revisión completa que pidió la owner (dinero y fechas, sync y worker, seguridad y API). Se
-  arreglaron los once primeros puntos del informe. Los demás quedan abajo, **abiertos**.
+  arreglaron los diecinueve puntos del informe, en dos tandas (del 1 al 11 y del 12 al 19).
 - **Cómo se resolvió, uno por uno:**
   1. **Fecha de pago.** Antes era siempre la del clic: un cobro del 20/12 apuntado el 5/1 contaba en el año siguiente.
      `paidAt` es opcional en `createPaymentSchema`, `updatePaymentSchema` (sólo se aplica a un movimiento ya pagado),
@@ -1818,13 +1820,28 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Tests nuevos:** `finance.test.ts` (fecha de pago, moneda, vencimiento ↔ archivado, purga bloqueada),
   `sync-reconcile.test.ts` (cascada del sync y desenlace de la empresa) y `automation.test.ts` (`OutboxDeferred` y
   rotación sin FAILED).
-- **Quedó fuera a propósito** (abiertos, del mismo informe):
-  - los límites de año y mes de `financeSummary`/`financeMonthly` van en UTC, no en la zona de la organización;
-  - una base de datos de Notion rota corta el sync de las demás;
-  - antes de un VPS: `trustedProxies` en better-auth y en `lib/api.ts`, y un tope de tamaño del cuerpo en el webhook
-    del Inbox;
-  - el push a Notion carga la tabla entera en cada edición;
-  - el motor de SOP sin consumidor y unos cuantos exports sin uso.
+- **Segunda tanda, del 12 al 19 (2026-12-30, mismo día):**
+  12. **Año y mes en la zona de la organización.** `financeSummary`/`financeMonthly` cortan el año con
+      `zonedWallToUtc` (ahora exportado de `sync-calendar.ts`) y agrupan el mes `at time zone '<tz>'`. La zona va
+      literal y validada (`orgTimezoneOf`): un parámetro no sirve, porque Postgres ve distintos el del SELECT y el del
+      GROUP BY. Sin zona configurada, UTC.
+  13. **Una base de Notion rota ya no corta las demás.** `runNotionSync` la apunta como saltada y sigue. Si fallan
+      **todas**, lanza el error, porque entonces es el token y el job tiene que reintentarse.
+  14. **Fuerza bruta con un `X-Forwarded-For` inventado.** No se arregla con `trustedProxies`: Next.js sólo rellena
+      esa cabecera si no viene, y no expone la IP del socket, así que con el puerto accesible la IP la pone el
+      cliente igual. Se añadió un **tope global** de login sin mirar la IP (20 cada 5 min, ver `SECURITY_CHECKLIST.md`).
+      Para un VPS, lo que manda es atar el puerto (ya estaba en `DEPLOYMENT.md`).
+  15. **Webhook del Inbox:** cuerpo acotado a 128 KB, leído en streaming, y una cubeta de rate-limit común.
+  16. **Push a Notion por id.** Las specs llevan `get` (`byId` para las que son un `select` a pelo de su tabla, y
+      `listProjects({ id })` para las colaboraciones). Recursos y Aprendizaje siguen con la lista: son cortas y su
+      fila lleva joins.
+  17. **Tests:** año en la zona (`finance.test.ts`) y una base de Notion rota (`notion-entity-sync.test.ts`). Los del
+      2, 3, 4 y 7 ya entraron en la primera tanda.
+  18. **Motor de SOP borrado** (`packages/domain/src/sop/`, 653 líneas, junto con sus claves de i18n). Ver la nota de
+      E-19 más arriba.
+  19. **Exports sin uso borrados:** `MetricCard`, `currencyOptions` (+ el tipo `CurrencyCode`), `getQueryStats` y
+      `reviewItemNotPromoted`. **Se conservan a propósito** `unlinkServiceCapability` (el owner lo dejó como
+      andamiaje el 2026-09-01) y `formatTime` (CLAUDE.md lo nombra como la forma de pintar horas).
 
 ### F-47 · Nueve páginas pintaban la ruta de navegación dos veces, y dos guardas de test no corrían nunca ✅ RESUELTO (2026-12-29)
 

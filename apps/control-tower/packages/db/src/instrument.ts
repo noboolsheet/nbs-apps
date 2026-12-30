@@ -63,11 +63,6 @@ export async function withQueryStats<T>(fn: () => Promise<T>): Promise<{ result:
   return { result, stats };
 }
 
-/** Estadísticas del ámbito actual, o `null` fuera de uno. */
-export function getQueryStats(): QueryStats | null {
-  return store.getStore() ?? null;
-}
-
 function record(ms: number, sql: string, failed: boolean): void {
   const stats = store.getStore();
   if (stats) {

@@ -44,14 +44,26 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > **fase 2**, navegación y búsqueda. **Fase 1 cerrada** el 2026-12-28 (paleta, tipografía, Lucide y primitivas). Dato para la owner: zona horaria `Europe/Rome` en Ajustes. El «alondra» duplicado se
 > archivó el 2026-12-28 (venía de una segunda página de Notion, que sigue allí).
 >
-> **Revisión del 2026-12-30 (F-48):** once arreglos hechos. Lo que dejó abierto (límites de año en UTC, Notion que
-> se corta con una base rota, `trustedProxies` y tope del webhook antes de un VPS, el push a Notion que carga la tabla)
-> está al final de F-48.
+> **Revisión del 2026-12-30 (F-48): cerrada.** Los diecinueve puntos se hicieron en dos tandas.
 >
-> **Abierto en el backlog:** F-48 (resto) · E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
+> **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Revisión del proyecto, segunda tanda: del 12 al 19 (F-48)
+
+- **MariFer:** el año y el mes se cortan en la zona de la organización. Un pago de las 00:30 del 1 de enero en Roma
+  es de enero, no de diciembre.
+- **Notion:** una base rota se apunta como saltada y las demás se sincronizan igual. El push en tiempo real lee la
+  fila por id en vez de cargar la tabla.
+- **Seguridad:** el login tiene un tope global (20 intentos cada 5 minutos) que no depende de la IP. El webhook del
+  Inbox corta cuerpos de más de 128 KB (413) y tiene una cubeta común.
+- **Limpieza:** fuera el motor de SOP sin consumidor (653 líneas) y cuatro exports sin uso.
+
+Verificado: typecheck · lint · unit **297** (eran 317; los 20 de `sop.test.ts` se fueron con el motor) · integración
+**268** (2 nuevos, con el worker parado) · build · e2e J1–J21 · y a mano: 413 con 300 KB, 401 sin token, 401 en un
+login malo. Web y worker locales reconstruidos.
 
 ## 2026-12-30 — Revisión del proyecto: once arreglos de dinero, sync y seguridad (F-48)
 

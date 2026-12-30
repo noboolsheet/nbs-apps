@@ -309,6 +309,20 @@ describe('calendario fiscal', () => {
     });
   });
 
+  it('el año y el mes se cortan en la zona de la organización, no en UTC', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      await updateOrganization(tx, ctx, { timezone: 'Europe/Rome' });
+      // 00:30 del 1 de enero de 2027 en Roma = 23:30 del 31 de diciembre de 2026 en UTC.
+      await createPayment(tx, ctx, { concept: 'x', direction: 'IN', amount: 100, status: 'PAID', paidAt: '2026-12-31T23:30:00Z' });
+      const eur = (y: number) => financeSummary(tx, ctx, y, `${y}-06-01`).then((r) => r.byCurrency.find((c) => c.currencyCode === 'EUR'));
+      expect((await eur(2027))?.collected).toBe(100);
+      expect((await eur(2026))?.collected ?? 0).toBe(0);
+      const months = (await financeMonthly(tx, ctx, 2027)).find((c) => c.currencyCode === 'EUR')!.months;
+      expect(months[0]!.collected).toBe(100);
+    });
+  });
+
   it('un cobro sólo salda facturas de su misma moneda, y una factura con cobros no cambia de moneda ni baja de lo cobrado', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);

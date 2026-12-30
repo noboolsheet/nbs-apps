@@ -1,5 +1,17 @@
 import { parseServiceType, type NotionDatabaseKey } from '@ct/domain';
+import { and, eq, isNull } from 'drizzle-orm';
+import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Database } from '@ct/db';
+import {
+  decisions,
+  strategicAreas,
+  capabilities,
+  services,
+  goals,
+  knowledgeItems,
+  assets,
+  reviewItems,
+} from '@ct/db/schema';
 import {
   type NotionDataSource,
   readTitle,
@@ -9,7 +21,7 @@ import {
   readUrl,
   readNumber,
 } from '@ct/integrations';
-import { type OrgContext } from '../auth/index';
+import { orgEq, type OrgContext } from '../auth/index';
 import {
   createStrategicArea,
   createCapability,
@@ -47,6 +59,20 @@ import {
 
 type Row<T extends (...args: never[]) => Promise<unknown[]>> = Awaited<ReturnType<T>>[number];
 
+/**
+ * `get` de una spec cuya `list` es un `select()` a pelo de su tabla (la fila es la misma): una consulta por id en vez
+ * de la tabla entera en cada push en tiempo real.
+ */
+function byId<R>(table: PgTable & { id: AnyPgColumn; organizationId: AnyPgColumn; archivedAt: AnyPgColumn }) {
+  return async (db: Database, ctx: OrgContext, id: string): Promise<R | undefined> => {
+    const [row] = await db
+      .select()
+      .from(table)
+      .where(and(eq(table.id, id), orgEq(table.organizationId, ctx), isNull(table.archivedAt)));
+    return row as R | undefined;
+  };
+}
+
 const decisionSpec: NotionEntitySpec<Row<typeof listDecisions>> = {
   internalType: 'decision',
   title: (d) => d.title,
@@ -59,6 +85,7 @@ const decisionSpec: NotionEntitySpec<Row<typeof listDecisions>> = {
     { prop: 'Decided at', kind: 'date', value: (d) => isoDate(d.decidedAt) },
   ],
   list: listDecisions,
+  get: byId<Row<typeof listDecisions>>(decisions),
   importFromNotion: (db, ctx, page) =>
     createDecision(db, ctx, {
       title: readTitle(page) ?? '(sin título)',
@@ -79,6 +106,7 @@ const strategicAreaSpec: NotionEntitySpec<Row<typeof listStrategicAreas>> = {
     { prop: 'Sort Order', kind: 'number', value: (a) => a.sortOrder },
   ],
   list: listStrategicAreas,
+  get: byId<Row<typeof listStrategicAreas>>(strategicAreas),
   importFromNotion: (db, ctx, page) =>
     createStrategicArea(db, ctx, {
       name: readTitle(page) ?? '(sin nombre)',
@@ -99,6 +127,7 @@ const capabilitySpec: NotionEntitySpec<Row<typeof listCapabilities>> = {
     { prop: 'Notes', kind: 'text', value: (c) => c.notes },
   ],
   list: listCapabilities,
+  get: byId<Row<typeof listCapabilities>>(capabilities),
   importFromNotion: (db, ctx, page) =>
     createCapability(db, ctx, {
       name: readTitle(page) ?? '(sin nombre)',
@@ -120,6 +149,7 @@ const serviceSpec: NotionEntitySpec<Row<typeof listServices>> = {
     { prop: 'Notes', kind: 'text', value: (s) => s.notes },
   ],
   list: listServices,
+  get: byId<Row<typeof listServices>>(services),
   importFromNotion: (db, ctx, page) =>
     createService(db, ctx, {
       name: readTitle(page) ?? '(sin nombre)',
@@ -141,6 +171,7 @@ const goalSpec: NotionEntitySpec<Row<typeof listGoals>> = {
     { prop: 'Target Date', kind: 'date', value: (g) => isoDate(g.targetDate) },
   ],
   list: listGoals,
+  get: byId<Row<typeof listGoals>>(goals),
   importFromNotion: (db, ctx, page) =>
     createGoal(db, ctx, {
       name: readTitle(page) ?? '(sin nombre)',
@@ -169,6 +200,7 @@ const projectSpec: NotionEntitySpec<Row<typeof listProjects>> = {
     { prop: 'Service', kind: 'relation', relationTo: 'service', value: (p) => p.serviceId },
   ],
   list: listProjects,
+  get: async (db, ctx, id) => (await listProjects(db, ctx, { id }))[0],
   importFromNotion: (db, ctx, page) =>
     createProject(db, ctx, {
       name: readTitle(page) ?? '(sin nombre)',
@@ -193,6 +225,7 @@ const knowledgeItemSpec: NotionEntitySpec<Row<typeof listKnowledgeItems>> = {
     { prop: 'Source', kind: 'select', value: (k) => k.sourceType },
   ],
   list: listKnowledgeItems,
+  get: byId<Row<typeof listKnowledgeItems>>(knowledgeItems),
   importFromNotion: (db, ctx, page) =>
     createKnowledgeItem(db, ctx, {
       title: readTitle(page) ?? '(sin título)',
@@ -218,6 +251,7 @@ const assetSpec: NotionEntitySpec<Row<typeof listAssets>> = {
     { prop: 'Repository URL', kind: 'url', value: (a) => a.repositoryUrl },
   ],
   list: listAssets,
+  get: byId<Row<typeof listAssets>>(assets),
   importFromNotion: (db, ctx, page) =>
     createAsset(db, ctx, {
       name: readTitle(page) ?? '(sin nombre)',
@@ -285,6 +319,7 @@ const reviewItemSpec: NotionEntitySpec<Row<typeof listReviewItems>> = {
     { prop: 'Notes', kind: 'text', value: (r) => r.notes },
   ],
   list: listReviewItems,
+  get: byId<Row<typeof listReviewItems>>(reviewItems),
   importFromNotion: (db, ctx, page) =>
     createReviewItem(db, ctx, {
       title: readTitle(page) ?? '(sin título)',
@@ -337,7 +372,12 @@ const RUNNERS: Record<
   reviewItems: (db, ctx, ds, id) => syncNotionEntity(db, ctx, ds, id, reviewItemSpec),
 };
 
-/** Ejecuta el sync tipado de cada base de datos de Notion configurada. */
+/**
+ * Ejecuta el sync tipado de cada base de datos de Notion configurada. **Una base rota no corta las demás**: su error
+ * se apunta como registro saltado (el run sale «con advertencias») y se sigue con la siguiente. Antes, un 404 en una
+ * base dejaba sin sincronizar todas las que venían detrás, y cada reintento volvía a empujar las de delante. Si fallan
+ * **todas**, sí se lanza: entonces es el token o la conexión, y el job tiene que fallar y reintentarse.
+ */
 export async function runNotionSync(
   db: Database,
   ctx: OrgContext,
@@ -345,10 +385,29 @@ export async function runNotionSync(
   databases: Record<string, string>,
 ): Promise<Record<string, NotionEntitySummary>> {
   const results: Record<string, NotionEntitySummary> = {};
+  let ran = 0;
+  let failed = 0;
+  let firstError: unknown;
   for (const [key, id] of Object.entries(databases)) {
     const runner = (RUNNERS as Record<string, (typeof RUNNERS)[NotionDatabaseKey] | undefined>)[key];
-    if (runner && id) results[key] = await runner(db, ctx, ds, id);
+    if (!runner || !id) continue;
+    ran++;
+    try {
+      results[key] = await runner(db, ctx, ds, id);
+    } catch (e) {
+      failed++;
+      firstError ??= e;
+      results[key] = {
+        imported: 0,
+        pushedCreated: 0,
+        pushedUpdated: 0,
+        archived: 0,
+        restored: 0,
+        skipped: [{ entity: key, externalId: id, error: e instanceof Error ? e.message : String(e) }],
+      };
+    }
   }
+  if (ran > 0 && failed === ran) throw firstError;
   return results;
 }
 

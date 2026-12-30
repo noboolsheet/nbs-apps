@@ -116,7 +116,7 @@ function enrich(
 export async function listProjects(
   db: Database,
   ctx: OrgContext,
-  filter?: { clientId?: string; type?: string },
+  filter?: { clientId?: string; type?: string; id?: string },
   /** Tope de la página que la pinta (F-28). Sin él no hay límite: la misma función alimenta los desplegables de
    *  relación y el dashboard, donde recortar en silencio sería peor que una lista larga. */
   limit?: number,
@@ -127,6 +127,8 @@ export async function listProjects(
     isNull(projects.archivedAt),
     filter?.clientId ? eq(projects.clientId, filter.clientId) : undefined,
     filter?.type ? eq(projects.type, filter.type) : undefined,
+    // Una sola (el push en tiempo real a Notion): misma forma enriquecida, sin cargar la lista.
+    filter?.id ? eq(projects.id, filter.id) : undefined,
   );
   const [rows, counts, clientRows, contactRows, serviceRows] = await Promise.all([
     // ADR-011: lo que tiene una próxima acción con fecha va primero (la más cercana arriba); lo demás, por creación.

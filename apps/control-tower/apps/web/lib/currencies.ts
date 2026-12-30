@@ -27,14 +27,3 @@ export const CURRENCIES = [
   'PLN',
   'INR',
 ] as const;
-
-export type CurrencyCode = (typeof CURRENCIES)[number];
-
-/**
- * Opciones de moneda que SIEMPRE incluyen el valor actual, aunque no esté en la lista curada (p. ej. una moneda
- * importada de Twenty). Evita que el desplegable "pierda" o silencie un valor ya guardado.
- */
-export function currencyOptions(current?: string | null): readonly string[] {
-  if (current && !CURRENCIES.includes(current as CurrencyCode)) return [current, ...CURRENCIES];
-  return CURRENCIES;
-}

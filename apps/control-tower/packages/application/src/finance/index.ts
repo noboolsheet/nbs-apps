@@ -31,6 +31,7 @@ import {
   invoiceClientRequired,
 } from '../errors';
 import { rowCap } from '../list-limit';
+import { zonedWallToUtc } from '../integrations/sync-calendar';
 
 /**
  * **MariFer** (M49, ADR-011): la actividad de la owner como autónoma en Italia, en régimen forfettario. Sustituye a
@@ -553,15 +554,44 @@ export async function taxReservePctOf(db: Database, ctx: OrgContext): Promise<nu
 }
 
 /**
+ * Zona horaria de la organización (Ajustes), validada: va **literal** en el `at time zone` del agrupado mensual (un
+ * parámetro no sirve ahí, porque Postgres vería distintos el del SELECT y el del GROUP BY). Sin zona, UTC.
+ */
+async function orgTimezoneOf(db: Database, ctx: OrgContext): Promise<string> {
+  const [org] = await db
+    .select({ settings: organizations.settings })
+    .from(organizations)
+    .where(eq(organizations.id, ctx.organizationId));
+  const tz = (org?.settings as { timezone?: string } | null)?.timezone;
+  if (!tz || !/^[A-Za-z0-9_+\-/]+$/.test(tz)) return 'UTC';
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return tz;
+  } catch {
+    return 'UTC';
+  }
+}
+
+/**
+ * El año natural **en la zona de la organización**, como instantes: un pago de las 00:30 del 1 de enero en Roma es
+ * del año nuevo aunque en UTC aún sea 31 de diciembre (y así coincide con el «hoy» de Inicio).
+ */
+function yearBounds(year: number, tz: string): { yearStart: Date; yearEnd: Date } {
+  return {
+    yearStart: zonedWallToUtc(`${year}-01-01T00:00:00`, tz),
+    yearEnd: zonedWallToUtc(`${year + 1}-01-01T00:00:00`, tz),
+  };
+}
+
+/**
  * El resumen de MariFer para un año: **facturado** (base imponible de las facturas no anuladas del año), **reserva**
  * (`pct` de lo facturado) y lo que **queda por apartar** tras restar los F24 e INPS ya pagados en el año; además
  * cobrado en el año y pendiente de cobro (de todas las facturas, con lo vencido aparte). `todayIso` llega de fuera
  * porque el «hoy» depende de la zona horaria de la organización.
  */
 export async function financeSummary(db: Database, ctx: OrgContext, year: number, todayIso: string): Promise<FinanceSummary> {
-  const pct = await taxReservePctOf(db, ctx);
-  const yearStart = new Date(`${year}-01-01T00:00:00Z`);
-  const yearEnd = new Date(`${year + 1}-01-01T00:00:00Z`);
+  const [pct, tz] = await Promise.all([taxReservePctOf(db, ctx), orgTimezoneOf(db, ctx)]);
+  const { yearStart, yearEnd } = yearBounds(year, tz);
 
   const [invoicedRows, collectedRows, taxRows, openInvoices] = await Promise.all([
     db
@@ -675,7 +705,7 @@ export interface FinanceMonth {
 
 /**
  * Facturado, cobrado y gastos **mes a mes** del año, por moneda (EUR primero), para el gráfico de MariFer y la cifra
- * de «Gastos». Mismas reglas que `financeSummary`: año natural en UTC, sin archivados, lo facturado por su
+ * de «Gastos». Mismas reglas que `financeSummary`: año natural en la zona de la organización, sin archivados, lo facturado por su
  * `fiscal_year` y fecha de emisión, lo pagado por su `paid_at`. Los doce meses vienen siempre, aunque estén a cero.
  */
 export async function financeMonthly(
@@ -683,9 +713,9 @@ export async function financeMonthly(
   ctx: OrgContext,
   year: number,
 ): Promise<{ currencyCode: string; months: FinanceMonth[] }[]> {
-  const yearStart = new Date(`${year}-01-01T00:00:00Z`);
-  const yearEnd = new Date(`${year + 1}-01-01T00:00:00Z`);
-  const paidMonth = sql<number>`extract(month from ${payments.paidAt} at time zone 'UTC')::int`;
+  const tz = await orgTimezoneOf(db, ctx);
+  const { yearStart, yearEnd } = yearBounds(year, tz);
+  const paidMonth = sql<number>`extract(month from ${payments.paidAt} at time zone ${sql.raw(`'${tz}'`)})::int`;
   const issueMonth = sql<number>`extract(month from ${invoices.issueDate})::int`;
   const [inv, pay] = await Promise.all([
     db

@@ -109,7 +109,7 @@ export function zonedDayRange(now: Date, tz?: string | null): { dayStart: Date; 
 }
 
 /** Convierte un "wall-clock" local (YYYY-MM-DDTHH:mm:ss) de una zona IANA a su instante UTC. */
-function zonedWallToUtc(wall: string, tz: string): Date {
+export function zonedWallToUtc(wall: string, tz: string): Date {
   const asIfUtc = new Date(`${wall}Z`);
   const offsetMs = tzOffsetMs(asIfUtc, tz);
   return new Date(asIfUtc.getTime() - offsetMs);

@@ -13,7 +13,6 @@ export * from './company-roles';
 export * from './billing-rules';
 export * from './tax-reserve';
 export * from './contactability';
-export * from './sop/index';
 export * from './fiscal/forfettario';
 export * from './integration-config';
 export * from './portfolio';

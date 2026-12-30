@@ -53,10 +53,12 @@ class FixtureNotion implements NotionDataSource {
   async ping() {
     return true;
   }
-  async retrieveDatabase(): Promise<NotionDatabaseInfo> {
+  async retrieveDatabase(dbId: string): Promise<NotionDatabaseInfo> {
+    if (dbId === 'db-broken') throw new Error('Notion 404: database not found');
     return { titlePropName: 'Nome', propertyTypes: {} };
   }
-  async queryDatabase(): Promise<NotionPage[]> {
+  async queryDatabase(dbId: string): Promise<NotionPage[]> {
+    if (dbId === 'db-broken') throw new Error('Notion 404: database not found');
     return this.store;
   }
   async createPage(_dbId: string, properties: Record<string, unknown>): Promise<NotionPage> {
@@ -101,6 +103,19 @@ describe('runNotionSync — motor genérico (assets)', () => {
       expect(second.assets.imported).toBe(0);
       expect(second.assets.pushedCreated).toBe(0);
       expect(second.assets.pushedUpdated).toBe(2);
+    });
+  });
+
+  it('una base rota no corta las demás: se apunta como saltada; si fallan todas, el sync falla', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const fx = new FixtureNotion([assetRow('Asset Notion', 'REPOSITORY', 'https://notion/asset')]);
+      // `decisions` va delante en el mapa: antes su 404 dejaba `assets` sin sincronizar.
+      const res = await runNotionSync(tx, ctx, fx, { decisions: 'db-broken', assets: 'db-assets' });
+      expect(res.assets!.imported).toBe(1);
+      expect(res.decisions!.skipped).toEqual([expect.objectContaining({ entity: 'decisions', externalId: 'db-broken' })]);
+
+      await expect(runNotionSync(tx, ctx, fx, { decisions: 'db-broken' })).rejects.toThrow(/404/);
     });
   });
 });
