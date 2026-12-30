@@ -116,7 +116,7 @@ export default async function MariFerPage({
   const summaryTab = (
     <div className="flex flex-col gap-6">
       {byCurrency.length === 0 ? (
-        <EmptyState title={t('marifer.empty', { year: String(year) })} hint={t('marifer.emptyHint')} />
+        <EmptyState title={t('marifer.empty', { year: String(year) })} />
       ) : (
         byCurrency.map((c) => (
           <CurrencySummary key={c.currencyCode} c={c} year={year} pct={summary.pct} expenses={expensesBy.get(c.currencyCode) ?? 0} pendingHref={pendingHref} />
@@ -196,7 +196,7 @@ export default async function MariFerPage({
   );
 
   return (
-    <ListPage title={t('nav.payments')} subtitle={t('marifer.subtitle')} action={yearNav}>
+    <ListPage title={t('nav.payments')} action={yearNav}>
       {/* `key`: un enlace de la propia página (la cifra «Pendiente») cambia `?tab=`; sin re-montar, la pestaña se
           quedaría en la que estaba. `urlParam`: al cambiar de pestaña a mano, la URL lo refleja. */}
       <Tabs
@@ -229,7 +229,7 @@ export default async function MariFerPage({
                   empty={
                     showPending
                       ? { title: t('marifer.openInvoicesEmpty') }
-                      : { title: t('marifer.invoicesEmpty', { year: String(year) }), hint: t('marifer.invoicesEmptyHint') }
+                      : { title: t('marifer.invoicesEmpty', { year: String(year) }) }
                   }
                 />
               </div>

@@ -4,8 +4,8 @@ import { getDb } from '@ct/db';
 import { getContact, listClients, getIdentityForInternal } from '@ct/application';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { SourceBadge } from '@/components/ui/source-badge';
+import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { t } from '@/lib/i18n';
@@ -37,8 +37,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{fullName}</h1>
-        <StatusBadge status={contact.status} />
-        <SourceBadge source={identity?.provider ?? 'NATIVE'} url={crmUrl} linkLabel={t('crm.openInCrm')} />
+        {crmUrl && <ExternalSourceLink url={crmUrl} label={t('crm.openInCrm')} />}
       </div>
 
       <InlineEditSection

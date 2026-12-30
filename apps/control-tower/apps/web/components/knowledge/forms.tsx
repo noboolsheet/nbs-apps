@@ -180,7 +180,6 @@ export function ReviewItemPanelActions({
           >
             {t('review.promote')}
           </button>
-          <p className="text-xs text-fg-subtle">{t('review.promoteHint')}</p>
         </>
       )}
       {error && <span className="text-xs text-danger">{error}</span>}

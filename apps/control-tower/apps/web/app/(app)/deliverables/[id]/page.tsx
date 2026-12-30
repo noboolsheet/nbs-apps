@@ -4,7 +4,6 @@ import { getDb } from '@ct/db';
 import { getDeliverable, listProjects } from '@ct/application';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
@@ -35,7 +34,6 @@ export default async function DeliverableDetailPage({ params }: { params: Promis
       {project && <ParentCrumb label={project.name} href={`/projects/${project.id}`} />}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{deliverable.name}</h1>
-        <StatusBadge status={deliverable.status} />
       </div>
 
       <InlineEditSection

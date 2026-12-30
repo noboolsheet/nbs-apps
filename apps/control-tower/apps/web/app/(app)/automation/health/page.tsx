@@ -54,7 +54,6 @@ export default async function SystemHealthPage() {
         count={failed.length}
         defaultOpen={failed.length > 0}
       >
-        <p className="mb-2 text-sm text-fg-muted">{t('automation.failedPushesHint')}</p>
         <p className="mb-2 text-xs text-fg-subtle">{t('automation.failedPushesActions')}</p>
         <FailedPushes
           rows={failed.map((f) => ({
@@ -163,13 +162,12 @@ export default async function SystemHealthPage() {
       <CollapsibleSection title={t('automation.recentJobs')} count={recentJobs.length}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           {/* La pantalla enseña los últimos 20; el log activo completo se baja en CSV. */}
-          <p className="text-xs text-fg-subtle">{t('automation.jobsHistoryHint')}</p>
           <a href="/api/v1/jobs/export" className={buttonCls('secondary', 'sm')} download>
             {t('automation.downloadJobsCsv')}
           </a>
         </div>
         {recentJobs.length === 0 ? (
-          <EmptyState title={t('automation.jobsEmpty')} hint={t('automation.jobsEmptyHint')} />
+          <EmptyState title={t('automation.jobsEmpty')} />
         ) : (
           <RecordTable columns={jobColumns} rows={recentJobs} getKey={(j) => j.id} />
         )}
@@ -178,7 +176,6 @@ export default async function SystemHealthPage() {
       {/* F-24: lotes ya rotados. Sólo aparece la sección cuando hay alguno, para no ocupar sitio el primer año. */}
       {archives.length > 0 && (
         <CollapsibleSection title={t('automation.logArchives')} count={archives.length}>
-          <p className="mb-2 text-xs text-fg-subtle">{t('automation.logArchivesHint')}</p>
           <ul className="flex flex-col gap-2">
             {archives.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line px-3 py-2 text-sm">

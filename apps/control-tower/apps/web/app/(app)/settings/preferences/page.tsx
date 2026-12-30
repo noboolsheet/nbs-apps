@@ -24,7 +24,6 @@ export default async function SettingsPreferencesPage() {
     <div className="flex max-w-3xl flex-col gap-4">
       <div>
         <h1 className="text-title font-semibold tracking-tight">{t('settings.preferencesTitle')}</h1>
-        <p className="text-sm text-fg-muted">{t('settings.preferencesHint')}</p>
       </div>
       <InlineEditSection
         endpoint="/api/v1/organization"

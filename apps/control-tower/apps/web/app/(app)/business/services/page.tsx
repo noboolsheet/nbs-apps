@@ -3,7 +3,7 @@ import { LIST_LIMIT, listServices } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { type Column } from '@/components/ui/entity-table';
 import { RecordTable } from '@/components/ui/record-table';
-import { StatusBadge } from '@/components/ui/status-badge';
+import { StatusControl } from '@/components/business/forms';
 import { ListPage } from '@/components/ui/list-page';
 import { NewRecordButton } from '@/components/ui/new-record-button';
 import { RecordLink } from '@/components/ui/record-link';
@@ -29,7 +29,7 @@ export default async function ServicesPage() {
         </RecordLink>
       ),
     },
-    { header: t('field.status'), value: (r) => enumLabel(r.status), facet: true, cell: (r) => <StatusBadge status={r.status} /> },
+    { header: t('field.status'), value: (r) => enumLabel(r.status), facet: true, cell: (r) => <StatusControl kind="services" id={r.id} current={r.status} /> },
     // Tipo (M53): cuatro valores fijos, traducidos. El `slug` ya no sale (fase 6 del plan UI/UX): es un identificador
     // interno que no ayudaba a nada en la lista.
     {
@@ -51,7 +51,7 @@ export default async function ServicesPage() {
         rows={rows}
         truncatedAt={LIST_LIMIT}
         getKey={(r) => r.id}
-        empty={{ title: t('business.servicesEmpty'), hint: t('common.createFirstHint') }}
+        empty={{ title: t('business.servicesEmpty') }}
         selectable
         archive={{ entityType: 'service' }}
       />

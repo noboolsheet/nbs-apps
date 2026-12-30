@@ -18,3 +18,13 @@ export function singleExternalUrl(value: string | null | undefined): string | nu
     return null;
   }
 }
+
+/**
+ * Web de un cliente como enlace (owner 2026-12-30). Twenty la guarda como la escribió la persona, a menudo sin
+ * protocolo («empresa.it»): entonces se le pone `https://`. Lo que no es una web http(s) devuelve `null`.
+ */
+export function websiteHref(value: string | null | undefined): string | null {
+  const v = (value ?? '').trim();
+  if (!v || /\s/.test(v)) return null;
+  return singleExternalUrl(/^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`);
+}

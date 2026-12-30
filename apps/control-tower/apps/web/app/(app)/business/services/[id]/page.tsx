@@ -30,13 +30,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="flex flex-col gap-6">
+      <h1 className="text-title font-semibold tracking-tight">{service.name}</h1>
 
-      <div className="flex items-center gap-3">
-        <h1 className="text-title font-semibold tracking-tight">{service.name}</h1>
-        <StatusBadge status={service.status} />
-      </div>
-
-      <section className="flex flex-col gap-2">
+      <section className="flex items-center gap-3">
         <h2 className="text-sm font-medium text-fg-muted">{t('field.status')}</h2>
         <StatusControl kind="services" id={service.id} current={service.status} />
       </section>

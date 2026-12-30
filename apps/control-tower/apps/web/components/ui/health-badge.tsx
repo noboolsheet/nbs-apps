@@ -10,7 +10,7 @@ import { t } from '@/lib/i18n';
  */
 const HEALTH: Record<'ON_TRACK' | 'AT_RISK' | 'BLOCKED', { label: string; tone: Tone }> = {
   ON_TRACK: { label: t('health.onTrack'), tone: 'green' },
-  AT_RISK: { label: t('health.atRisk'), tone: 'amber' },
+  AT_RISK: { label: t('health.atRisk'), tone: 'orange' },
   BLOCKED: { label: t('enum.BLOCKED'), tone: 'red' },
 };
 

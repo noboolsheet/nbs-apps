@@ -13,6 +13,7 @@ import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { SourceBadge } from '@/components/ui/source-badge';
+import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
@@ -76,8 +77,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{opp.name}</h1>
-        <StatusBadge status={opp.status} />
-        <SourceBadge source={identity?.provider ?? 'NATIVE'} url={crmUrl} linkLabel={t('crm.openInCrm')} />
+        {crmUrl && <ExternalSourceLink url={crmUrl} label={t('crm.openInCrm')} />}
         {archived && (
           <span className="rounded-full border border-warning-border bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-fg">
             {t('crm.archivedReadOnlyBadge')}
@@ -113,7 +113,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
                     <span className="text-sm text-fg-muted">{t('crm.stageLabel')}</span>
                     {archived ? <StatusBadge status={opp.stage} /> : <OpportunityStageControl id={opp.id} current={opp.stage} />}
                   </div>
-                  <p className="text-xs text-fg-subtle">{archived ? frozenHint : t('crm.stageOnlyEditableHint')}</p>
+                  {archived && <p className="text-xs text-fg-subtle">{frozenHint}</p>}
                   <DescriptionList
                     items={[
                       {
@@ -169,7 +169,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
                 {tasks.length === 0 ? (
                   <EmptyState
                     title={t('projects.tasksEmpty')}
-                    hint={archived ? t('crm.opportunityArchivedNotice') : t('crm.presalesTasksEmptyHint')}
+                    hint={archived ? t('crm.opportunityArchivedNotice') : undefined}
                   />
                 ) : (
                   <RecordTable

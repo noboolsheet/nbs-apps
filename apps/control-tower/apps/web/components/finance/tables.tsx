@@ -154,7 +154,7 @@ export function MovementTable({ rows, today }: { rows: PaymentRow[]; today: stri
       columns={columns}
       rows={rows}
       getKey={(p) => p.id}
-      empty={{ title: t('marifer.movementsEmpty'), hint: t('marifer.movementsEmptyHint') }}
+      empty={{ title: t('marifer.movementsEmpty') }}
       selectable
       archive={{ entityType: 'payment' }}
       fixedLayout

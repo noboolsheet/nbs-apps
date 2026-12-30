@@ -11,7 +11,7 @@ import { t } from '@/lib/i18n';
  * colaboraciones cubre. El título y las colaboraciones abren su panel.
  */
 export function ContractList({ rows }: { rows: ContractRow[] }) {
-  if (rows.length === 0) return <EmptyState title={t('crm.contractsEmpty')} hint={t('crm.contractsEmptyHint')} />;
+  if (rows.length === 0) return <EmptyState title={t('crm.contractsEmpty')} />;
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((c) => (

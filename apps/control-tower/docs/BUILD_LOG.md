@@ -58,10 +58,23 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
 > código muerto fuera. Lo menor que queda está al final de F-52.
 >
+> **Interfaz más limpia (F-53): cerrada.** Ruta de navegación con botón «volver», estado de los servicios editable
+> desde su tarjeta, catorce colores de estado por fase, ~70 textos explicativos fuera, Notas una sola vez en el panel
+> y fichas sin píldoras redundantes junto al nombre.
+>
 > **Abierto en el backlog:** F-52 (restos menores) · E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Interfaz más limpia: navegación, colores de estado, textos y fichas (F-53)
+
+- **Pedido de la owner:** seis cambios de interfaz (ruta de navegación más visible, estado de los servicios desde la
+  tarjeta, un color por estado con jerarquía, fuera los textos explicativos, Notas una sola vez en el panel del
+  cliente y fichas sin etiquetas de estado junto al nombre). Detalle en `FINDINGS_AND_DEFERRED.md` § F-53.
+- **Nuevo:** tokens `--tone-*` (14) y `status-tone.test.ts`; `nav.backTo`; `websiteHref` en `lib/external-url.ts`.
+- **Verificado:** typecheck · lint · unit 316 · build · e2e J1–J21 · `uiux-run.sh` (axe 0, objetivos 10/10) con la
+  web recreada.
 
 ## 2026-12-30 — Pasada de limpieza con ponytail: diecinueve arreglos (F-52)
 

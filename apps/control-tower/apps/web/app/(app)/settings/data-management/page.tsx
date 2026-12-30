@@ -33,7 +33,6 @@ export default async function SettingsDataPage() {
     <div className="flex max-w-3xl flex-col gap-4">
       <div>
         <h1 className="text-title font-semibold tracking-tight">{t('settings.dataTitle')}</h1>
-        <p className="text-sm text-fg-muted">{t('settings.dataHint')}</p>
       </div>
       <InlineEditSection
         endpoint="/api/v1/organization"

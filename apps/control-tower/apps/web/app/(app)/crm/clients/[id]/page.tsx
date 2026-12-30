@@ -8,6 +8,8 @@ import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { SourceBadge } from '@/components/ui/source-badge';
+import { ExternalSourceLink } from '@/components/ui/external-source-link';
+import { websiteHref } from '@/lib/external-url';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
@@ -89,22 +91,11 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Sólo el nombre y el enlace a Twenty (owner 2026-12-30): el estado se cambia en el resumen y el tipo
+          (empresa/particular) ya lo dice «Tipo de organización». */}
+      <div className="flex flex-wrap items-baseline gap-3">
         <h1 className="text-title font-semibold tracking-tight">{client.name}</h1>
-        <StatusBadge status={client.status} />
-        <ClientStatusControl id={client.id} current={client.status} />
-        <SourceBadge source={identity?.provider ?? 'NATIVE'} url={crmUrl} linkLabel={t('crm.openInCrm')} />
-        {/* Particular vs empresa, derivado del origen (ADR-010): un cliente que llega de una `person` de Twenty es
-            una persona marcada allí como cliente individual. Se dice porque cambia lo que puedes esperar del
-            registro (no hay industria ni web, y su email/teléfono están en Twenty). */}
-        {identity?.externalType === 'person' && (
-          <span
-            title={t('crm.individualClientHint')}
-            className="rounded-full bg-neutral-soft px-2 py-0.5 text-xs font-medium text-neutral-soft-fg"
-          >
-            {t('crm.kindIndividual')}
-          </span>
-        )}
+        {crmUrl && <ExternalSourceLink url={crmUrl} label={t('crm.openInCrm')} />}
       </div>
 
       <Tabs
@@ -113,6 +104,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             label: t('common.summary'),
             content: (
               <div className="flex flex-col gap-1 text-sm text-fg-muted">
+                <div className="flex items-center gap-2">
+                  {t('field.status')}: <ClientStatusControl id={client.id} current={client.status} />
+                </div>
                 {/* Mismo criterio que la lista (`lib/client-crm-display.ts`): de una empresa, lo que guardó el pull;
                     de una persona, lo que le corresponde por ser cliente individual (owner 2026-10-04). Y la etiqueta
                     es «Tipo de organización», que es lo que la columna guarda de verdad — «Industria» era el nombre
@@ -127,8 +121,21 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                     ? crmDisplay.relationshipRoles.map((r) => enumLabel(r)).join(' · ')
                     : '—'}
                 </div>
-                <div>Web: {client.websiteUrl ?? '—'}</div>
-                <div>Contactos: {contacts.length} · Oportunidades: {opportunities.length}</div>
+                <div>
+                  {t('field.websiteUrl')}:{' '}
+                  {websiteHref(client.websiteUrl) ? (
+                    <a
+                      href={websiteHref(client.websiteUrl)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-link underline-offset-2 hover:underline"
+                    >
+                      {client.websiteUrl}
+                    </a>
+                  ) : (
+                    (client.websiteUrl ?? '—')
+                  )}
+                </div>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <section className="rounded-lg border bg-surface border-line p-3">
                     <h2 className="text-sm font-semibold text-fg">{t('crm.liveContracts')}</h2>
@@ -162,21 +169,6 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                     )}
                   </section>
                 </div>
-                {identity ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span>Fuente: {identity.provider}</span>
-                    <span className="text-fg-subtle">· id externo {identity.externalId}</span>
-                    {crmUrl ? (
-                      <a href={crmUrl} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-2 hover:underline">
-                        {t('crm.openInCrmLink')}
-                      </a>
-                    ) : (
-                      <span className="text-fg-subtle">{t('crm.openInCrmUnconfigured')}</span>
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-fg-subtle">{t('crm.nativeClient')}</div>
-                )}
               </div>
             ),
           },
@@ -220,7 +212,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             ),
           },
           {
-            label: `Oportunidades (${opportunities.length})`,
+            label: `${t('crm.opportunitiesTitle')} (${opportunities.length})`,
             content: (
               <div className="flex flex-col gap-3">
                 {/* Sin botón de crear: las oportunidades nacen en Twenty (owner 2026-09-02). */}
@@ -244,7 +236,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
                   <ContextNewButton entity="project" ctxKey="client" parentId={client.id} label={t('crm.newProject')} />
                 </div>
                 {clientProjects.length === 0 ? (
-                  <EmptyState title={t('crm.projectsEmpty')} hint={t('crm.projectsEmptyHint')} />
+                  <EmptyState title={t('crm.projectsEmpty')} />
                 ) : (
                   <ul className="flex flex-col gap-2">
                     {clientProjects.map((p) => (
@@ -262,24 +254,23 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
             ),
           },
           {
-            label: `Activos (${clientResources.length})`,
+            label: `${t('resources.title')} (${clientResources.length})`,
             content: (
               <div className="flex flex-col gap-3">
                 <div className="flex justify-end">
                   <ContextNewButton entity="resource" ctxKey="client" parentId={client.id} label={t('resources.new')} />
                 </div>
-                <p className="text-xs text-fg-muted">{t('crm.resourcesHint')}</p>
                 <ResourceList rows={clientResources} />
               </div>
             ),
           },
           {
-            label: `Documentos (${documents.length})`,
+            label: `${t('documents.title')} (${documents.length})`,
             content: (
               <div className="flex flex-col gap-3">
                 <CreateDocumentForm clientId={client.id} />
                 {documents.length === 0 ? (
-                  <EmptyState title={t('documents.empty')} hint={t('crm.documentsEmptyHint')} />
+                  <EmptyState title={t('documents.empty')} />
                 ) : (
                   <ul className="flex flex-col gap-2">
                     {documents.map((doc) => (

@@ -247,7 +247,9 @@ caso de uso real.
 
 **Traducción al español:** capa de etiquetas de enums `apps/web/lib/labels.ts` (`enumLabel`, código→español **solo
 display**; el value/DB/API no se toca), cableada en `StatusBadge`/`StatusSelect`/`InlineEditSection`/`record-panel`.
-**Al añadir un enum cerrado nuevo que se muestre → añade sus códigos→español en `lib/labels.ts`.** Los datos del
+**Al añadir un enum cerrado nuevo que se muestre → añade sus códigos→español en `lib/labels.ts`.** Si es un **estado**, dale
+también su tono en `components/ui/status-tone.ts` según su fase (jerarquía en la cabecera de ese fichero, 2026-12-30):
+un test falla si no lo tiene o si repite color dentro de su enum. Los datos del
 usuario o importados de terceros **nunca** se traducen.
 
 ## Estructura (capas)

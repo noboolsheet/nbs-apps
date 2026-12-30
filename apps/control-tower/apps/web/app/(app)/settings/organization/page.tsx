@@ -19,7 +19,6 @@ export default async function SettingsOrganizationPage() {
     <div className="flex max-w-3xl flex-col gap-4">
       <div>
         <h1 className="text-title font-semibold tracking-tight">{t('settings.organization')}</h1>
-        <p className="text-sm text-fg-muted">{t('settings.orgHint')}</p>
       </div>
       <InlineEditSection
         endpoint="/api/v1/organization"

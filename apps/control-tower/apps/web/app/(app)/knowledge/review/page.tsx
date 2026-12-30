@@ -94,7 +94,7 @@ export default async function ReviewQueuePage() {
         tabs={[
           {
             label: `${t('review.tabPending')} (${pending.length})`,
-            content: table(pending, t('review.emptyPending'), t('review.emptyPendingHint')),
+            content: table(pending, t('review.emptyPending')),
           },
           { label: `${t('review.tabDone')} (${done.length})`, content: table(done, t('review.emptyDone')) },
         ]}

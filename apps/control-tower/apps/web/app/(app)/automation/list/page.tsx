@@ -15,9 +15,9 @@ export const dynamic = 'force-dynamic';
 
 const TECH_SECTIONS: { kind: AutomationRow['kind']; title: string; hint?: string }[] = [
   { kind: 'core', title: t('automation.groupCore'), hint: t('automation.groupCoreHint') },
-  { kind: 'event', title: t('automation.groupEvent'), hint: t('automation.groupEventHint') },
-  { kind: 'sync', title: t('automation.groupSync'), hint: t('automation.groupSyncHint') },
-  { kind: 'sweep', title: t('automation.groupSweep'), hint: t('automation.groupSweepHint') },
+  { kind: 'event', title: t('automation.groupEvent') },
+  { kind: 'sync', title: t('automation.groupSync') },
+  { kind: 'sweep', title: t('automation.groupSweep') },
 ];
 
 /** Vista de negocio (fase 9 UI/UX): agrupadas por lo que hacen por ti, sin el núcleo del motor (está en la técnica). */
@@ -66,7 +66,6 @@ export default async function AutomationsListPage({ searchParams }: { searchPara
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-title font-semibold tracking-tight">{t('automation.listTitle')}</h1>
-          <p className="text-sm text-fg-muted">{t('automation.listHint')}</p>
         </div>
         <ViewSwitch
           label={t('common.view')}

@@ -38,7 +38,6 @@ export default async function ProcessesPage() {
         </h1>
         <NewRecordButton entity="knowledge_item" preset="knowledgeType:PROCESS" label={t('business.newProcess')} />
       </div>
-      <p className="text-sm text-fg-muted">{t('business.processesHint')}</p>
       {rows.length === 0 ? (
         <EmptyState title={t('business.processesEmpty')} hint={t('business.processesEmptyHint')} />
       ) : (

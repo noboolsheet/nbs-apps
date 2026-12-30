@@ -81,7 +81,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
     return (
       <ListPage title={t('knowledge.assetsTitle')} count={rows.length} action={action}>
         {rows.length === 0 ? (
-          <EmptyState title={t('knowledge.assetsEmpty')} hint={t('knowledge.assetsEmptyHint')} />
+          <EmptyState title={t('knowledge.assetsEmpty')} />
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {rows.map((r) => {
@@ -125,7 +125,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
         rows={rows}
         getKey={(r) => r.id}
         truncatedAt={LIST_LIMIT}
-        empty={{ title: t('knowledge.assetsEmpty'), hint: t('knowledge.assetsEmptyHint') }}
+        empty={{ title: t('knowledge.assetsEmpty') }}
         selectable
         archive={{ entityType: 'asset' }}
       />

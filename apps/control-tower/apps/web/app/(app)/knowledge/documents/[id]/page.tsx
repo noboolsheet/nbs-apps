@@ -4,7 +4,6 @@ import { getDb } from '@ct/db';
 import { getDocument, listProjects, listClients } from '@ct/application';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { t } from '@/lib/i18n';
@@ -35,14 +34,10 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{doc.name}</h1>
-        <StatusBadge status={doc.status} />
       </div>
 
       {/* Referencia de solo lectura: el contenido vive en Drive/Notion, nunca en CT. */}
       <div className="rounded border border-line bg-surface-muted px-4 py-3 text-sm/40">
-        <p className="mb-2 text-fg-muted">
-          {t('knowledge.documentIsReference')}
-        </p>
         <SourceBadge source={doc.externalProvider} url={doc.externalUrl} linkLabel={t('knowledge.openSourceLink')} />
       </div>
 

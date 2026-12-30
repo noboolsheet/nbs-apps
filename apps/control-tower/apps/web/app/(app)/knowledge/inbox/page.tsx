@@ -1,5 +1,4 @@
 import { getDb } from '@ct/db';
-import Link from 'next/link';
 import { LIST_LIMIT, listInbox } from '@ct/application';
 import { getCurrentContext } from '@/lib/auth-context';
 import { type Column } from '@/components/ui/entity-table';
@@ -41,11 +40,6 @@ export default async function InboxPage() {
       <h1 className="text-title font-semibold tracking-tight">{t('knowledge.inboxTitle')} <span className="font-normal text-fg-subtle">({rows.length})</span></h1>
       <CaptureForm />
 
-      {/* Fase 7 UI/UX: los canales (tokens de n8n, correo…) son configuración y viven en Sistema › Integraciones. */}
-      <p className="text-xs text-fg-muted">
-        {t('knowledge.channelsMoved')}{' '}
-        <Link href="/automation/integrations#canales" className="text-link hover:underline">{t('knowledge.channelsMovedLink')}</Link>
-      </p>
 
       {/* `RecordTable` en vez de `EntityTable`: así la bandeja gana orden por columna, buscador y facetas como
           el resto de las listas. Con `EntityTable` no tenía ninguna de las tres. */}
@@ -54,7 +48,7 @@ export default async function InboxPage() {
         rows={rows}
         truncatedAt={LIST_LIMIT}
         getKey={(r) => r.id}
-        empty={{ title: t('knowledge.inboxEmpty'), hint: t('knowledge.inboxEmptyHint') }}
+        empty={{ title: t('knowledge.inboxEmpty') }}
       />
     </div>
   );

@@ -188,7 +188,6 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     archived.length === 0 ? (
       <EmptyState
         title={t('crm.opportunitiesArchivedEmpty')}
-        hint={t('crm.opportunitiesArchivedHint')}
       />
     ) : (
       // Sin «Restaurar»: una oportunidad vuelve al Kanban si vuelve a estar abierta en Twenty, no a mano.

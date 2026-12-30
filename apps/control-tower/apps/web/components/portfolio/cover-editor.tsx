@@ -55,7 +55,6 @@ export function CoverEditor({ id, image, type }: { id: string; image: string | n
         )}
         <input ref={input} type="file" accept="image/*" hidden onChange={onPick} />
       </div>
-      <p className="text-xs text-fg-subtle">{t('portfolio.coverHint')}</p>
       {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   );

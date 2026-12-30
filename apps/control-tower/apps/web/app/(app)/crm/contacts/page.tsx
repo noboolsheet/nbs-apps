@@ -71,7 +71,7 @@ export default async function ContactsPage() {
         rows={rows}
         getKey={(r) => r.id}
         truncatedAt={LIST_LIMIT}
-        empty={{ title: t('crm.contactsEmpty'), hint: t('common.createFirstHint') }}
+        empty={{ title: t('crm.contactsEmpty') }}
       />
     </ListPage>
   );

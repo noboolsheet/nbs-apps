@@ -18,7 +18,6 @@ export type BoardCard = { id: string; stage: string; content: ReactNode };
 export function OpportunityBoard({ columns, cards }: { columns: BoardColumn[]; cards: BoardCard[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-fg-subtle">{t('crm.boardHint')}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {columns.map((col) => {
           const colCards = cards.filter((c) => col.stages.includes(c.stage));

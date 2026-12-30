@@ -208,7 +208,6 @@ function AdvancedJson({ current, busy, onSave, onInvalid }: FieldProps & { onInv
     <details className="rounded-md border border-line px-3 py-2">
       <summary className="cursor-pointer text-xs text-fg-muted">{t('system.config.advanced')}</summary>
       <div className="mt-2 flex flex-col gap-2">
-        <span className="text-xs text-fg-subtle">{t('system.config.advancedHint')}</span>
         <textarea
           aria-label={t('system.config.advanced')}
           className={`${fieldCls} w-full font-mono !text-xs`}

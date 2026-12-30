@@ -48,7 +48,6 @@ export default async function StrategicAreaDetailPage({ params }: { params: Prom
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{area.name}</h1>
-        <StatusBadge status={area.status} />
       </div>
 
       <InlineEditSection

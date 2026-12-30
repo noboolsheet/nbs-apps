@@ -140,8 +140,7 @@ export default async function ProjectsPage({
       action={<NewRecordButton entity="project" />}
       filters={
         view === 'board' ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm text-fg-muted">{t('projects.boardHint')}</span>
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <span className="flex items-center gap-4">
               {switcher}
               {tasksLink}

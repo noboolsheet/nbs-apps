@@ -41,10 +41,16 @@ utilidad. Ejemplos:
 - Enlaces: `--link`. Peligro: `--danger`. Aviso: `--warning`. Éxito: `--success`. Acento: `--accent`.
 - Superficies: `--surface`, `--surface-muted`, `--field` (inputs). Bordes: `--line`, `--line-strong`. Texto: `--fg`,
   `--fg-muted`, `--fg-subtle`.
-- Badges (pares fondo+texto): `--success-soft(-fg)`, `--warning-soft(-fg)`, `--danger-soft(-fg)`, `--neutral-soft(-fg)`,
-  `--accent-soft(-fg)`. Los usa `components/ui/status-tone.ts` (StatusBadge, HealthBadge) y `source-badge.tsx`.
-- **Estados «cerrados sin más que hacer»** (un pago pagado, un recurso revisado): par `--info-soft(-fg)` (azul), tono
-  `blue` de `status-tone`.
+- Avisos y píldoras que no son estados (pares fondo+texto): `--success-soft(-fg)`, `--warning-soft(-fg)`,
+  `--danger-soft(-fg)`, `--neutral-soft(-fg)`, `--info-soft(-fg)`, `--accent-soft(-fg)` (`source-badge.tsx`, avisos).
+- **Estados (owner 2026-12-30): catorce tonos `--tone-<nombre>(-fg)`**, uno por fase del ciclo de vida, que usan
+  `StatusBadge`, `StatusSelect` y `HealthBadge` vía `components/ui/status-tone.ts`. De frío a cálido según avanza:
+  `slate` (sin empezar) · `sky` (listo / en cola) · `cyan`·`blue`·`indigo` (en curso) · `violet` (en revisión) ·
+  `fuchsia` (enviado) · `orange` (pide atención) · `amber` (en pausa) · `lime` (a punto de cerrarse) · `green` (vivo) ·
+  `teal` (terminado con éxito) · `red` (bloqueado / error) · `stone` (se acabó sin más). Cada tono lleva además su
+  icono (`TONE_ICON` en `badge.tsx`), también dentro del `StatusSelect`. Un código tiene el mismo color en todas las
+  entidades y **dentro de un enum no se repite color** (salvo `ARCHIVED`): lo vigila `status-tone.test.ts`, que
+  además falla si un estado nuevo no tiene tono. El contraste de los catorce pares lo comprueba `check-contrast.mjs`.
 - **Foco de teclado**: `--ring` (color del anillo de `:focus-visible`). **Fila seleccionada** en tablas: `--row-selected`.
 
 Los tokens se exponen como utilidades Tailwind vía `@theme inline` → `bg-surface`, `text-fg`, `text-muted`(=`text-fg-muted`),
@@ -61,7 +67,7 @@ claro y oscuro** (el token se voltea solo), así que en clases nuevas **no hace 
 - **`button.tsx`** además (fase 1): variante **`icon`** (cuadrado, para cerrar, «•••» o la lupa; con `aria-label`
   siempre) y prop **`loading`** (spinner, deshabilitado y `aria-busy`).
 - **`badge.tsx`**: `<Badge tone icon?>`, la píldora con icono Lucide y texto. La usan `StatusBadge` y `HealthBadge`.
-  El glifo de texto de `status-tone` sólo queda para `StatusSelect`, que es un `<select>` nativo.
+  `StatusSelect` pinta el mismo icono en su píldora (el `<select>` nativo va invisible encima).
 - **`empty-state.tsx`**: `variant="empty|noResults|error"`. Cada una con su icono; la de error lleva borde de
   peligro y `role="alert"`.
 - **`confirm-dialog.tsx`**: `await confirmDialog({ title, body?, confirmLabel?, danger? })`. **No uses `confirm()`**

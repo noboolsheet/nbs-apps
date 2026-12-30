@@ -47,7 +47,7 @@ export function LearningList({ items }: { items: LearningRow[] }) {
       columns={columns}
       rows={items}
       getKey={(r) => r.id}
-      empty={{ title: t('knowledge.learningEmpty'), hint: t('knowledge.learningEmptyHint') }}
+      empty={{ title: t('knowledge.learningEmpty') }}
       selectable
       archive={{ entityType: 'learning_item' }}
     />

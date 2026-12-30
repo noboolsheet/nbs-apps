@@ -239,15 +239,17 @@ export async function measure(browser, { BASE, context }) {
   }
 
   // 9 · Distinguir sólo lectura y editable (inmediato): en el panel de un cliente de Twenty, el nombre lleva 🔒 y
-  //     no se puede escribir; las notas, que son de CT, sí.
+  //     no se puede escribir; el estado, que es de CT, sí (las notas ya no son un campo: van en su bloque, 2026-12-30).
   try {
     await go(`/crm/clients?rec=client:${process.env.CLI}`);
     const name = page.locator('[aria-modal="true"] [data-field="name"]');
     await name.waitFor();
+    // El bloqueo llega con la procedencia del registro, un instante después de pintarse el campo.
+    await name.locator('input:disabled').waitFor({ timeout: 5000 }).catch(() => {});
     const lock = (await name.innerText()).includes('🔒');
     const nameDisabled = await name.locator('input').isDisabled();
     const notesEnabled = await page
-      .locator('[aria-modal="true"] [data-field="notes"] textarea')
+      .locator('[aria-modal="true"] [data-field="status"] select')
       .isEnabled()
       .catch(() => false);
     const ok = lock && nameDisabled && notesEnabled;

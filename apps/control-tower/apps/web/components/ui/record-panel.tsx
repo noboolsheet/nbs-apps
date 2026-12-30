@@ -561,8 +561,15 @@ export function RecordPanel() {
                 </div>
               )}
               {(() => {
+                // El campo `notes` (columna de texto) se solapa con el bloque «Notas» de abajo (E-15), y salía dos
+                // veces (owner 2026-12-30): queda sólo el bloque. La columna se enseña si aún guarda algo, para no
+                // esconder lo que se escribió ahí antes.
                 const visible = spec.fields.filter(
-                  (f) => !(ctxCfg && f.name === ctxCfg.presetField) && !isHidden(f) && !f.context,
+                  (f) =>
+                    !(ctxCfg && f.name === ctxCfg.presetField) &&
+                    !isHidden(f) &&
+                    !f.context &&
+                    !(f.name === 'notes' && !raw?.notes),
                 );
                 const renderField = (f: PanelField) => {
                   // Bloqueo por procedencia: si el registro vino de un proveedor que posee este campo, es de solo lectura.

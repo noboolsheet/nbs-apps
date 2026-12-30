@@ -53,7 +53,6 @@ export default async function IntegrationsPage() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-title font-semibold tracking-tight">{t('home.integrations')}</h1>
-        <p className="text-sm text-fg-muted">{t('system.integrations.hint')}</p>
       </div>
 
       {rows.length === 0 ? (
@@ -149,7 +148,6 @@ export default async function IntegrationsPage() {
           para n8n, correo, la extensión) y por eso están aquí, con el resto de conexiones. */}
       <section id="canales" className="flex scroll-mt-4 flex-col gap-2 rounded-lg border border-line bg-surface p-4">
         <h2 className="text-block font-semibold">{t('knowledge.captureChannelsTitle')}</h2>
-        <p className="text-xs text-fg-muted">{t('knowledge.captureChannelsHint')}</p>
         <InboxChannels channels={channels} canManage={ctx.org.role === 'OWNER'} />
       </section>
     </div>

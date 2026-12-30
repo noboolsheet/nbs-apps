@@ -102,7 +102,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
     return (
       <ListPage title={t('decisions.title')} count={rows.length} action={action}>
         {rows.length === 0 ? (
-          <EmptyState title={t('knowledge.decisionsEmpty')} hint={t('knowledge.decisionsEmptyHint')} />
+          <EmptyState title={t('knowledge.decisionsEmpty')} />
         ) : (
           <div className="flex max-w-4xl flex-col gap-6">
             {byMonth(rows).map((g) => (
@@ -165,7 +165,7 @@ export default async function DecisionsPage({ searchParams }: { searchParams: Pr
         rows={rows}
         getKey={(r) => r.id}
         truncatedAt={LIST_LIMIT}
-        empty={{ title: t('knowledge.decisionsEmpty'), hint: t('knowledge.decisionsEmptyHint') }}
+        empty={{ title: t('knowledge.decisionsEmpty') }}
         selectable
         archive={{ entityType: 'decision' }}
       />

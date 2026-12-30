@@ -5,7 +5,6 @@ import { getResource, listProjects, listClients } from '@ct/application';
 import { RESOURCE_STATUS, RESOURCE_HOSTING } from '@ct/domain';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
@@ -37,8 +36,6 @@ export default async function ResourceDetailPage({ params }: { params: Promise<{
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{resource.name}</h1>
-        <StatusBadge status={resource.status} />
-        <span className="rounded bg-neutral-soft px-2 py-0.5 text-xs">{resource.type}</span>
       </div>
 
       <InlineEditSection

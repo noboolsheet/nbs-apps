@@ -74,7 +74,6 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
       {project && <ParentCrumb label={project.name} href={`/projects/${project.id}`} />}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{task.title}</h1>
-        <StatusBadge status={task.status} />
       </div>
 
       <InlineEditSection
@@ -144,7 +143,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
           </div>
         )}
         {subtasks.length === 0 ? (
-          <EmptyState title={t('tasks.subtasksEmpty')} hint={t('tasks.subtasksEmptyHint')} />
+          <EmptyState title={t('tasks.subtasksEmpty')} />
         ) : (
           <RecordTable
             columns={subtaskColumns}

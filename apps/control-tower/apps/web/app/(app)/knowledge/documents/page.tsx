@@ -237,7 +237,6 @@ function Preview({
           </div>
         ))}
       </dl>
-      <p className="text-xs text-fg-muted">{t('knowledge.documentIsReference')}</p>
       <div className="flex flex-wrap items-center gap-4">
         {doc.externalUrl && <ExternalSourceLink url={doc.externalUrl} label={t('knowledge.openInDrive')} />}
         <Link className="text-link hover:underline" href={`/knowledge/documents/${doc.id}`}>{t('documents.openDetail')}</Link>

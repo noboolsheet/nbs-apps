@@ -562,7 +562,7 @@ function Collaborations({ rows, today }: { rows: ProjectWithDerived[]; today: st
       }
     >
       {rows.length === 0 ? (
-        <EmptyState title={t('home.activeProjectsEmpty')} hint={t('home.activeProjectsEmptyHint')} />
+        <EmptyState title={t('home.activeProjectsEmpty')} />
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {rows.map((p) => (

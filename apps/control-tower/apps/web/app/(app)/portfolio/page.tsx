@@ -81,7 +81,6 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           ]}
         />
       </div>
-      <p className="text-sm text-fg-muted">{t(`portfolio.stageHint.${stage}` as MessageKey)}</p>
 
       {/* El orden a mano sólo en «Todos»: reordenar una vista filtrada chocaría con las posiciones de lo que no se ve. */}
       {table && stage === 'all' ? (
@@ -90,7 +89,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           rows={rows}
           getKey={(r) => r.id}
           truncatedAt={LIST_LIMIT}
-          empty={{ title: t('portfolio.empty'), hint: t('common.createFirstHint') }}
+          empty={{ title: t('portfolio.empty') }}
           selectable
           archive={{ entityType: 'portfolio_item' }}
           reorder={{ entityType: 'portfolio_item' }}
@@ -106,7 +105,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
           archive={{ entityType: 'portfolio_item' }}
         />
       ) : rows.length === 0 ? (
-        <EmptyState title={all.length === 0 ? t('portfolio.empty') : t('portfolio.stageEmpty')} hint={all.length === 0 ? t('common.createFirstHint') : undefined} />
+        <EmptyState title={all.length === 0 ? t('portfolio.empty') : t('portfolio.stageEmpty')} />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => {

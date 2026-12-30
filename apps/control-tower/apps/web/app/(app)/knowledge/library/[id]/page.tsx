@@ -4,14 +4,12 @@ import { getKnowledgeItem, getIdentityForInternal } from '@ct/application';
 import { KNOWLEDGE_TYPE } from '@ct/domain';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
 import { singleExternalUrl } from '@/lib/external-url';
 import { KnowledgeItemStatusControl } from '@/components/knowledge/forms';
-import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
 
@@ -38,8 +36,6 @@ export default async function KnowledgeItemDetailPage({ params }: { params: Prom
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{item.title}</h1>
-        <StatusBadge status={item.status} />
-        <span className="text-sm text-fg-muted">{enumLabel(item.knowledgeType)}</span>
       </div>
 
       <InlineEditSection

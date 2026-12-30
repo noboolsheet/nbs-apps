@@ -1925,6 +1925,40 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-53 · Interfaz más limpia: ruta de navegación, colores de estado, textos y etiquetas junto al nombre ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** seis peticiones de la owner (2026-12-30).
+- **Cómo se resolvió:**
+  1. **Ruta de navegación** (`components/ui/breadcrumbs.tsx`): más grande (`text-sm`), con un botón ← delante que
+     lleva a la página de arriba («Volver a …», `nav.backTo`) y el padre directo resaltado. Con un solo nivel el texto
+     suelto no se entendía como enlace.
+  2. **Servicios:** el estado se cambia desde la tarjeta de Negocio y desde la lista de Servicios (`StatusControl`).
+     En la ficha se quitó la píldora de solo lectura junto al nombre y el selector va al lado de «Estado».
+  3. **Colores de estado:** catorce tonos por fase del ciclo de vida (`--tone-*` en `globals.css`, jerarquía en
+     `status-tone.ts`, ver `DESIGN_TOKENS.md`), con icono propio por tono, también en `StatusSelect`. Dentro de un enum
+     no se repite color; `status-tone.test.ts` lo vigila y falla si un estado nuevo no tiene tono. Cambian de sentido
+     `NEW` (rojo → naranja: pide atención, no es un error), `DISCARDED` (ámbar → piedra) y «En riesgo» (ámbar → naranja).
+  4. **Textos explicativos:** fuera ~70 claves de `es.ts`: subtítulos y explicaciones de página (Sistema, Integraciones,
+     Automatizaciones, Procesos, Ajustes, MariFer, Portafolio, tableros), las pistas obvias de los estados vacíos
+     («Crea el primero con el botón Nuevo»), la zona horaria de Tareas, el aviso de retención de completadas y el aviso
+     de canales en la Bandeja. **Se dejan a propósito** las que evitan un error o explican por qué algo no se puede:
+     zona de peligro, «sólo el OWNER», lo que llega de Twenty, la configuración de Notion/Drive, el aviso fiscal de
+     MariFer, la comprobación de confidencialidad y los atajos. Las descripciones de las tarjetas de Sistema se acortaron.
+  5. **Notas dos veces en el panel:** el campo `notes` (columna) se solapaba con el bloque «Notas» (E-15). El panel ya
+     no pinta el campo salvo que guarde algo (en local estaban todas vacías), para no esconder lo escrito antes
+     (`record-panel.tsx`). Vale para las doce entidades que lo tenían, no sólo el cliente.
+  6. **Ficha de cliente:** la web es un enlace (`websiteHref`, pone `https://` si falta, con test); junto al nombre sólo
+     queda «Abrir en el CRM ↗»; el estado se cambia en el Resumen; fuera la línea «Fuente · id externo» y el contador
+     de contactos/oportunidades (ya están en las pestañas). Las pestañas «Activos» y «Documentos» salían en literal
+     y la primera con el nombre viejo: ahora `Recursos`/`Documentos` desde `es.ts`. **Mismo criterio en las demás
+     fichas:** fuera la píldora de estado junto al título donde el estado ya se edita en la página (tarea, recurso,
+     contacto, capacidad, objetivo, área, entregable, aprendizaje, biblioteca, decisión, documento, reutilizable) y el
+     tipo repetido (recurso, aprendizaje, biblioteca, reutilizable); en contacto y oportunidad la `SourceBadge` pasa a
+     ser sólo el enlace. Se quedan las que avisan: colaboración (sólo si no está activa o no va bien, decisión previa
+     de la owner), portafolio, oportunidad archivada y automatización (ahora sólo si no está activa).
+- **Pruebas:** typecheck · lint · unit 316 · build · e2e J1–J21 (dos comprobaciones de la ficha de cliente actualizadas)
+  · `uiux-run.sh`: axe 0 en 53 vistas y objetivos 10/10 (el 9 mira ahora el estado, no las notas, y espera al bloqueo).
+
 ### F-52 · Pasada de limpieza (ponytail): diecinueve arreglos y ~140 líneas menos ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** la petición de la owner «utiliza ponytail para hacer una pasada por el código buscando errores y

@@ -78,7 +78,7 @@ export default async function AutomationDetailPage({ params }: { params: Promise
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-title font-semibold tracking-tight">{detail.title}</h1>
-          <StatusBadge status={detail.status} />
+          {detail.status !== 'ACTIVE' && <StatusBadge status={detail.status} />}
         </div>
         <p className="text-sm text-fg-muted">{does ?? detail.description}</p>
         <AutomationActions
@@ -97,9 +97,6 @@ export default async function AutomationDetailPage({ params }: { params: Promise
           <EmptyState title={t('automation.historyEmpty')} />
         ) : (
           <>
-            <p className="mb-2 text-xs text-fg-subtle">
-              {detail.kind === 'sweep' ? t('automation.historyHintSweep') : t('automation.historyHintSync')}
-            </p>
             <div className="overflow-x-auto rounded-lg border border-line">
               <table className="w-full text-sm">
                 <thead className="bg-surface-muted text-left text-xs text-fg-muted">

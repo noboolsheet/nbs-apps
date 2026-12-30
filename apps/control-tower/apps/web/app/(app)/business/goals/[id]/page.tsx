@@ -5,7 +5,6 @@ import { getGoal, listStrategicAreas } from '@ct/application';
 import { LIFECYCLE_STATUS, PRIORITY } from '@ct/domain';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { t } from '@/lib/i18n';
@@ -32,7 +31,6 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{goal.name}</h1>
-        <StatusBadge status={goal.status} />
       </div>
 
       <InlineEditSection

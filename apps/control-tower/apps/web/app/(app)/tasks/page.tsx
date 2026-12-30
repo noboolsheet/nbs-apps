@@ -71,33 +71,24 @@ function assocCell(task: {
 }
 
 /**
- * Cáscara de la vista de Tareas: el `ListPage` común con las dos pestañas (Activas/Completadas) y, en el
- * hueco de la derecha, el contador y la zona horaria — dato que importa aquí porque «hoy» y «vencida» se
- * calculan en la zona de la organización, no en la del navegador.
+ * Cáscara de la vista de Tareas: el `ListPage` común con las dos pestañas (Activas/Completadas) y el contador.
  *
  * Las dos vistas (buckets por fecha y lista de completadas) comparten esta cáscara y sólo cambian `children`.
  */
 function TasksLayout({
   view,
   counts,
-  timezone,
   quickAdd,
   children,
 }: {
   view: TaskView;
   counts: Record<TaskView, number>;
-  timezone?: string | null;
   quickAdd?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <ListPage
       title={t('tasks.allTitle')}
-      subtitle={
-        <span className="text-sm text-fg-muted">
-          {t('tasks.timezoneLabel')} {timezone ?? 'UTC'}
-        </span>
-      }
       action={<NewRecordButton entity="task" />}
       filters={
         <div className="flex flex-col gap-4">
@@ -165,7 +156,6 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     <TasksLayout
       view={view}
       counts={counts}
-      timezone={org.settings.timezone}
       quickAdd={view === 'completed' ? undefined : <TaskQuickAdd dueDate={due} />}
     >
       {children}
@@ -194,22 +184,12 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           getKey={(task) => task.id}
           empty={{
             title: t('tasks.completedEmpty'),
-            hint: t('tasks.completedEmptyHint'),
           }}
           selectable
           archive={{ entityType: 'task' }}
           remove={{ entityType: 'task' }}
           fixedLayout
         />
-        {done.length > 0 && (
-          <p className="text-xs text-fg-subtle">
-            {t('tasks.retentionNoticeBefore')}{' '}
-            <Link className="underline" href="/settings">
-              {t('nav.settings')}
-            </Link>
-            {t('tasks.retentionNoticeAfter')}
-          </p>
-        )}
       </>,
     );
   }

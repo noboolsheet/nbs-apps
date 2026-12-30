@@ -60,7 +60,7 @@ export default async function GoalsPage() {
         rows={rows}
         truncatedAt={LIST_LIMIT}
         getKey={(r) => r.id}
-        empty={{ title: t('business.goalsEmpty'), hint: t('common.createFirstHint') }}
+        empty={{ title: t('business.goalsEmpty') }}
         selectable
         archive={{ entityType: 'goal' }}
       />

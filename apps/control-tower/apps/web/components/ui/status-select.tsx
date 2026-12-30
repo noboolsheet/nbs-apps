@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { patchJson } from '@/lib/client';
-import { statusTone, badgeBase } from './status-tone';
+import { toneOf, toneClasses, badgeBase } from './status-tone';
+import { TONE_ICON } from './badge';
 import { enumLabel } from '@/lib/labels';
 import { t } from '@/lib/i18n';
 
@@ -32,7 +33,9 @@ export function StatusSelect({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { cls, icon } = statusTone(current);
+  const tone = toneOf(current);
+  const cls = toneClasses(tone);
+  const Icon = TONE_ICON[tone];
   // Si el estado ACTUAL ya no se ofrece —`ARCHIVED` dejó de elegirse a mano el 2026-09-27— hay que añadirlo a la
   // lista igualmente: un `<select>` con un `value` que no está entre sus opciones se pinta vacío, y esas filas
   // (las que quedaron con ese valor antes del cambio) se quedarían sin forma de salir de ahí.
@@ -52,7 +55,7 @@ export function StatusSelect({
     <span className="inline-flex items-center gap-1">
       <span className={`relative ${badgeBase} ${cls} ${busy ? 'opacity-50' : ''}`} title={t('common.changeStatus')}>
         <span aria-hidden className="inline-flex items-center gap-1">
-          <span>{icon}</span>
+          <Icon size={12} strokeWidth={2.25} className="shrink-0" />
           {enumLabel(current)}
           <span className="text-[0.6rem] opacity-70">▾</span>
         </span>

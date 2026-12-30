@@ -64,7 +64,6 @@ export function AppearanceSettings() {
             </button>
           ))}
         </div>
-        <p className="text-xs text-fg-subtle">{t('settings.densityHint')}</p>
       </section>
     </div>
   );

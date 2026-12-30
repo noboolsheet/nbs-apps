@@ -93,7 +93,6 @@ export function ProfilePhoto({ user }: { user: { name: string; image?: string | 
             </button>
           )}
         </div>
-        <p className="text-xs text-fg-subtle">{t('settings.changePhotoHint')}</p>
         {error && <p className="text-xs text-danger">{error}</p>}
       </div>
     </div>

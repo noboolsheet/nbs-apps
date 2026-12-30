@@ -133,8 +133,8 @@ check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/crm/clients")" "200"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/crm/clients/$CLIID")" "200" "GET detalle de cliente (Fuente + Open in CRM)"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/portfolio")" "200" "GET /portfolio (columna Fuente)"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/knowledge/library")" "200" "GET /knowledge/library (columna Fuente)"
-# Cliente nativo (sin identidad externa) → el detalle indica que es nativo de Control Tower.
-check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -c 'nativo de Control Tower')" "1" "cliente sin identidad externa → 'nativo de Control Tower'"
+# Cliente nativo (sin identidad externa) → sin enlace al CRM junto al nombre (owner 2026-12-30: ya no se rotula).
+check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -c 'Abrir en el CRM')" "0" "cliente sin identidad externa → sin enlace al CRM"
 
 echo "J8: Settings (organización editable + perfil)"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' "$B/settings")" "200" "GET /settings (página)"
@@ -209,7 +209,7 @@ RC=$(curl -s -b $JAR -X POST "$B/api/v1/resources" -H 'Content-Type: application
 check "$([ -n "$RCID" ] && echo ok)" "ok" "activo personal del cliente creado"
 RP=$(curl -s -b $JAR -X POST "$B/api/v1/resources" -H 'Content-Type: application/json' -d "{\"name\":\"App en Vercel\",\"type\":\"HOSTED_APP\",\"projectId\":\"$PRJID\",\"hosting\":\"THIRD_PARTY\"}"); RPID=$(echo "$RP" | uuid)
 check "$(curl -s -b $JAR "$B/api/v1/resources/$RPID" | grep -oE "\"clientId\":\"$CLIID\"")" "\"clientId\":\"$CLIID\"" "activo de proyecto denormaliza el cliente"
-check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Activos \([0-9]+\)' | head -1)" "Activos (2)" "cliente: 2 activos (personal + del proyecto)"
+check "$(curl -s -b $JAR "$B/crm/clients/$CLIID" | grep -oE 'Recursos \([0-9]+\)' | head -1)" "Recursos (2)" "cliente: 2 activos (personal + del proyecto)"
 check "$(curl -s -b $JAR "$B/projects/$PRJID" | grep -oE 'Recursos \([0-9]+\)' | head -1)" "Recursos (1)" "proyecto: 1 recurso"
 check "$(curl -s -b $JAR -o /dev/null -w '%{http_code}' -X POST "$B/api/v1/resources" -H 'Content-Type: application/json' -d '{"name":"x","type":"OTHER"}')" "400" "activo sin cliente ni proyecto → 400"
 

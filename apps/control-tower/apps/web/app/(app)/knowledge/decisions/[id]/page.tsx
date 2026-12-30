@@ -3,7 +3,6 @@ import { getDb } from '@ct/db';
 import { getDecision } from '@ct/application';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { DecisionStatusControl } from '@/components/knowledge/forms';
@@ -29,7 +28,6 @@ export default async function DecisionDetailPage({ params }: { params: Promise<{
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{decision.title}</h1>
-        <StatusBadge status={decision.status} />
       </div>
 
       {/* Ficha editable: el "por qué" (context) + qué se decidió + rationale */}

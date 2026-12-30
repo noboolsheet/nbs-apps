@@ -46,7 +46,7 @@ export default async function LearningPage({ searchParams }: { searchParams: Pro
         </span>
       </div>
       {items.length === 0 ? (
-        <EmptyState title={t('knowledge.learningEmpty')} hint={t('knowledge.learningEmptyHint')} />
+        <EmptyState title={t('knowledge.learningEmpty')} />
       ) : view === 'table' ? (
         <LearningList items={items} />
       ) : (

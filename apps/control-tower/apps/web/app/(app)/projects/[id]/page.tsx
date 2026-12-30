@@ -299,7 +299,7 @@ export default async function ProjectDetailPage({
                   t('projects.tasks'),
                   !closed && <ContextNewButton entity="task" ctxKey="project" parentId={project.id} label={t('projects.newTask')} />,
                   tasks.length === 0 ? (
-                    <EmptyState title={t('projects.tasksEmpty')} hint={t('projects.tasksEmptyHint')} />
+                    <EmptyState title={t('projects.tasksEmpty')} />
                   ) : (
                     <RecordTable
                       columns={taskCols}
@@ -315,7 +315,7 @@ export default async function ProjectDetailPage({
                   `${t('projects.phases')} (${phases.length})`,
                   !closed && <ContextNewButton entity="project_phase" ctxKey="project" parentId={project.id} label={t('projects.newPhase')} />,
                   phases.length === 0 ? (
-                    <EmptyState title={t('projects.phasesEmpty')} hint={t('projects.phasesEmptyHint')} />
+                    <EmptyState title={t('projects.phasesEmpty')} />
                   ) : (
                     <RecordTable columns={phaseCols} rows={phases} getKey={(ph) => ph.id} reorder={{ entityType: 'project_phase' }} />
                   ),
@@ -401,7 +401,7 @@ export default async function ProjectDetailPage({
                   <div className="flex flex-col gap-3">
                     <CreateDocumentForm projectId={project.id} />
                     {documents.length === 0 ? (
-                      <EmptyState title={t('documents.empty')} hint={t('documents.emptyHint')} />
+                      <EmptyState title={t('documents.empty')} />
                     ) : (
                       <ul className="flex flex-col gap-2">
                         {documents.map((doc) => (

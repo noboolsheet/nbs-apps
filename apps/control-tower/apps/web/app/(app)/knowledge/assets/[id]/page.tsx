@@ -4,7 +4,6 @@ import { getAsset, getIdentityForInternal } from '@ct/application';
 import { ownedFields, PROVIDER_LABEL } from '@ct/domain';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { SourceBadge } from '@/components/ui/source-badge';
 import { InlineEditSection } from '@/components/ui/inline-edit';
@@ -36,8 +35,6 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{asset.name}</h1>
-        <StatusBadge status={asset.status} />
-        <span className="text-sm text-fg-muted">{asset.assetType}</span>
       </div>
 
       <InlineEditSection

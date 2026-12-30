@@ -4,7 +4,6 @@ import { getLearningItem } from '@ct/application';
 import { LEARNING_STATUS } from '@ct/domain';
 import { isAppError } from '@ct/shared';
 import { getCurrentContext } from '@/lib/auth-context';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { DescriptionList } from '@/components/ui/description-list';
 import { InlineEditSection } from '@/components/ui/inline-edit';
 import { ExternalSourceLink } from '@/components/ui/external-source-link';
@@ -30,8 +29,6 @@ export default async function LearningDetailPage({ params }: { params: Promise<{
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title font-semibold tracking-tight">{item.title}</h1>
-        <StatusBadge status={item.status} />
-        <span className="rounded bg-neutral-soft px-2 py-0.5 text-xs">{item.kind}</span>
       </div>
 
       <InlineEditSection

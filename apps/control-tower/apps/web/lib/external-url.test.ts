@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { singleExternalUrl } from './external-url';
+import { singleExternalUrl, websiteHref } from './external-url';
 
 /**
  * `sourceUrl` («URLs relacionadas») es texto libre y admite VARIAS urls a propósito. Un `href` sólo admite una:
@@ -26,5 +26,18 @@ describe('singleExternalUrl', () => {
     expect(singleExternalUrl('drive.google.com/folders/abc')).toBeNull(); // sin esquema no es enlazable
     // `javascript:` es una url válida para `new URL` pero no se enlaza jamás desde un campo de usuario.
     expect(singleExternalUrl('javascript:alert(1)')).toBeNull();
+  });
+});
+
+describe('websiteHref', () => {
+  it('pone https:// a una web escrita sin protocolo y respeta la que lo trae', () => {
+    expect(websiteHref('empresa.it')).toBe('https://empresa.it');
+    expect(websiteHref(' http://empresa.it/x ')).toBe('http://empresa.it/x');
+  });
+  it('lo que no es una web http(s) no es enlace', () => {
+    expect(websiteHref(null)).toBeNull();
+    expect(websiteHref('')).toBeNull();
+    expect(websiteHref('javascript:alert(1)')).toBeNull();
+    expect(websiteHref('dos webs.it')).toBeNull();
   });
 });

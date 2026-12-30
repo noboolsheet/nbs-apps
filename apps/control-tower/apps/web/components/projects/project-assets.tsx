@@ -83,7 +83,6 @@ export function ProjectAssets({
       {linked.length === 0 ? (
         <EmptyState
           title={t('projects.reusablesEmpty')}
-          hint={t('projects.reusablesEmptyHint')}
         />
       ) : (
         <ul className="flex flex-col gap-2">

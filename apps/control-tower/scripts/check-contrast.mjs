@@ -70,6 +70,21 @@ const PAIRS = [
   ['info-soft-fg', 'info-soft'],
   ['accent-soft-fg', 'accent-soft'],
   ['automation-soft-fg', 'automation-soft'],
+  // Tonos de estado (status-tone.ts)
+  ['tone-slate-fg', 'tone-slate'],
+  ['tone-sky-fg', 'tone-sky'],
+  ['tone-cyan-fg', 'tone-cyan'],
+  ['tone-blue-fg', 'tone-blue'],
+  ['tone-indigo-fg', 'tone-indigo'],
+  ['tone-violet-fg', 'tone-violet'],
+  ['tone-fuchsia-fg', 'tone-fuchsia'],
+  ['tone-orange-fg', 'tone-orange'],
+  ['tone-amber-fg', 'tone-amber'],
+  ['tone-lime-fg', 'tone-lime'],
+  ['tone-green-fg', 'tone-green'],
+  ['tone-teal-fg', 'tone-teal'],
+  ['tone-red-fg', 'tone-red'],
+  ['tone-stone-fg', 'tone-stone'],
 ];
 
 let failed = 0;

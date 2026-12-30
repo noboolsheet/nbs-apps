@@ -41,11 +41,10 @@ export default async function ArchivedPage() {
     <div className="flex max-w-3xl flex-col gap-6">
       <div>
         <h1 className="text-title font-semibold tracking-tight">{t('settings.archivedTitle')}</h1>
-        <p className="text-sm text-fg-muted">{t('settings.archivedHint')}</p>
       </div>
 
       {groups.length === 0 ? (
-        <EmptyState title={t('settings.archivedEmpty')} hint={t('settings.archivedEmptyHint')} />
+        <EmptyState title={t('settings.archivedEmpty')} />
       ) : (
         groups.map((g) => {
           const columns: Column<(typeof g.items)[number]>[] = [

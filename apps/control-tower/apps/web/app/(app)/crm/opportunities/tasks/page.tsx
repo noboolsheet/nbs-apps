@@ -96,7 +96,6 @@ export default async function OpportunityTasksPage({ searchParams }: { searchPar
               : activeTab.key === 'hechas'
                 ? t('crm.presalesTasksDoneEmpty')
                 : t('crm.presalesTasksEmpty'),
-          hint: t('crm.presalesTasksHint'),
         }}
         selectable
         remove={{ entityType: 'task' }}

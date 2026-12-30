@@ -5,7 +5,7 @@ import { getBusinessOverview, getOrganization, listGoals, listProjects, listServ
 import { getCurrentContext } from '@/lib/auth-context';
 import { RecordLink } from '@/components/ui/record-link';
 import { NewRecordButton } from '@/components/ui/new-record-button';
-import { StatusBadge } from '@/components/ui/status-badge';
+import { StatusControl } from '@/components/business/forms';
 import { EmptyState } from '@/components/ui/empty-state';
 import { enumLabel } from '@/lib/labels';
 import { t, tPlural } from '@/lib/i18n';
@@ -90,7 +90,7 @@ export default async function BusinessOverviewPage() {
           </span>
         </div>
         {openGoals.length === 0 ? (
-          <EmptyState title={t('business.goalsBoardEmpty')} hint={t('common.createFirstHint')} />
+          <EmptyState title={t('business.goalsBoardEmpty')} />
         ) : (
           groups.map((g) => (
             <div key={g.id || 'none'} className="flex flex-col gap-2">
@@ -136,7 +136,7 @@ export default async function BusinessOverviewPage() {
           </span>
         </div>
         {liveServices.length === 0 ? (
-          <EmptyState title={t('business.servicesEmpty')} hint={t('common.createFirstHint')} />
+          <EmptyState title={t('business.servicesEmpty')} />
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {liveServices.map((s) => {
@@ -147,7 +147,7 @@ export default async function BusinessOverviewPage() {
                     <Link href={`/business/services/${s.id}`} className="min-w-0 font-medium hover:underline">
                       {s.name}
                     </Link>
-                    <StatusBadge status={s.status} />
+                    <StatusControl kind="services" id={s.id} current={s.status} />
                   </span>
                   <span className="text-xs text-fg-muted">{s.serviceType ? enumLabel(s.serviceType) : t('business.noType')}</span>
                   <span className={`text-xs ${n > 0 ? 'text-fg' : 'text-fg-subtle'}`}>{n > 0 ? tPlural('business.liveCollabs', n) : t('business.noLiveCollabs')}</span>

@@ -25,7 +25,7 @@ export default async function LibraryPage() {
         <NewRecordButton entity="knowledge_item" />
       </div>
       {rows.length === 0 ? (
-        <EmptyState title={t('knowledge.libraryEmpty')} hint={t('knowledge.libraryEmptyHint')} />
+        <EmptyState title={t('knowledge.libraryEmpty')} />
       ) : (
         <LibraryList items={items} />
       )}
