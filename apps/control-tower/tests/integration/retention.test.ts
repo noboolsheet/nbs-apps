@@ -248,7 +248,7 @@ describe('purga de «Por revisar»', () => {
       await ageReviewItem(revisado.id);
 
       expect(await countPurgeableReviewed(db, ctx, { retentionDays: 30 })).toBe(0);
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 , skipped: 0 });
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 });
       const left = await db
         .select({ id: s.reviewItems.id })
         .from(s.reviewItems)
@@ -266,7 +266,7 @@ describe('purga de «Por revisar»', () => {
       await ageReviewItem(revisado.id);
 
       expect(await countPurgeableReviewed(db, ctx, { retentionDays: 30 })).toBe(1);
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 , skipped: 0 });
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 });
       const left = await db
         .select({ id: s.reviewItems.id })
         .from(s.reviewItems)
@@ -287,7 +287,7 @@ describe('purga de «Por revisar»', () => {
       await updateReviewItemStatus(db, ctx, descartado.id, 'DISCARDED');
       await ageReviewItem(descartado.id);
 
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 , skipped: 0 });
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 });
     });
   });
 
@@ -295,7 +295,7 @@ describe('purga de «Por revisar»', () => {
     await isolated(async (ctx) => {
       const pendiente = await createReviewItem(db, ctx, { title: 'Sin revisar' });
       await ageReviewItem(pendiente.id);
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 , skipped: 0 });
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 });
     });
   });
 
@@ -303,7 +303,7 @@ describe('purga de «Por revisar»', () => {
     await isolated(async (ctx) => {
       const item = await createReviewItem(db, ctx, { title: 'Revisado' });
       await updateReviewItemStatus(db, ctx, item.id, 'REVIEWED');
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 0 })).toEqual({ deleted: 0 , skipped: 0 });
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 0 })).toEqual({ deleted: 0 });
     });
   });
 });
@@ -444,7 +444,7 @@ describe('borrado definitivo por selección', () => {
         skipped: 0,
       });
       expect(await remaining(ctx)).toEqual({});
-      expect(sub.id).toBeTruthy();
+      expect(await db.select().from(s.tasks).where(eq(s.tasks.id, sub.id))).toHaveLength(0);
     });
   });
 

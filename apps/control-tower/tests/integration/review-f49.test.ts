@@ -69,10 +69,19 @@ async function makeOrg(tx: typeof db): Promise<OrgContext> {
   const organizationId = crypto.randomUUID();
   const userId = crypto.randomUUID();
   const slug = `f49-${crypto.randomUUID().slice(0, 8)}`;
-  await tx.insert(s.organizations).values({ id: organizationId, name: slug, slug, status: 'ACTIVE' });
+  // Con la zona de la owner (F-50 #15): sin zona, Inicio caía a UTC y los «hoy» del test coincidían por casualidad.
+  await tx.insert(s.organizations).values({ id: organizationId, name: slug, slug, status: 'ACTIVE', settings: { timezone: TZ } });
   await tx.insert(s.users).values({ id: userId, name: slug, email: `${slug}@ex.com` });
   await tx.insert(s.organizationMembers).values({ organizationId, userId, role: 'OWNER' });
   return { userId, organizationId, role: 'OWNER' };
+}
+
+const TZ = 'Europe/Rome';
+/** Día local de la organización a `offset` días de hoy, como lo calcula Inicio. */
+function localDay(offset: number): string {
+  const d = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date())}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
 }
 
 beforeAll(async () => {
@@ -82,7 +91,7 @@ afterAll(async () => {
   await closeDb();
 });
 
-const today = () => new Date().toISOString().slice(0, 10) as unknown as Date;
+const today = () => localDay(0) as unknown as Date;
 
 describe('F-49 #1 — un campo obligatorio vacío se rechaza, no se guarda como 1970 o 0', () => {
   it('importe y fecha vacíos o null', async () => {
@@ -173,11 +182,7 @@ describe('F-49 #5 — un evento de día completo de varios días sale cada día'
   it('Inicio lo enseña en un día de en medio', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      const d = (offset: number) => {
-        const x = new Date();
-        x.setUTCDate(x.getUTCDate() + offset);
-        return x.toISOString().slice(0, 10);
-      };
+      const d = localDay;
       await tx.insert(s.calendarEvents).values([
         { organizationId: ctx.organizationId, provider: 'GCALENDAR', externalId: 'vac', title: 'Vacaciones', isAllDay: true, startDate: d(-2), endDate: d(3) },
         { organizationId: ctx.organizationId, provider: 'GCALENDAR', externalId: 'old', title: 'Antiguo', isAllDay: true, startDate: d(-1) },
@@ -286,11 +291,7 @@ describe('F-49 #10 — las subtareas viven donde vive su tarea', () => {
   });
 });
 
-const daysAgo = (n: number) => {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() - n);
-  return d.toISOString().slice(0, 10);
-};
+const daysAgo = (n: number) => localDay(-n);
 
 describe('F-49 #12 — las tareas de una oportunidad cerrada salen de Inicio', () => {
   it('no cuentan como vencidas', async () => {
@@ -422,7 +423,7 @@ describe('F-49 (tercera tanda) #5 — los borrados se llevan sus rastros', () =>
     });
   });
 
-  it('la purga de «Por revisar» conserva lo que tiene página en Notion y lo cuenta', async () => {
+  it('la purga de «Por revisar» borra también lo que tiene página en Notion y pide archivarla allí', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
       const a = await createReviewItem(tx, ctx, { title: 'Sin Notion' });
@@ -430,9 +431,11 @@ describe('F-49 (tercera tanda) #5 — los borrados se llevan sus rastros', () =>
       for (const it of [a, b]) await updateReviewItemStatus(tx, ctx, it.id, 'DISCARDED');
       await upsertIdentity(tx, ctx, { provider: 'NOTION', externalType: 'page', externalId: `p-${b.id}`, internalType: 'review_item', internalId: b.id });
       const res = await purgeReviewedItems(tx, ctx, { retentionDays: 1, now: new Date(Date.now() + 3 * 86_400_000) });
-      expect(res).toEqual({ deleted: 1, skipped: 1 });
-      const left = await tx.select().from(s.reviewItems).where(eq(s.reviewItems.organizationId, ctx.organizationId));
-      expect(left.map((r) => r.id)).toEqual([b.id]);
+      expect(res).toEqual({ deleted: 2 });
+      expect(await tx.select().from(s.reviewItems).where(eq(s.reviewItems.organizationId, ctx.organizationId))).toHaveLength(0);
+      // Decisión de la owner (2026-12-30): su página de Notion va a la papelera, por el worker. Sólo la que tenía.
+      const evs = await tx.select().from(s.outboxEvents).where(and(eq(s.outboxEvents.organizationId, ctx.organizationId), eq(s.outboxEvents.eventType, 'notion.archive')));
+      expect(evs.map((e) => (e.payload as { pageId: string }).pageId)).toEqual([`p-${b.id}`]);
     });
   });
 });

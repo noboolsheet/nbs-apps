@@ -120,9 +120,17 @@ describe('audit + change events', () => {
       const ctx = await makeOrg(tx);
       const health = await getSystemHealth(tx, ctx);
       expect(health.db.ok).toBe(true);
-      expect(health).toHaveProperty('jobs');
-      expect(health).toHaveProperty('outbox');
-      expect(Array.isArray(health.integrations)).toBe(true);
+      // F-50 #8: lo ya procesado no es «pendiente» (antes cualquier fila decía «Sí»).
+      expect(health.hasPendingOutbox).toBe(false);
+      const ev = { organizationId: ctx.organizationId, eventType: 't', aggregateType: 'x', aggregateId: crypto.randomUUID(), payload: {} };
+      await tx.insert(s.outboxEvents).values({ ...ev, status: 'PROCESSED', processedAt: new Date() });
+      expect((await getSystemHealth(tx, ctx)).hasPendingOutbox).toBe(false);
+      await tx.insert(s.outboxEvents).values({ ...ev, status: 'PENDING' });
+      expect((await getSystemHealth(tx, ctx)).hasPendingOutbox).toBe(true);
+      // F-50 #18: un barrido cuenta como señal de vida del worker, no sólo los jobs.
+      const at = new Date(Date.now() + 60_000);
+      await tx.insert(s.automationRuns).values({ organizationId: ctx.organizationId, automationKey: 'sweep.x', status: 'COMPLETED', startedAt: at, finishedAt: at });
+      expect((await getSystemHealth(tx, ctx)).worker.lastJobActivityAt?.getTime()).toBe(at.getTime());
     });
   });
 

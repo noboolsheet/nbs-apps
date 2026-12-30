@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, notInArray } from 'drizzle-orm';
 import { deleteRecordTraces } from '../maintenance/archive';
 import type { Database, DbOrTx } from '@ct/db';
 import {
@@ -175,9 +175,24 @@ export async function discardInboxItem(db: Database, ctx: OrgContext, inboxId: s
     const [row] = await tx
       .update(knowledgeInbox)
       .set({ status: 'DISCARDED', processedAt: new Date(), updatedAt: new Date() })
-      .where(and(eq(knowledgeInbox.id, inboxId), orgEq(knowledgeInbox.organizationId, ctx)))
+      // Sólo lo que sigue sin resolver (F-50 #9): una captura ya PROCESSED pasaba a DISCARDED y la purga diaria se
+      // llevaba la fila con la que la Biblioteca enlaza su origen.
+      .where(
+        and(
+          eq(knowledgeInbox.id, inboxId),
+          orgEq(knowledgeInbox.organizationId, ctx),
+          notInArray(knowledgeInbox.status, ['PROCESSED', 'DISCARDED']),
+        ),
+      )
       .returning();
-    if (!row) throw notFound('knowledge_inbox');
+    if (!row) {
+      const [exists] = await tx
+        .select({ status: knowledgeInbox.status })
+        .from(knowledgeInbox)
+        .where(and(eq(knowledgeInbox.id, inboxId), orgEq(knowledgeInbox.organizationId, ctx)));
+      if (!exists) throw notFound('knowledge_inbox');
+      throw new AppError({ code: 'INBOX_ALREADY_RESOLVED', kind: 'CONFLICT', message: `La captura ya está ${exists.status}` });
+    }
     // C-1: descartar una captura también deja rastro.
     await recordAudit(tx, ctx, {
       action: 'UPDATE',
@@ -191,7 +206,7 @@ export async function discardInboxItem(db: Database, ctx: OrgContext, inboxId: s
 
 /** Borra (definitivo) una captura del inbox. Acción manual del usuario (botón Eliminar del panel). */
 export async function deleteInboxItem(db: Database, ctx: OrgContext, inboxId: string) {
-  requireCan(ctx.role, 'write');
+  requireCan(ctx.role, 'delete'); // borrado definitivo, como los demás (F-50 #16)
   return db.transaction(async (tx) => {
     const [row] = await tx
       .delete(knowledgeInbox)

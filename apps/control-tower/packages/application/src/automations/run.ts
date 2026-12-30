@@ -130,7 +130,7 @@ async function runSweepInline(
         };
       }
       const res = await purgeReviewedItems(db, ctx, { retentionDays: days });
-      return { kind: 'sweep', sweep: 'review_purge', deleted: res.deleted, warnings: { skipped: res.skipped } };
+      return { kind: 'sweep', sweep: 'review_purge', deleted: res.deleted };
     }
     case 'archived_purge': {
       const [row] = await db

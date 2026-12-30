@@ -36,11 +36,21 @@ async function inRollback(fn: (tx: typeof db) => Promise<void>) {
   }
 }
 
+const TZ = 'Europe/Rome';
+/** Día local (en la zona de la organización) a `offset` días de hoy, como lo calcula Inicio. */
+function localDay(offset: number): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+
 async function makeOrg(tx: typeof db): Promise<OrgContext> {
   const organizationId = crypto.randomUUID();
   const userId = crypto.randomUUID();
   const slug = `h-${crypto.randomUUID().slice(0, 8)}`;
-  await tx.insert(s.organizations).values({ id: organizationId, name: slug, slug, status: 'ACTIVE' });
+  // Con la zona de la owner (F-50 #15): sin zona caía a UTC y los «hoy» de los tests coincidían por casualidad.
+  await tx.insert(s.organizations).values({ id: organizationId, name: slug, slug, status: 'ACTIVE', settings: { timezone: TZ } });
   await tx.insert(s.users).values({ id: userId, name: slug, email: `${slug}@ex.com` });
   await tx.insert(s.organizationMembers).values({ organizationId, userId, role: 'OWNER' });
   return { userId, organizationId, role: 'OWNER' };
@@ -95,11 +105,7 @@ describe('home dashboard', () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
       const p = await createProject(tx, ctx, { name: 'P' });
-      const day = (offset: number) => {
-        const d = new Date();
-        d.setUTCDate(d.getUTCDate() + offset);
-        return d.toISOString().slice(0, 10) as unknown as Date;
-      };
+      const day = (offset: number) => localDay(offset) as unknown as Date;
       await createTask(tx, ctx, { title: 'hoy', projectId: p.id, dueDate: day(0) });
       await createTask(tx, ctx, { title: 'vencida', projectId: p.id, dueDate: day(-30) });
       await createTask(tx, ctx, { title: 'en tres días', projectId: p.id, dueDate: day(3) });
@@ -181,11 +187,7 @@ describe('home dashboard', () => {
   it('Fase 4: la agenda de 30 días junta tareas, vencimientos fiscales, fines de contrato y cobros, por fecha', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      const day = (offset: number) => {
-        const d = new Date();
-        d.setUTCDate(d.getUTCDate() + offset);
-        return d.toISOString().slice(0, 10);
-      };
+      const day = localDay;
       const c = await createClient(tx, ctx, { name: 'Tempsa' });
       const p = await createProject(tx, ctx, { name: 'Curso', clientId: c.id });
       await createTask(tx, ctx, { title: 'preparar', projectId: p.id, dueDate: day(20) as unknown as Date });

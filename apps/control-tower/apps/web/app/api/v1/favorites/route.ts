@@ -12,6 +12,6 @@ export function GET() {
 
 export function POST(req: Request) {
   return withContext(async ({ org }) =>
-    NextResponse.json({ data: await createFavorite(getDb(), org, await readJson(req)) }),
+    NextResponse.json({ data: await createFavorite(getDb(), org, await readJson(req)) }, { status: 201 }),
   );
 }

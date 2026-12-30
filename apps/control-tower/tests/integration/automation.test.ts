@@ -20,10 +20,14 @@ import {
   rotateOutboxLog,
   listLogArchives,
   getLogArchiveCsv,
+  setAutomationStatus,
   type JobRegistry,
   type OutboxRegistry,
   type OrgContext,
 } from '@ct/application';
+import { createLogger } from '@ct/shared';
+import type { NotionDataSource } from '@ct/integrations';
+import { makeOutboxRegistry } from '../../apps/worker/src/outbox-handlers';
 
 /**
  * M11 — infraestructura de automatización (jobs + outbox) contra PostgreSQL real.
@@ -150,6 +154,40 @@ describe('transactional outbox', () => {
         .from(s.outboxEvents)
         .where(and(eq(s.outboxEvents.aggregateId, p.id), eq(s.outboxEvents.eventType, 'project.status_changed')));
       expect(after!.status).toBe('PROCESSED');
+    });
+  });
+
+  it('notion.archive manda a la papelera de Notion la página del registro borrado', async () => {
+    await isolated(async (tx, ctx) => {
+      const archived: string[] = [];
+      const fake = { archivePage: async (id: string) => void archived.push(id) } as unknown as NotionDataSource;
+      const registry = makeOutboxRegistry({ NOTION_API_KEY: 'x' }, createLogger({ service: 'test' }), () => fake);
+      const aggregateId = crypto.randomUUID();
+      await emitOutbox(tx, { organizationId: ctx.organizationId, eventType: 'notion.archive', aggregateType: 'notion_page', aggregateId, payload: { pageId: 'pag-1' } });
+      await dispatchOutboxOnce(tx, registry);
+      expect(archived).toEqual(['pag-1']);
+      const [ev] = await tx.select().from(s.outboxEvents).where(eq(s.outboxEvents.aggregateId, aggregateId));
+      expect(ev!.status).toBe('PROCESSED');
+    });
+  });
+
+  it('los handlers REALES del worker aplazan con su automatización en pausa (F-50 #13)', async () => {
+    await isolated(async (tx, ctx) => {
+      // Claves falsas: con la pausa, el handler tiene que parar ANTES de llamar a nadie. Si alguien vuelve a poner un
+      // `return`, el evento sale PROCESSED y este test se pone en rojo.
+      const registry = makeOutboxRegistry(
+        { NOTION_API_KEY: 'x', TWENTY_API_URL: 'http://127.0.0.1:9', TWENTY_API_KEY: 'x' },
+        createLogger({ service: 'test' }),
+      );
+      for (const [eventType, key] of [['notion.push', 'event.notion_push'], ['notion.archive', 'event.notion_push'], ['twenty.push', 'event.twenty_push']] as const) {
+        await setAutomationStatus(tx, ctx, key, 'PAUSED');
+        const aggregateId = crypto.randomUUID();
+        await emitOutbox(tx, { organizationId: ctx.organizationId, eventType, aggregateType: 'project', aggregateId, payload: { pageId: 'p' } });
+        await dispatchOutboxOnce(tx, registry);
+        const [ev] = await tx.select().from(s.outboxEvents).where(eq(s.outboxEvents.aggregateId, aggregateId));
+        expect(ev!.status, eventType).toBe('PENDING');
+        expect(ev!.attempts, eventType).toBe(0);
+      }
     });
   });
 

@@ -5,7 +5,6 @@ import { getDb, closeDb } from '@ct/db';
 import {
   processNextJob,
   dispatchOutboxOnce,
-  OutboxDeferred,
   runRetentionSweep,
   runOpportunityArchiveSweep,
   runTerminalArchiveSweep,
@@ -24,15 +23,12 @@ import {
   recordSyncRun,
   toSyncOutcome,
   runNotionSync,
-  runNotionEntityPush,
-  runTwentyEntityPush,
   isAutomationEnabled,
   syncGit,
   syncDrive,
   syncCalendar,
   resolveOrgCalendarWindow,
   type JobRegistry,
-  type OutboxRegistry,
   type OrgContext,
 } from '@ct/application';
 import {
@@ -49,6 +45,7 @@ import {
   type DriveHttpConfig,
   type CalendarHttpConfig,
 } from '@ct/integrations';
+import { makeOutboxRegistry } from './outbox-handlers';
 
 /**
  * Worker de Control Tower. En cada tick: (1) despacha el Outbox (eventos → handlers), (2) drena la cola de jobs,
@@ -257,34 +254,7 @@ const jobRegistry: JobRegistry = {
     }),
 };
 
-// Registry de outbox. `notion.push` empuja a Notion la entidad en tiempo real (Fase 5); el resto se loguea.
-const outboxRegistry: OutboxRegistry = {
-  'notion.push': async (event, edb) => {
-    const apiKey = process.env.NOTION_API_KEY;
-    if (!apiKey || !event.organizationId) return;
-    if (!(await isAutomationEnabled(edb, event.organizationId, 'event.notion_push'))) throw new OutboxDeferred('event.notion_push en pausa');
-    const ctx: OrgContext = { userId: 'system', organizationId: event.organizationId, role: 'OWNER' };
-    const integ = await getIntegrationByProvider(edb, ctx, 'NOTION');
-    const databases = (integ?.configuration as { databases?: Record<string, string> } | null)?.databases ?? {};
-    const ds = new HttpNotionDataSource({ apiKey });
-    const res = await runNotionEntityPush(edb, ctx, ds, databases, event.aggregateType, event.aggregateId);
-    log.info('notion.push', { entity: event.aggregateType, id: event.aggregateId, res });
-  },
-  // Write-back a Twenty (E-1): empuja los campos gestionados de la entidad editada. No-op si falta config o identidad.
-  'twenty.push': async (event, edb) => {
-    const baseUrl = process.env.TWENTY_API_URL;
-    const apiKey = process.env.TWENTY_API_KEY;
-    if (!baseUrl || !apiKey || !event.organizationId) return;
-    if (!(await isAutomationEnabled(edb, event.organizationId, 'event.twenty_push'))) throw new OutboxDeferred('event.twenty_push en pausa');
-    const ctx: OrgContext = { userId: 'system', organizationId: event.organizationId, role: 'OWNER' };
-    const ds = new HttpTwentyDataSource({ baseUrl, apiKey });
-    const res = await runTwentyEntityPush(edb, ctx, ds, event.aggregateType, event.aggregateId);
-    log.info('twenty.push', { entity: event.aggregateType, id: event.aggregateId, res });
-  },
-  '*': async (event) => {
-    log.info('outbox event', { eventType: event.eventType, aggregate: `${event.aggregateType}:${event.aggregateId}` });
-  },
-};
+const outboxRegistry = makeOutboxRegistry(process.env, log);
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_JOBS_PER_TICK = 25;

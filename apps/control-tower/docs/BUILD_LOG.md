@@ -46,13 +46,28 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 >
 > **Revisión del 2026-12-30 (F-48): cerrada.** Los diecinueve puntos se hicieron en dos tandas. **Segunda revisión
 > (F-49): cerrada**, los veinte puntos en dos tandas el mismo día (migración **M56**, `0040`).
-> **Lo que F-49 dejó sin revisar (F-50):** del 1 al 7 hechos; del 8 al 20 anotados, sin pedir. Ojo: el historial de
+> **Lo que F-49 dejó sin revisar (F-50): cerrado**, los veinte (migración **M57**, `0041`). Ojo: el historial de
 > jobs anterior al 2026-12-30 06:00 se perdió (lo borró un test, ya arreglado).
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
-> implementar todavía**) · E-9a, E-18, A-7/E-11 · F-50 del 8 al 20. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+> implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — F-50 del 8 al 20, y «Por revisar» borrado se archiva también en Notion
+
+- **Decisión de la owner:** lo que se borra de «Por revisar» en CT se archiva también en Notion (`notion.archive` en
+  el outbox, desde `deleteRecordTraces`; el worker lo manda a la papelera de Notion). Sustituye al «se conserva y se
+  avisa» de la tanda anterior.
+- Estado del sistema dice la verdad (outbox pendiente, worker vivo por barridos); descartar una captura procesada,
+  crear la colaboración de una oportunidad (sin duplicar y restaurando la archivada), 400 en vez de 500 en entradas
+  malas, reutilizable desde colaboración en una transacción, permisos en envíos y syncs, proveedor de integración
+  cerrado y único (**M57**), «Decided at» con hora, 201 en las altas y el texto de «solo lectura» en `es.ts`.
+- Tests: los handlers reales del worker (salen a `outbox-handlers.ts`), cuatro que no probaban lo que decían, Inicio
+  en la zona de Roma y los `toThrow()` con código.
+
+Verificado: typecheck · lint · unit **306** · integración **291** (worker parado; mismas filas antes y después) ·
+build · e2e J1–J21. Migración aplicada en local; web y worker reconstruidos.
 
 ## 2026-12-30 — Lo que quedó sin revisar: tests que tocaban datos reales y seis arreglos más (F-50)
 

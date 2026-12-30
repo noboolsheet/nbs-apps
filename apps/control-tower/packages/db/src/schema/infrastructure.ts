@@ -7,12 +7,14 @@ import {
   jsonb,
   timestamp,
   unique,
+  uniqueIndex,
   index,
 } from 'drizzle-orm/pg-core';
 import { pk, createdAt, updatedAt, archivedAt, inet, inValues, customBytea } from './_shared';
 import { organizations, users } from './organizations';
 import {
   INTEGRATION_STATUS,
+  INTEGRATION_PROVIDER,
   SYNC_RUN_STATUS,
   LOG_ARCHIVE_KIND,
   AUTOMATION_STATUS,
@@ -74,6 +76,10 @@ export const integrations = pgTable(
   (t) => [
     index('integrations_org_idx').on(t.organizationId),
     inValues('integrations_status_check', t.status, INTEGRATION_STATUS),
+    // M57 (F-50 #17): uno por proveedor y organización. `connectIntegration` ya lo comprobaba, pero leer y luego
+    // insertar deja pasar dos a la vez, y con dos `getIntegrationByProvider` devolvía uno cualquiera.
+    inValues('integrations_provider_check', t.provider, INTEGRATION_PROVIDER),
+    uniqueIndex('integrations_org_provider_uq').on(t.organizationId, t.provider),
   ],
 );
 

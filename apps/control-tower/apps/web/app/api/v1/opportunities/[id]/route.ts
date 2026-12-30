@@ -23,7 +23,7 @@ export function GET(_req: Request, { params }: { params: Promise<{ id: string }>
       meta: {
         ...sourceMeta(identity),
         readOnly,
-        readOnlyReason: readOnly ? 'La oportunidad está archivada; es de solo lectura. Restáurala para volver a trabajarla.' : undefined,
+        readOnlyReason: readOnly ? 'oppArchived' : undefined,
       },
     });
   });

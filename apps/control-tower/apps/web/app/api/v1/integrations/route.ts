@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@ct/db';
 import { listIntegrations, connectIntegration } from '@ct/application';
 import { z } from '@ct/validation';
+import { INTEGRATION_PROVIDER } from '@ct/domain';
 import { withContext, readJson } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
 const connectSchema = z.object({
-  provider: z.string().trim().min(1).max(60),
+  provider: z.enum(INTEGRATION_PROVIDER), // F-50 #17: antes texto libre
   displayName: z.string().trim().min(1).max(120),
 });
 

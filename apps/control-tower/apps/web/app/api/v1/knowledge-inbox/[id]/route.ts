@@ -16,9 +16,7 @@ export function GET(_req: Request, { params }: { params: Promise<{ id: string }>
       data,
       meta: {
         readOnly,
-        readOnlyReason: readOnly
-          ? 'La captura ya está resuelta; vive en la biblioteca. Es de solo lectura.'
-          : undefined,
+        readOnlyReason: readOnly ? 'inboxResolved' : undefined,
       },
     });
   });

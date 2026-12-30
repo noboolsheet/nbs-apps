@@ -30,6 +30,8 @@ export interface NotionDataSource {
   createPage(databaseId: string, properties: Record<string, unknown>): Promise<NotionPage>;
   /** Actualiza las propiedades de una página existente. */
   updatePage(pageId: string, properties: Record<string, unknown>): Promise<NotionPage>;
+  /** Archiva una página (va a la papelera de Notion, de donde se puede recuperar). Si ya no existe, no falla. */
+  archivePage(pageId: string): Promise<void>;
 }
 
 export interface NotionHttpConfig {
@@ -148,5 +150,16 @@ export class HttpNotionDataSource implements NotionDataSource {
     if (!res.ok) throw new Error(`Notion updatePage → HTTP ${res.status}: ${await this.body(res)}`);
     const r = (await res.json()) as { id: string; url?: string; properties?: Record<string, unknown> };
     return { id: r.id, url: r.url ?? '', properties: r.properties ?? {} };
+  }
+
+  async archivePage(pageId: string): Promise<void> {
+    const res = await this.req(`${this.baseUrl}/v1/pages/${pageId}`, {
+      method: 'PATCH',
+      headers: this.headers(),
+      body: JSON.stringify({ archived: true }),
+    });
+    // 404: ya la borró alguien en Notion (o la integración perdió el acceso a ella). Lo que se pedía ya está.
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`Notion archivePage → HTTP ${res.status}: ${await this.body(res)}`);
   }
 }

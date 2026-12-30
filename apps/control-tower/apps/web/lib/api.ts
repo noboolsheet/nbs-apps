@@ -128,6 +128,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * avería del servidor: 400 dice la verdad, y de paso deja de gastar una consulta y de ensuciar el log de
  * errores con ruido que no lo es.
  */
+/**
+ * Año de un `?year=`, o `undefined` si no es un año razonable (F-50 #11). `Number.isInteger(1e10)` es cierto, y un año
+ * así revienta `Date` en la consulta con un 500. El mismo rango que usa la página de MariFer.
+ */
+export function parseYear(raw: string | null | undefined): number | undefined {
+  const y = Number(raw);
+  return raw && Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : undefined;
+}
+
 export function parseId(id: string, entity = 'registro'): string {
   if (!UUID_RE.test(id)) {
     throw new AppError({

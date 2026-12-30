@@ -206,7 +206,7 @@ describe('twenty sync (fixture)', () => {
       const [task] = await tx.select().from(s.tasks).where(and(eq(s.tasks.organizationId, ctx.organizationId), eq(s.tasks.title, 'Llamar a Acme')));
 
       // Reprogramar en CT ya no se permite: la fecha es de Twenty.
-      await expect(updateTask(tx, ctx, task!.id, { dueDate: new Date('2027-03-01') })).rejects.toThrow();
+      await expect(updateTask(tx, ctx, task!.id, { dueDate: new Date('2027-03-01') })).rejects.toMatchObject({ code: 'FIELD_OWNED_EXTERNALLY' });
 
       // Y el pull reescribe las dos cosas.
       const data2 = { ...fixture(), tasks: [{ id: 't1', title: 'Llamar a Acme (act.)', status: 'TODO', dueAt: '2027-05-05T10:00:00Z' }] };

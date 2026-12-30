@@ -82,7 +82,9 @@ const decisionSpec: NotionEntitySpec<Row<typeof listDecisions>> = {
     { prop: 'Context', kind: 'text', value: (d) => d.context },
     { prop: 'Decision', kind: 'text', value: (d) => d.decision },
     { prop: 'Rationale', kind: 'text', value: (d) => d.rationale },
-    { prop: 'Decided at', kind: 'date', value: (d) => isoDate(d.decidedAt) },
+    // Instante completo, no el día en UTC (F-50 #19): una decisión aprobada en Roma a las 00:30 salía en Notion con
+    // la fecha del día anterior. Notion guarda la hora con su zona y la pinta en la de quien mira.
+    { prop: 'Decided at', kind: 'date', value: (d) => (d.decidedAt ? new Date(d.decidedAt).toISOString() : null) },
   ],
   list: listDecisions,
   get: byId<Row<typeof listDecisions>>(decisions),

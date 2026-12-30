@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@ct/db';
 import { listEntityChanges } from '@ct/application';
-import { withContext } from '@/lib/api';
+import { withContext, parseId } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +15,7 @@ export function GET(req: Request) {
     const entity = url.searchParams.get('entity');
     const id = url.searchParams.get('id');
     if (!entity || !id) return NextResponse.json({ error: { message: 'Faltan entity/id' } }, { status: 400 });
+    parseId(id);
     const data = await listEntityChanges(getDb(), org, entity, id);
     return NextResponse.json({ data });
   });

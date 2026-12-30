@@ -160,7 +160,7 @@ CT entity: `decisions`. **CT es dueño** (se crean/gestionan en CT). Notion = es
 | Rationale | rich_text | CT→Notion | `rationale` |
 | Project | relation→Projects | CT→Notion | `project_id` |
 | Service | relation→Services | CT→Notion | `service_id` |
-| Decided at | date | CT→Notion | `decided_at` |
+| Decided at | date | CT→Notion | `decided_at` (instante completo, con hora, desde F-50: el día en UTC salía cambiado) |
 | (cuerpo) | — | Notion (body) | — |
 
 ### 4.3 Capabilities  ·  `⟨PENDIENTE⟩`  ·  CT→Notion
@@ -255,7 +255,9 @@ URL) = CT→Notion. El **contenido** de una plantilla/SOP vive en el cuerpo de N
 ### 4.11 Review Queue («Por revisar»)  ·  `database_id = ⟨PENDIENTE⟩`  ·  **bidireccional** (por campo)
 CT entity: `review_items` (Conocimiento › **Por revisar**). Cola de artículos, vídeos, libros y demás pendientes de
 leer/ver. Bidireccional a propósito: guardas el enlace en Notion desde el móvil y aparece en CT, o lo creas en CT y se
-refleja allí. Clave de configuración: **`reviewItems`**.
+refleja allí. Clave de configuración: **`reviewItems`**. **Borrar en CT archiva la página en Notion** (owner,
+2026-12-30): cualquier borrado —retención, purga de archivados o a mano— encola `notion.archive` y el worker la manda
+a la papelera de Notion. Sin eso, el siguiente sync la volvía a importar.
 
 | Propiedad en Notion | Tipo | Campo en CT | Notas |
 |---|---|---|---|

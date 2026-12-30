@@ -1,8 +1,10 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { opportunities, projects } from '@ct/db/schema';
 import { orgEq, type OrgContext } from '../auth/index';
 import { createProject } from '../projects/commands';
+import { restoreRecords } from '../maintenance/archive';
+import { notFound } from '../errors';
 
 export * from './catalog';
 export * from './state';
@@ -23,26 +25,40 @@ export async function createProjectFromWonOpportunity(
   ctx: OrgContext,
   opportunityId: string,
 ): Promise<string | null> {
-  const [opp] = await db
-    .select({ name: opportunities.name, clientId: opportunities.clientId, status: opportunities.status })
-    .from(opportunities)
-    .where(and(eq(opportunities.id, opportunityId), orgEq(opportunities.organizationId, ctx)));
-  if (!opp || opp.status !== 'WON') return null;
+  return db.transaction(async (raw) => {
+    const tx = raw as unknown as Database; // savepoints dentro de los comandos que reusa
+    // Bloqueada (F-50 #10): con dos pestañas, las dos veían «sin proyecto» y creaban dos. La segunda espera aquí y
+    // encuentra el que creó la primera.
+    const [opp] = await tx
+      .select({ name: opportunities.name, clientId: opportunities.clientId, status: opportunities.status })
+      .from(opportunities)
+      .where(and(eq(opportunities.id, opportunityId), orgEq(opportunities.organizationId, ctx)))
+      .for('update');
+    // No existe ⇒ 404 (antes salía «no está ganada», un 409 que no era verdad).
+    if (!opp) throw notFound('opportunity');
+    if (opp.status !== 'WON') return null;
 
-  // Idempotencia: ¿ya hay un proyecto de esta oportunidad?
-  const [existing] = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(and(eq(projects.opportunityId, opportunityId), orgEq(projects.organizationId, ctx)));
-  if (existing) return existing.id;
+    // Idempotencia: ¿ya hay un proyecto de esta oportunidad? Si está archivado, se restaura (F-50 #10): llevar a una
+    // ficha archivada, que no sale en ninguna lista, era como no tenerlo, y crear otro lo duplicaba.
+    const [existing] = await tx
+      .select({ id: projects.id, archivedAt: projects.archivedAt })
+      .from(projects)
+      .where(and(eq(projects.opportunityId, opportunityId), orgEq(projects.organizationId, ctx)))
+      .orderBy(sql`${projects.archivedAt} is not null`)
+      .limit(1);
+    if (existing) {
+      if (existing.archivedAt) await restoreRecords(tx, ctx, { entityType: 'project', ids: [existing.id] });
+      return existing.id;
+    }
 
-  const project = await createProject(db, ctx, {
-    name: opp.name,
-    clientId: opp.clientId ?? undefined,
-    opportunityId,
-    // A-1 (ADR-005): si la oportunidad trae cliente, el proyecto nace de tipo CLIENT; si no, INTERNAL
-    // (el invariante "CLIENT exige cliente" rechazaría lo contrario).
-    type: opp.clientId ? 'CLIENT' : 'INTERNAL',
+    const project = await createProject(tx, ctx, {
+      name: opp.name,
+      clientId: opp.clientId ?? undefined,
+      opportunityId,
+      // A-1 (ADR-005): si la oportunidad trae cliente, el proyecto nace de tipo CLIENT; si no, INTERNAL
+      // (el invariante "CLIENT exige cliente" rechazaría lo contrario).
+      type: opp.clientId ? 'CLIENT' : 'INTERNAL',
+    });
+    return project.id;
   });
-  return project.id;
 }

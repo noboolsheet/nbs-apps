@@ -73,7 +73,7 @@ describe('estado de automatizaciones', () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
       expect(await isAutomationEnabled(tx, ctx.organizationId, 'engine.jobs')).toBe(true);
-      await expect(setAutomationStatus(tx, ctx, 'engine.jobs', 'PAUSED')).rejects.toThrow();
+      await expect(setAutomationStatus(tx, ctx, 'engine.jobs', 'PAUSED')).rejects.toMatchObject({ code: 'AUTOMATION_NOT_TOGGLEABLE' });
     });
   });
 
@@ -104,7 +104,7 @@ describe('ejecutar automatización ahora', () => {
   it('sync sin integración conectada → NOT_FOUND', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      await expect(runAutomationNow(tx, ctx, 'sync.notion')).rejects.toThrow();
+      await expect(runAutomationNow(tx, ctx, 'sync.notion')).rejects.toMatchObject({ kind: 'NOT_FOUND' });
     });
   });
 
@@ -130,9 +130,13 @@ describe('ejecutar automatización ahora', () => {
   it('barrido de bandeja se ejecuta inline y devuelve conteo', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
+      // Una procesada (se purga) y una nueva (se queda): antes sólo miraba que `deleted` fuera un número.
+      const base = { organizationId: ctx.organizationId, rawContent: 'x', sourceType: 'MANUAL' };
+      await tx.insert(s.knowledgeInbox).values([{ ...base, status: 'PROCESSED' }, { ...base, status: 'NEW' }]);
       const res = await runAutomationNow(tx, ctx, 'sweep.inbox_purge');
-      expect(res.kind).toBe('sweep');
-      if (res.kind === 'sweep') expect(typeof res.deleted).toBe('number');
+      expect(res).toMatchObject({ kind: 'sweep', deleted: 1 });
+      const left = await tx.select().from(s.knowledgeInbox).where(eq(s.knowledgeInbox.organizationId, ctx.organizationId));
+      expect(left.map((r) => r.status)).toEqual(['NEW']);
     });
   });
 
@@ -148,7 +152,7 @@ describe('ejecutar automatización ahora', () => {
   it('automatización por evento no es ejecutable → error', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      await expect(runAutomationNow(tx, ctx, 'event.notion_push')).rejects.toThrow();
+      await expect(runAutomationNow(tx, ctx, 'event.notion_push')).rejects.toMatchObject({ code: 'AUTOMATION_NOT_RUNNABLE' });
     });
   });
 });

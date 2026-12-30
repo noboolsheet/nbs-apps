@@ -13,6 +13,6 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
   return withContext(async ({ org }) => {
     const { id } = await params;
     parseId(id);
-    return NextResponse.json({ data: await fileQuickNote(getDb(), org, id, await readJson(req)) });
+    return NextResponse.json({ data: await fileQuickNote(getDb(), org, id, await readJson(req)) }, { status: 201 });
   });
 }

@@ -17,11 +17,7 @@ export function GET(_req: Request, { params }: { params: Promise<{ id: string }>
       data,
       meta: {
         readOnly,
-        readOnlyReason: readOnly
-          ? data.knowledgeItemId
-            ? 'Ya revisado y guardado en la biblioteca. Es de solo lectura.'
-            : 'Ya revisado: es de solo lectura. Pulsa «Procesar» para pasarlo a la biblioteca.'
-          : undefined,
+        readOnlyReason: readOnly ? (data.knowledgeItemId ? 'reviewInLibrary' : 'reviewReviewed') : undefined,
       },
     });
   });

@@ -45,7 +45,9 @@ interface ReorderableMeta {
   auditEntity: string;
 }
 
-export const REORDERABLE: Record<string, ReorderableMeta> = {
+// Sin prototipo (F-50 #11): con un objeto normal, `REORDERABLE["constructor"]` existía y el tipo «constructor» pasaba
+// la comprobación y reventaba más abajo con un 500 en vez de un 404.
+export const REORDERABLE: Record<string, ReorderableMeta> = Object.assign(Object.create(null) as Record<string, ReorderableMeta>, {
   strategic_area: {
     table: strategicAreas,
     sort: strategicAreas.sortOrder,
@@ -89,7 +91,7 @@ export const REORDERABLE: Record<string, ReorderableMeta> = {
     parentScope: { table: projects, id: projects.id, org: projects.organizationId },
     auditEntity: 'project_phase',
   },
-};
+});
 
 function meta(entityType: string): ReorderableMeta {
   const m = REORDERABLE[entityType];

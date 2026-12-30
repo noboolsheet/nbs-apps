@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@ct/db';
 import { createInvoice, listInvoices } from '@ct/application';
-import { withContext, readJson, parseId } from '@/lib/api';
+import { withContext, readJson, parseId, parseYear } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,12 +16,7 @@ export function GET(req: Request) {
     const projectId = q.get('projectId') ?? undefined;
     if (clientId) parseId(clientId);
     if (projectId) parseId(projectId);
-    const year = q.get('year') ? Number(q.get('year')) : undefined;
-    const data = await listInvoices(getDb(), org, {
-      clientId,
-      projectId,
-      year: Number.isInteger(year) ? year : undefined,
-    });
+    const data = await listInvoices(getDb(), org, { clientId, projectId, year: parseYear(q.get('year')) });
     return NextResponse.json({ data });
   });
 }

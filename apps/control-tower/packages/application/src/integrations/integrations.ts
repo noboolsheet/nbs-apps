@@ -49,7 +49,10 @@ export async function connectIntegration(
       status: 'CONFIGURED',
       configuration: (input.configuration as object) ?? null,
     })
+    // Dos altas a la vez (F-50 #17, M57): la segunda no duplica; se queda con la que ganó.
+    .onConflictDoNothing({ target: [integrations.organizationId, integrations.provider] })
     .returning();
+  if (!row) return (await getIntegrationByProvider(db, ctx, input.provider))!;
   await recordAudit(db, ctx, { action: 'CONNECT', entityType: 'integration', entityId: row!.id, metadata: { provider: input.provider } });
   return row!;
 }

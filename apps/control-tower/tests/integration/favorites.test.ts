@@ -66,8 +66,8 @@ describe('favoritos (M51)', () => {
       const other = await makeUser(tx, org, 'VIEWER');
       const mine = await createFavorite(tx, me, { path: '/tasks', label: 'Tareas' });
       expect(await listFavorites(tx, other)).toEqual([]);
-      await expect(deleteFavorite(tx, other, mine.id)).rejects.toThrow();
-      await expect(reorderFavorites(tx, other, { ids: [mine.id] })).rejects.toThrow();
+      await expect(deleteFavorite(tx, other, mine.id)).rejects.toMatchObject({ kind: 'NOT_FOUND' });
+      await expect(reorderFavorites(tx, other, { ids: [mine.id] })).rejects.toMatchObject({ kind: 'NOT_FOUND' });
       expect(await listFavorites(tx, me)).toHaveLength(1);
       // Un VIEWER también tiene los suyos: fijar una página no cambia ningún dato.
       await createFavorite(tx, other, { path: '/calendar', label: 'Calendario' });

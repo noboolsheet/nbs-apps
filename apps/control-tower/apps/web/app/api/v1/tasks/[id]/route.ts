@@ -21,12 +21,13 @@ export function GET(_req: Request, { params }: { params: Promise<{ id: string }>
     ]);
     const projClosed = projStatus === 'CLOSED';
     const readOnly = projClosed || !!oppFreeze?.archived || !!oppFreeze?.closed;
+    // Un código, no una frase (F-50 #20): el texto vive en `es.ts` (`panel.lock.<código>`).
     const readOnlyReason = oppFreeze?.archived
-      ? 'La oportunidad está archivada; la tarea es de solo lectura.'
+      ? 'taskOppArchived'
       : oppFreeze?.closed
-        ? 'La oportunidad está cerrada; la tarea es de solo lectura.'
+        ? 'taskOppClosed'
         : projClosed
-          ? 'El proyecto está cerrado; la tarea es de solo lectura.'
+          ? 'taskProjectClosed'
           : undefined;
     return NextResponse.json({ data, meta: { ...sourceMeta(identity), readOnly, readOnlyReason } });
   });

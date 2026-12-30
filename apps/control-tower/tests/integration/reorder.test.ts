@@ -4,6 +4,7 @@ import { getDb, closeDb } from '@ct/db';
 import * as s from '@ct/db/schema';
 import {
   createProject,
+  createClient,
   createDeliverable,
   createStrategicArea,
   createGoal,
@@ -77,9 +78,13 @@ describe('orden manual de listas (E-12)', () => {
   it('rechaza una entidad que no se ordena a mano', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      await expect(
-        reorderRecords(tx, ctx, { entityType: 'client', ids: [crypto.randomUUID(), crypto.randomUUID()] }),
-      ).rejects.toThrow();
+      // Clientes de verdad y el código exacto (F-50 #14): con ids inventados, si `client` entrara en la allowlist el
+      // comando fallaría igual (los ids no existen) y el test seguiría en verde.
+      const a = await createClient(tx, ctx, { name: 'A' });
+      const b = await createClient(tx, ctx, { name: 'B' });
+      await expect(reorderRecords(tx, ctx, { entityType: 'client', ids: [b.id, a.id] })).rejects.toMatchObject({
+        code: 'NOT_REORDERABLE',
+      });
     });
   });
 

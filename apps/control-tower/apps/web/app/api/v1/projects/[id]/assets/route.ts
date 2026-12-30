@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb } from '@ct/db';
+import { getDb, type Database } from '@ct/db';
 import { createAsset, linkProjectAsset, listProjectAssets } from '@ct/application';
 import { withContext, readJson, parseId } from '@/lib/api';
 
@@ -25,11 +25,17 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
     const { id } = await params;
     parseId(id);
     const body = (await readJson(req)) as Record<string, unknown>;
-    const assetId =
-      typeof body.assetId === 'string' && body.assetId
-        ? body.assetId
-        : (await createAsset(getDb(), org, body)).id;
-    await linkProjectAsset(getDb(), org, id, assetId);
+    // En UNA transacción (F-50 #12): si el enlace fallaba (colaboración de otra organización, o ya borrada) el
+    // reutilizable quedaba creado y suelto en el catálogo. Y un `assetId` mal escrito es un 400, no un 500.
+    const assetId = await getDb().transaction(async (raw) => {
+      const tx = raw as unknown as Database;
+      const aid =
+        typeof body.assetId === 'string' && body.assetId
+          ? parseId(body.assetId, 'reutilizable')
+          : (await createAsset(tx, org, body)).id;
+      await linkProjectAsset(tx, org, id, aid);
+      return aid;
+    });
     return NextResponse.json({ data: { id: assetId } }, { status: 201 });
   });
 }

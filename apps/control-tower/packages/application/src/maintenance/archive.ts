@@ -36,6 +36,7 @@ import { isExternallyArchived, TERMINAL_STATUS, TERMINAL_ARCHIVE_AFTER_DAYS } fr
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { isSystemActor, recordAudit } from '../audit/index';
 import { deleteNotesFor } from '../notes/index';
+import { emitOutbox } from '../outbox/index';
 import { archivedByOrigin, mapDbError, notFound } from '../errors';
 import { LIST_LIMIT } from '../list-limit';
 import { logger } from '@ct/shared';
@@ -54,7 +55,9 @@ interface ArchivableMeta {
    */
   nameCol: AnyPgColumn | SQL<string>;
 }
-export const ARCHIVABLE: Record<string, ArchivableMeta> = {
+// Sin prototipo (F-50 #11): con un objeto normal, `ARCHIVABLE["constructor"]` existía y el tipo «constructor» pasaba
+// la comprobación y reventaba más abajo con un 500 en vez de un 404.
+export const ARCHIVABLE: Record<string, ArchivableMeta> = Object.assign(Object.create(null) as Record<string, ArchivableMeta>, {
   task: { table: tasks, nameCol: tasks.title },
   project: { table: projects, nameCol: projects.name },
   deliverable: { table: deliverables, nameCol: deliverables.name },
@@ -80,7 +83,7 @@ export const ARCHIVABLE: Record<string, ArchivableMeta> = {
   invoice: { table: invoices, nameCol: invoices.number },
   fiscal_obligation: { table: fiscalObligations, nameCol: sql`coalesce(${fiscalObligations.label}, ${fiscalObligations.kind})` },
   review_item: { table: reviewItems, nameCol: reviewItems.title },
-};
+});
 
 /** Columnas comunes a toda tabla archivable (todas llevan id/organization_id/archived_at). */
 type ArchivableCols = { id: AnyPgColumn; organizationId: AnyPgColumn; archivedAt: AnyPgColumn };
@@ -368,6 +371,21 @@ export async function deleteRecordTraces(
   entityType: string,
   id: string,
 ): Promise<void> {
+  // Lo que se borra aquí se archiva también en Notion (owner, 2026-12-30, F-50): «Por revisar» es bidireccional y,
+  // si la página seguía allí, el sync la volvía a importar como fila nueva. Se mira ANTES de soltar la identidad.
+  const notionPages = NOTION_ARCHIVE_ON_DELETE.has(entityType)
+    ? await db
+        .select({ pageId: externalIdentities.externalId })
+        .from(externalIdentities)
+        .where(
+          and(
+            orgEq(externalIdentities.organizationId, ctx),
+            eq(externalIdentities.provider, 'NOTION'),
+            eq(externalIdentities.internalType, entityType),
+            eq(externalIdentities.internalId, id),
+          ),
+        )
+    : [];
   await db
     .delete(externalIdentities)
     .where(
@@ -381,7 +399,24 @@ export async function deleteRecordTraces(
     .delete(outboxEvents)
     .where(and(eq(outboxEvents.aggregateType, entityType), eq(outboxEvents.aggregateId, id)));
   await deleteNotesFor(db, ctx, entityType, [id]);
+  // Después de limpiar el outbox del registro (si no, se borraría también este aviso). Lo hace el worker
+  // (`notion.archive`): la página va a la papelera de Notion, de donde se puede recuperar.
+  for (const { pageId } of notionPages) {
+    await emitOutbox(db, {
+      organizationId: ctx.organizationId,
+      eventType: 'notion.archive',
+      aggregateType: 'notion_page',
+      aggregateId: id,
+      payload: { pageId, entityType },
+    });
+  }
 }
+
+/**
+ * Entidades cuyo borrado en CT archiva también su página de Notion. Sólo «Por revisar» (decisión de la owner): en el
+ * resto CT es el dueño y Notion un espejo, y nadie ha pedido que borrar aquí toque lo escrito allí.
+ */
+export const NOTION_ARCHIVE_ON_DELETE: ReadonlySet<string> = new Set(['review_item']);
 
 /**
  * Borrado DEFINITIVO de una fila archivada, con todo lo que hay que llevarse. Devuelve `false` —sin lanzar— si la

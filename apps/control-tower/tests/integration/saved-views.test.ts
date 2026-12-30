@@ -64,7 +64,7 @@ describe('vistas guardadas (M52)', () => {
       const other = await makeUser(tx, org, 'VIEWER');
       const v = await saveView(tx, me, { viewKey: key, name: 'Mía', state: {} });
       expect(await listSavedViews(tx, other, { viewKey: key })).toEqual([]);
-      await expect(deleteSavedView(tx, other, v.id)).rejects.toThrow();
+      await expect(deleteSavedView(tx, other, v.id)).rejects.toMatchObject({ kind: 'NOT_FOUND' });
       // Un VIEWER también guarda las suyas: es una preferencia de interfaz, no un dato.
       await saveView(tx, other, { viewKey: key, name: 'Suya', state: {} });
       await deleteSavedView(tx, me, v.id);

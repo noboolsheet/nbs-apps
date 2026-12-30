@@ -15,7 +15,7 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
 > Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
 > abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
-> E-9a · E-18 · A-7/E-11 · **F-50 del 8 al 20** (sin pedir todavía) y su decisión sobre «Por revisar» en Notion.
+> E-9a · E-18 · A-7/E-11.
 > Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
@@ -1925,7 +1925,7 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
-### F-50 · Lo que quedó sin revisar en F-49 (rutas API, tests por dentro, `system-health`, `identity`, i18n): del 1 al 7 ✅ RESUELTO (2026-12-30) · del 8 al 20 🟡 ABIERTO
+### F-50 · Lo que quedó sin revisar en F-49 (rutas API, tests por dentro, `system-health`, `identity`, i18n): veinte arreglos ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** la revisión de lo que el informe de F-49 dejó como «no revisado», que pidió la owner. Dos agentes
   (las 119 rutas API una a una; los tests de integración por dentro) y a mano `system-health.ts`, `identity.ts` y
@@ -1952,32 +1952,45 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
      los 4 reutilizables con GitHub + Notion salía como «Notion» y dejaba editar nombre, descripción y URL del repo.
   5. **Borrados sin rastros:** `deleteResource`, `deleteLearningItem`, `deleteProjectPhase`, `deleteInboxItem`,
      `purgeProcessedInbox` y `purgeReviewedItems` llaman ya a `deleteRecordTraces` (notas, identidades, envíos
-     pendientes), en la misma transacción que el borrado. **«Por revisar» con página en Notion no se purga:** se
-     conserva y se cuenta (`skipped`, el run sale «con advertencias» y Ajustes lo dice), porque borrarlo aquí hacía
-     que el sync de Notion lo volviera a importar y la retención lo borrara otra vez, sin fin. **Decisión abierta de
-     la owner:** si purgar en CT debe archivar también la página en Notion (archivaría el cuerpo escrito allí).
+     pendientes), en la misma transacción que el borrado. **«Por revisar» con página en Notion: su página se archiva
+     también allí** (decisión de la owner, 2026-12-30). Antes el sync la volvía a importar como fila nueva y la
+     retención la volvía a borrar, sin fin. `deleteRecordTraces` encola `notion.archive` (con el `pageId`) para las
+     entidades de `NOTION_ARCHIVE_ON_DELETE` —sólo `review_item`—, así que vale para los tres caminos de borrado
+     (retención de «Por revisar», purga de archivados y eliminar a mano); el worker hace `PATCH /pages/:id
+     { archived: true }` (papelera de Notion, recuperable; un 404 cuenta como hecho) y respeta la pausa de
+     `event.notion_push`. Primero se probó a conservarlos y avisar; se quitó al decidir la owner.
   6. **Los 500 no se escribían en ningún log.** `errorResponse` (`apps/web/lib/api.ts`) escribe `logger.error` con el
      mensaje, la pila y la causa para lo que va al cliente como «Error interno» (y los `AppError` de tipo INTERNAL).
   7. **El cuerpo decidía dónde iba una tarea creada desde un contexto.** `POST /projects/:id/tasks` y
      `POST /opportunities/:id/tasks` fijan proyecto, oportunidad, `personal` y `parentTaskId` después del cuerpo.
-- **🟡 Sigue abierto (del 8 al 20 del informe):**
-  8. «Outbox pendiente» en Estado del sistema dice siempre «Sí» (`hasPendingOutbox` no filtra por estado).
-  9. Descartar una captura ya PROCESSED la marca DISCARDED (`discardInboxItem` no mira el estado).
-  10. «Crear colaboración desde la oportunidad»: 409 en vez de 404 si no existe; dos pestañas crean dos (sin índice
-      único); lleva a una colaboración archivada.
-  11. 500 en vez de 400: ids sin `parseId` en favoritos, vistas guardadas, historial y documentos; `?year=1e10`;
-      `entityType: "constructor"` en archivar/restaurar/purgar (`Object.hasOwn`).
-  12. Alta de reutilizable desde proyecto en dos pasos sin transacción; `assetId` sin validar.
-  13. Los handlers reales del outbox del worker no tienen test (volver a `return` en vez de `OutboxDeferred` no
-      pondría nada en rojo).
-  14. Tests que no prueban lo que dicen: `reorder` (falla por otro motivo), tres que sólo miran la forma.
-  15. Tests de Inicio que calculan «hoy» en UTC (coinciden porque la organización de prueba no tiene zona).
-  16. Escrituras sin `requireCan`: reintentar/descartar envíos y lanzar un sync (latente: sólo hay una usuaria).
-  17. `provider` de integración como texto libre y sin UNIQUE (org, provider).
-  18. El aviso de «worker parado» mira sólo la cola de jobs; los barridos no pasan por ella.
-  19. «Decided at» a Notion recortado en UTC (`isoDate`).
-  20. Altas que responden 200 en vez de 201; `readOnlyReason` en castellano desde cuatro rutas (fuera de `es.ts`);
-      una decena de `rejects.toThrow()` sin código.
+- **Del 8 al 20 (misma fecha):**
+  8. **«Outbox pendiente» decía siempre «Sí».** `getSystemHealth` cuenta sólo PENDING/PROCESSING.
+  9. **Descartar una captura ya procesada** la pasaba a DISCARDED (y la purga se llevaba la fila de la que la
+     Biblioteca enlaza su origen). `discardInboxItem` sólo toca lo no resuelto; si no, `INBOX_ALREADY_RESOLVED`.
+  10. **Crear la colaboración de una oportunidad:** 404 si no existe (antes 409 «no ganada»); en una transacción con
+      la oportunidad bloqueada (`FOR UPDATE`), así dos pestañas no crean dos; y si la que había está archivada, se
+      **restaura** (con su cascada) en vez de llevar a una ficha que no sale en ninguna lista.
+  11. **400 en vez de 500:** `parseId` en favoritos, vistas guardadas, historial y documentos; `parseYear`
+      (`lib/api.ts`, 2000–2100) en facturas y calendario fiscal; `ARCHIVABLE` y `REORDERABLE` **sin prototipo**
+      (`Object.create(null)`), así que `"constructor"` es un tipo desconocido y no un 500.
+  12. **Reutilizable desde colaboración** en una sola transacción (crear + enlazar) y `assetId` validado.
+  13. **Handlers del outbox del worker con test:** salieron a `apps/worker/src/outbox-handlers.ts`
+      (`makeOutboxRegistry(env, log, notion?)`); `automation.test.ts` comprueba que con la pausa los tres aplazan.
+      Probado poniendo el `return` de F-48: el test se pone en rojo.
+  14. **Tests que no probaban lo que decían:** `reorder` (clientes reales y `NOT_REORDERABLE`), barrido de bandeja
+      (borra 1 de 2), `getSystemHealth` (pendiente sí/no y señal de vida por barrido) y la subtarea purgada.
+  15. **«Hoy» de los tests de Inicio** en la zona de la organización: `home` y `review-f49` crean la organización
+      con `Europe/Rome` y calculan el día con ella.
+  16. **Permisos:** reintentar/descartar envíos y lanzar un sync piden `write`; borrar una captura, `delete`.
+      Borrar una nota sigue en `write` a propósito: sólo puede borrarla quien la escribió.
+  17. **Proveedor de integración cerrado** (`INTEGRATION_PROVIDER`, migración **M57** `0041`): CHECK + índice único
+      (organización, proveedor); la API valida con el enum y dos altas a la vez se quedan en una.
+  18. **Señal de vida del worker:** lo más reciente de jobs, `automation_runs` y envíos del outbox.
+  19. **«Decided at» a Notion** con el instante completo (antes el día en UTC: una aprobación a las 00:30 de Roma
+      salía del día anterior).
+  20. **Altas con 201** (notas rápidas, archivarlas, favoritos); `readOnlyReason` viaja como **código** y el panel lo
+      traduce (`panel.lock.<código>` en `es.ts`); los `rejects.toThrow()` listados piden ya su código.
+      Se dejan a 200 a propósito: guardar una vista (crea o actualiza) y generar el calendario fiscal (idempotente).
 - **Sin comprobar:** el tipo de evento de Calendar («ubicación de trabajo»), porque la caché no lo guarda; unas 60
   rutas finas de PATCH/POST revisadas por muestreo.
 

@@ -24,7 +24,7 @@ import { SourceBadge } from './source-badge';
 import { ExternalSourceLink } from './external-source-link';
 import { RecordHistory } from './record-history';
 import { RecordNotes } from './record-notes';
-import { t } from '@/lib/i18n';
+import { t, type MessageKey } from '@/lib/i18n';
 import { formatDateTime } from '@/lib/i18n/format';
 
 /**
@@ -235,7 +235,10 @@ export function RecordPanel() {
         setMirrors((json.meta?.mirrors as Mirror[] | undefined) ?? []);
         setLockedMeta({
           locked: json.meta?.readOnly === true,
-          reason: json.meta?.readOnlyReason as string | undefined,
+          // La API manda un código (F-50 #20); el texto es de la interfaz.
+          reason: json.meta?.readOnlyReason
+            ? t(`panel.lock.${json.meta.readOnlyReason as string}` as MessageKey)
+            : undefined,
         });
       })
       .finally(() => {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@ct/db';
 import { listDocuments, createDocument } from '@ct/application';
-import { withContext, readJson } from '@/lib/api';
+import { withContext, readJson, parseId } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +10,8 @@ export function GET(req: Request) {
     const url = new URL(req.url);
     const projectId = url.searchParams.get('projectId') ?? undefined;
     const clientId = url.searchParams.get('clientId') ?? undefined;
+    if (projectId) parseId(projectId);
+    if (clientId) parseId(clientId);
     const data = await listDocuments(getDb(), org, { projectId, clientId });
     return NextResponse.json({ data });
   });

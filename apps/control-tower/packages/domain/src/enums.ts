@@ -90,6 +90,8 @@ export const PORTFOLIO_ITEM_VISIBILITY = ['INTERNAL', 'PRIVATE', 'PUBLISHABLE'] 
 
 // Infrastructure
 export const INTEGRATION_STATUS = ['CONFIGURED', 'ACTIVE', 'ERROR', 'DISABLED'] as const; // §26
+/** Proveedores que el worker sabe sincronizar (F-50 #17, M57): el job es `integration.<provider>.sync`. */
+export const INTEGRATION_PROVIDER = ['TWENTY', 'NOTION', 'GITHUB', 'GDRIVE', 'GCALENDAR'] as const;
 /** F-16 — resultado de una ejecución de sync. WARNINGS = terminó, pero saltó registros (resiliencia F-13). */
 export const SYNC_RUN_STATUS = ['COMPLETED', 'COMPLETED_WITH_WARNINGS', 'FAILED'] as const;
 // Pagos (sección Pagos). Dirección del dinero y estado de cobro/pago.

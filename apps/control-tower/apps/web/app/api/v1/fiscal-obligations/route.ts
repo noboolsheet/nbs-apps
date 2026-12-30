@@ -1,15 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@ct/db';
 import { createFiscalObligation, listFiscalObligations } from '@ct/application';
-import { withContext, readJson } from '@/lib/api';
+import { withContext, readJson, parseYear } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
 /** Calendario fiscal (MariFer, M49). `?year=` lo acota a un año fiscal. */
 export function GET(req: Request) {
   return withContext(async ({ org }) => {
-    const y = Number(new URL(req.url).searchParams.get('year'));
-    const data = await listFiscalObligations(getDb(), org, { year: Number.isInteger(y) && y > 0 ? y : undefined });
+    const data = await listFiscalObligations(getDb(), org, { year: parseYear(new URL(req.url).searchParams.get('year')) });
     return NextResponse.json({ data });
   });
 }

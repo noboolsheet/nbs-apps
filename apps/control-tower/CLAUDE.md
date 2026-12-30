@@ -401,8 +401,10 @@ IDs de las DBs de Notion en `configuration.databases.<key>` y el `folderId` de D
 SYSTEM/sync → no hay bucles) y sólo para entidades del set `NOTION_MIRRORED` (`packages/application/src/audit/index.ts`).
 
 **Automatizaciones por evento (Fase 6, sin constructor visual — ERRATA-009):** handlers de código sobre el **Outbox
-transaccional** (`emitOutbox` en la misma tx que el cambio). Hoy los handlers son `notion.push` y `twenty.push`,
-registrados en `outboxRegistry` del worker. **Un handler que no puede trabajar ahora** (su automatización en pausa)
+transaccional** (`emitOutbox` en la misma tx que el cambio). Hoy los handlers son `notion.push`, `notion.archive` y
+`twenty.push`, en **`apps/worker/src/outbox-handlers.ts`** (`makeOutboxRegistry`, con test en `automation.test.ts`).
+`notion.archive` lo encola `deleteRecordTraces` al borrar una entidad de `NOTION_ARCHIVE_ON_DELETE` (sólo
+`review_item`, decisión de la owner 2026-12-30): su página va a la papelera de Notion. **Un handler que no puede trabajar ahora** (su automatización en pausa)
 lanza `OutboxDeferred`: el evento vuelve a PENDING sin gastar intento. Nunca hagas `return` en ese caso, que lo marca
 PROCESSED y el cambio se pierde (F-48). Y un job lanzado a mano lleva `payload.manual` y se salta la pausa. **La de «oportunidad ganada → crear proyecto» se ELIMINÓ (owner
 2026-12-27):** estaba suspendida desde el 2026-09-27; CT sólo **propone** la colaboración (aviso en Inicio + botón en la

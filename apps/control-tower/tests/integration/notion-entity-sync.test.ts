@@ -67,6 +67,10 @@ class FixtureNotion implements NotionDataSource {
     this.store.push(page);
     return page;
   }
+  archived: string[] = [];
+  async archivePage(pageId: string): Promise<void> {
+    this.archived.push(pageId);
+  }
   async updatePage(pageId: string, properties: Record<string, unknown>): Promise<NotionPage> {
     this.updatedCalls++;
     const p = this.store.find((x) => x.id === pageId);
