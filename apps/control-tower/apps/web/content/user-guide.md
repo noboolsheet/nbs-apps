@@ -44,7 +44,7 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 
   Inicio es sólo lectura salvo «Completar» y reprogramar una tarea vencida.
 - **Calendario** — todo lo que tiene fecha en un solo sitio:
-  - los **eventos de Google Calendar**, de un mes atrás a tres meses adelante;
+  - los **eventos de Google Calendar**, de un mes atrás a tres meses adelante (sin las marcas de «ubicación de trabajo»: Oficina, Casa…, que no son citas);
   - y de Control Tower: **tareas**, **vencimientos fiscales**, **fines de contrato** y **cobros de facturas**.
 
   Cuatro vistas: **Mes**, **Semana** y **Día** (por horas, con lo que no tiene hora en una franja arriba, los

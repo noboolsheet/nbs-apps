@@ -198,7 +198,9 @@ Commits: 0.1 · 0.2–0.4 · 0.5–0.6 · 0.7–0.8 · 0.9–0.11 · 0.12–0.13
 ## Fase 11 — hecho (2026-12-30) · plan completo
 
 **Cómo se valida:** `node scripts/uiux-validate.mjs '<cookie>' <carpeta> [a11y|objectives|all]`, con la web levantada
-y una organización de prueba (nunca la real: crea una tarea). Hace tres cosas:
+y una organización de prueba (nunca la real: crea una tarea). **`bash scripts/uiux-run.sh [carpeta] [modo]`** (F-51)
+lo hace todo de una vez: arranca la web construida en el 4290, crea esa organización con datos para los objetivos, lo
+pasa y la borra al salir. Hace tres cosas:
 - pasa **axe-core** (WCAG 2.0/2.1/2.2 A y AA) por las 22 secciones en claro y en oscuro, por cinco en móvil
   (390 × 844) y por tres en tablet (820 × 1180), más el panel lateral;
 - comprueba lo que axe no ve: que el foco entra en cada diálogo, que Esc lo cierra y que el foco vuelve a su sitio,

@@ -462,9 +462,11 @@ describe('projects use cases', () => {
       const first = p.statusSummaryAt!;
       const same = await updateProject(tx, ctx, p.id, { statusSummary: 'A', nextAction: 'x' });
       expect(same.statusSummaryAt!.getTime()).toBe(first.getTime());
+      // Fecha vieja a propósito: en la misma transacción `now()` no avanza, y «>=» pasaba aunque no se actualizara.
+      await tx.update(s.projects).set({ statusSummaryAt: new Date('2020-01-01') }).where(eq(s.projects.id, p.id));
       const changed = await updateProject(tx, ctx, p.id, { statusSummary: 'B' });
       expect(changed.statusSummary).toBe('B');
-      expect(changed.statusSummaryAt!.getTime()).toBeGreaterThanOrEqual(first.getTime());
+      expect(changed.statusSummaryAt!.getTime()).toBeGreaterThan(new Date('2020-01-01').getTime());
       const cleared = await updateProject(tx, ctx, p.id, { statusSummary: null });
       expect(cleared.statusSummaryAt).toBeNull();
     });

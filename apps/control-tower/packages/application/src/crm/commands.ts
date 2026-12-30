@@ -1,4 +1,5 @@
 import { and, eq, lt, isNull, isNotNull, inArray } from 'drizzle-orm';
+import { AppError } from '@ct/shared';
 import type { Database } from '@ct/db';
 import { clients, contacts, opportunities } from '@ct/db/schema';
 import {
@@ -107,6 +108,15 @@ export async function updateContact(db: Database, ctx: OrgContext, id: string, i
   // ADR-009: mismo bloqueo que en cliente para los contactos que llegan de Twenty (person).
   await assertNotEditingOwnedFields(db, ctx, 'contact', id, data);
   if (data.clientId) await assertBelongs(db, ctx, clients, data.clientId, 'client');
+  // Como en el alta (F-50): un contacto sin nombre, apellido ni email no se distingue de nada en ninguna lista.
+  const pick = (k: 'firstName' | 'lastName' | 'email') => (k in data ? data[k] : current[k]);
+  if (!pick('firstName') && !pick('lastName') && !pick('email')) {
+    throw new AppError({
+      code: 'CONTACT_NEEDS_IDENTITY',
+      kind: 'VALIDATION',
+      message: 'Se requiere al menos nombre, apellido o email',
+    });
+  }
   try {
     return await db.transaction(async (tx) => {
       const [row] = await tx

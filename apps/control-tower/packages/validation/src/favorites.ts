@@ -8,7 +8,8 @@ const internalPath = z
   .string()
   .trim()
   .max(300)
-  .regex(/^\/(?!\/)\S*$/, 'La ruta tiene que ser una página de Control Tower.');
+  // Sin barras invertidas (F-50): el navegador lee `/\otro.sitio` como `//otro.sitio`, que sale de Control Tower.
+  .regex(/^\/(?![/\\])[^\s\\]*$/, 'La ruta tiene que ser una página de Control Tower.');
 
 export const createFavoriteSchema = z.object({
   path: internalPath,

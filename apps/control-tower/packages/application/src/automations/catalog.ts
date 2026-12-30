@@ -308,5 +308,7 @@ export const AUTOMATION_BY_KEY: Record<string, AutomationSpec> = Object.fromEntr
 );
 
 export function getAutomationSpec(key: string): AutomationSpec | undefined {
-  return AUTOMATION_BY_KEY[key];
+  // `Object.hasOwn` (F-50): con un índice normal, «constructor» o «__proto__» devolvían algo que no es una
+  // automatización y el error salía como 400 «La automatización undefined…» en vez de 404.
+  return Object.hasOwn(AUTOMATION_BY_KEY, key) ? AUTOMATION_BY_KEY[key] : undefined;
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { z } from '@ct/validation';
+import { z, parseYearParam } from '@ct/validation';
 import { AppError, isAppError, toClientError, HTTP_STATUS_BY_KIND, logger } from '@ct/shared';
 import { withQueryStats } from '@ct/db';
 import { requireCurrentContext, type CurrentContext } from './auth-context';
@@ -128,14 +128,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * avería del servidor: 400 dice la verdad, y de paso deja de gastar una consulta y de ensuciar el log de
  * errores con ruido que no lo es.
  */
-/**
- * Año de un `?year=`, o `undefined` si no es un año razonable (F-50 #11). `Number.isInteger(1e10)` es cierto, y un año
- * así revienta `Date` en la consulta con un 500. El mismo rango que usa la página de MariFer.
- */
-export function parseYear(raw: string | null | undefined): number | undefined {
-  const y = Number(raw);
-  return raw && Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : undefined;
-}
+/** Año de un `?year=` (F-50 #11); ver `parseYearParam`. */
+export const parseYear = parseYearParam;
 
 export function parseId(id: string, entity = 'registro'): string {
   if (!UUID_RE.test(id)) {

@@ -1,11 +1,13 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Database, DbOrTx } from '@ct/db';
-import { notes, users } from '@ct/db/schema';
+import { notes, users, projectPhases, projects, knowledgeInbox } from '@ct/db/schema';
+import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { createNoteSchema, updateNoteSchema } from '@ct/validation';
 import { AppError } from '@ct/shared';
 import { requireCan, can, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit } from '../audit/index';
 import { mapDbError, notFound } from '../errors';
+import { ARCHIVABLE } from '../maintenance/archive';
 
 /**
  * E-15 — **notas por registro**. Responde a «qué hablamos», que es lo que el historial (`change_events`,
@@ -94,10 +96,37 @@ export async function listNotes(
   return rows.map((r) => ({ ...r, mine: r.authorId === ctx.userId }));
 }
 
+/**
+ * El registro al que se cuelga la nota existe y es de la organización (F-50): con un id inventado se creaba una nota
+ * que no se ve desde ninguna pantalla. La tabla sale de `ARCHIVABLE`; las dos que no son archivables, a mano.
+ */
+async function assertTargetExists(db: Database, ctx: OrgContext, entityType: string, entityId: string): Promise<void> {
+  let found: unknown[];
+  if (entityType === 'project_phase') {
+    // Sin `organization_id`: se acota por su colaboración.
+    found = await db
+      .select({ id: projectPhases.id })
+      .from(projectPhases)
+      .innerJoin(projects, eq(projects.id, projectPhases.projectId))
+      .where(and(eq(projectPhases.id, entityId), orgEq(projects.organizationId, ctx)));
+  } else {
+    const table = (entityType === 'knowledge_inbox' ? knowledgeInbox : ARCHIVABLE[entityType]?.table) as
+      | (PgTable & { id: AnyPgColumn; organizationId: AnyPgColumn })
+      | undefined;
+    if (!table) throw notFound(entityType);
+    found = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(and(eq(table.id, entityId), orgEq(table.organizationId, ctx)));
+  }
+  if (found.length === 0) throw notFound(entityType);
+}
+
 export async function createNote(db: Database, ctx: OrgContext, input: unknown): Promise<NoteRow> {
   requireCan(ctx.role, 'write');
   const data = createNoteSchema.parse(input);
   assertTarget(data.entityType);
+  await assertTargetExists(db, ctx, data.entityType, data.entityId);
   try {
     return await db.transaction(async (tx) => {
       const [row] = await tx
@@ -143,7 +172,7 @@ export async function updateNote(db: Database, ctx: OrgContext, id: string, inpu
         entityId: id,
         metadata: { targetType: current.entityType, targetId: current.entityId },
       });
-      return { ...row!, authorId: row!.createdByUserId, authorName: null, mine: true };
+      return { ...row!, authorId: row!.createdByUserId, authorName: null, mine: row!.createdByUserId === ctx.userId }; // un ADMIN edita la de otra (F-50)
     });
   } catch (e) {
     throw mapDbError(e, { entity: 'note' });

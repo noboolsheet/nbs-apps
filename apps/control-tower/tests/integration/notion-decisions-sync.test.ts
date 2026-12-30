@@ -124,4 +124,20 @@ describe('notion decisions sync (fixture, bidireccional)', () => {
       expect(decisions).toHaveLength(2); // sin duplicados
     });
   });
+
+  it('«Decided at» viaja con la hora, no con el día en UTC (F-50 #19)', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const d = await createDecision(tx, ctx, { title: 'De madrugada', decision: 'sí', status: 'APPROVED' });
+      // 00:30 en Roma = 23:30 UTC del día anterior: con el día en UTC salía en Notion el 31, no el 1.
+      const at = new Date('2026-12-31T23:30:00Z');
+      await tx.update(s.decisions).set({ decidedAt: at }).where(eq(s.decisions.id, d.id));
+      const fx = new FixtureNotion([]);
+      // Sólo se envían las propiedades que la base de Notion declara.
+      fx.retrieveDatabase = async () => ({ titlePropName: 'Name', propertyTypes: { 'Decided at': 'date' } });
+      await syncNotionDecisions(tx, ctx, fx, DB_ID);
+      const page = fx.store.find((p) => JSON.stringify(p.properties).includes('De madrugada'))!;
+      expect((page.properties['Decided at'] as { date: { start: string } }).date.start).toBe(at.toISOString());
+    });
+  });
 });

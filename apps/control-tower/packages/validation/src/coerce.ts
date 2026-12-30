@@ -14,3 +14,12 @@ export const dateInput = () => filled.pipe(z.coerce.date());
 export function numberInput<T extends z.ZodTypeAny>(inner: T) {
   return z.union([z.string().trim().min(1), z.number()]).pipe(inner);
 }
+
+/**
+ * Año de un parámetro de URL (`?year=`), o `undefined` si no es un año razonable (F-50 #11). `Number.isInteger(1e10)`
+ * es cierto, y un año así revienta `Date` en la consulta con un 500. El mismo rango que usa la página de MariFer.
+ */
+export function parseYearParam(raw: string | null | undefined): number | undefined {
+  const y = Number(raw);
+  return raw && Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : undefined;
+}

@@ -147,7 +147,7 @@ describe('portfolio use cases', () => {
       expect(listed!.projectName).toBe('P');
       const got = await getPortfolioItem(tx, ctx, item.id);
       expect(got.coverImage).toBe('data:image/jpeg;base64,AAAA');
-      await expect(updatePortfolioItem(tx, ctx, item.id, { coverImage: 'https://ejemplo.com/a.png' })).rejects.toBeTruthy();
+      await expect(updatePortfolioItem(tx, ctx, item.id, { coverImage: 'https://ejemplo.com/a.png' })).rejects.toMatchObject({ name: 'ZodError' });
     });
   });
 

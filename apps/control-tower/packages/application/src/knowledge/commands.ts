@@ -249,7 +249,15 @@ export async function createKnowledgeItem(db: Database, ctx: OrgContext, input: 
     return await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(knowledgeItems)
-        .values({ organizationId: ctx.organizationId, createdByUserId: creatorId(ctx), ...data })
+        .values({
+          organizationId: ctx.organizationId,
+          createdByUserId: creatorId(ctx),
+          ...data,
+          // Lo que nace ya revisado o aprobado lleva su fecha (F-50), como al cambiarle el estado: todo lo que entra
+          // desde «Por revisar» salía con «Aprobado el» vacío.
+          reviewedAt: data.status === 'REVIEW' || data.status === 'APPROVED' ? new Date() : null,
+          approvedAt: data.status === 'APPROVED' ? new Date() : null,
+        })
         .returning();
       await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'knowledge_item', entityId: row!.id });
       return row!;

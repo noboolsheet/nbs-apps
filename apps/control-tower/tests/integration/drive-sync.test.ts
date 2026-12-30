@@ -82,6 +82,23 @@ describe('drive sync (fixture)', () => {
       expect(docs.map((d) => d.name)).toContain('Propuesta v2.pdf');
     });
   });
+  it('guarda la carpeta y la fecha de modificación (M54), y las actualiza al moverse el fichero', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const data: DriveRawFile[] = [
+        { id: 'f1', name: 'A.pdf', mimeType: 'application/pdf', folderPath: 'Clientes/Tempsa', modifiedTime: '2026-12-01T10:00:00.000Z' },
+      ];
+      await syncDrive(tx, ctx, new DriveAdapter(new FixtureDrive(data)));
+      const get = async () => (await tx.select().from(s.documents).where(eq(s.documents.organizationId, ctx.organizationId)))[0]!;
+      expect(await get()).toMatchObject({ folderPath: 'Clientes/Tempsa' });
+      expect((await get()).modifiedAt?.toISOString()).toBe('2026-12-01T10:00:00.000Z');
+      data[0] = { ...data[0]!, folderPath: 'Archivo', modifiedTime: '2026-12-20T08:00:00.000Z' };
+      await syncDrive(tx, ctx, new DriveAdapter(new FixtureDrive(data)));
+      expect(await get()).toMatchObject({ folderPath: 'Archivo' });
+      expect((await get()).modifiedAt?.toISOString()).toBe('2026-12-20T08:00:00.000Z');
+    });
+  });
+
   // M40: antes se BORRABA el documento (irreversible, y sin guardia si el pull venía vacío). Ahora se archiva.
   it('un fichero que sale de la carpeta se archiva, y si vuelve se restaura', async () => {
     await inRollback(async (tx) => {

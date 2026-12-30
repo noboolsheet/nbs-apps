@@ -116,7 +116,8 @@ pintar anillo. Las primitivas `Button` y `fieldCls` declaran además su
 ## Accesibilidad y responsive (fase 11 del plan UI/UX, 2026-12-30)
 - **La validación es un script**: `node scripts/uiux-validate.mjs '<cookie>' <carpeta>` pasa axe (WCAG 2.2 AA) por
   todas las secciones en claro, oscuro, móvil y tablet, comprueba el foco de los diálogos y mide los objetivos del §20.
-  **Pásalo al tocar el shell, una primitiva o un color**: a cero incidencias es como se dejó.
+  **Pásalo al tocar el shell, una primitiva o un color**: a cero incidencias es como se dejó. Con
+  `bash scripts/uiux-run.sh` corre contra una organización de prueba que se crea y se borra sola.
 - **Reducción de movimiento**: una regla global en `globals.css` deja a ~0 toda transición y animación cuando el
   sistema lo pide. Un `motion-reduce:` en un componente ya no hace falta, aunque no estorba.
 - **Objetivos táctiles**: ≥ 24 × 24 o con espacio alrededor (2.5.8). En la barra lateral, filas de 32 px.

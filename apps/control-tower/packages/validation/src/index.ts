@@ -18,3 +18,4 @@ export * from './contracts';
 export * from './finance';
 export * from './favorites';
 export * from './saved-views';
+export { parseYearParam } from './coerce';

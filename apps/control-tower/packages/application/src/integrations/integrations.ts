@@ -5,6 +5,7 @@ import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit } from '../audit/index';
 import { checkIntegrationConfiguration } from '@ct/domain';
 import { invalidIntegrationConfiguration, mapDbError, notFound } from '../errors';
+import { enqueueJob } from '../jobs/index';
 
 /** Gestión de integraciones configuradas (doc 5 §26). Secretos en env, NUNCA en `configuration`. */
 
@@ -38,6 +39,8 @@ export async function connectIntegration(
       .set({ displayName: input.displayName, configuration: (input.configuration as object) ?? existing.configuration, status: 'CONFIGURED', updatedAt: new Date() })
       .where(eq(integrations.id, existing.id))
       .returning();
+    // Reconectar también deja huella (F-50): antes sólo la primera conexión.
+    await recordAudit(db, ctx, { action: 'CONNECT', entityType: 'integration', entityId: existing.id, metadata: { provider: input.provider, reconnected: true } });
     return row!;
   }
   const [row] = await db
@@ -92,36 +95,38 @@ export async function disconnectIntegration(db: Database, ctx: OrgContext, id: s
     .where(and(eq(integrations.id, id), orgEq(integrations.organizationId, ctx)));
   if (!existing) throw notFound('integration');
 
-  if (existing.provider === 'GCALENDAR') {
-    await db
-      .delete(calendarEvents)
-      .where(and(orgEq(calendarEvents.organizationId, ctx), eq(calendarEvents.provider, 'GCALENDAR')));
-  }
-
   try {
-    await db
-      .update(syncRuns)
-      .set({ integrationId: null })
-      .where(and(orgEq(syncRuns.organizationId, ctx), eq(syncRuns.integrationId, existing.id)));
-    await db.delete(integrations).where(eq(integrations.id, existing.id));
-    // Los syncs que esperaban en la cola ya no tienen a qué sincronizar (F-49 #7). El worker también lo comprueba
-    // al empezar, para el que ya estuviera en marcha.
-    await db
-      .update(jobs)
-      .set({ status: 'CANCELLED', updatedAt: new Date() })
-      .where(
-        and(
-          orgEq(jobs.organizationId, ctx),
-          eq(jobs.jobType, `integration.${existing.provider.toLowerCase()}.sync`),
-          eq(jobs.status, 'PENDING'),
-        ),
-      );
+    // Todo o nada (F-50): antes, si el DELETE de la integración fallaba, la caché del calendario ya estaba borrada.
+    await db.transaction(async (tx) => {
+      if (existing.provider === 'GCALENDAR') {
+        await tx
+          .delete(calendarEvents)
+          .where(and(orgEq(calendarEvents.organizationId, ctx), eq(calendarEvents.provider, 'GCALENDAR')));
+      }
+      await tx
+        .update(syncRuns)
+        .set({ integrationId: null })
+        .where(and(orgEq(syncRuns.organizationId, ctx), eq(syncRuns.integrationId, existing.id)));
+      await tx.delete(integrations).where(eq(integrations.id, existing.id));
+      // Los syncs que esperaban en la cola ya no tienen a qué sincronizar (F-49 #7). El worker también lo comprueba
+      // al empezar, para el que ya estuviera en marcha.
+      await tx
+        .update(jobs)
+        .set({ status: 'CANCELLED', updatedAt: new Date() })
+        .where(
+          and(
+            orgEq(jobs.organizationId, ctx),
+            eq(jobs.jobType, `integration.${existing.provider.toLowerCase()}.sync`),
+            eq(jobs.status, 'PENDING'),
+          ),
+        );
+      await recordAudit(tx, ctx, { action: 'DISCONNECT', entityType: 'integration', entityId: existing.id, metadata: { provider: existing.provider } });
+    });
   } catch (e) {
     // Si mañana aparece otra FK hacia `integrations`, que al menos el fallo diga de qué va en vez de
     // devolver un 500 sin texto: eso es lo que hizo falta depurar esto a mano.
     throw mapDbError(e, { entity: 'integration' });
   }
-  await recordAudit(db, ctx, { action: 'DISCONNECT', entityType: 'integration', entityId: existing.id, metadata: { provider: existing.provider } });
   return { id: existing.id, provider: existing.provider };
 }
 
@@ -147,4 +152,22 @@ export async function updateIntegrationConfiguration(db: Database, ctx: OrgConte
   if (!row) throw notFound('integration');
   await recordAudit(db, ctx, { action: 'UPDATE', entityType: 'integration', entityId: id, metadata: { configuration: true } });
   return row;
+}
+
+/**
+ * «Sincronizar ahora»: encola el sync de una integración, marcado como manual (se salta la pausa de su
+ * automatización). Es una escritura (F-50 #16): un VIEWER no lanza syncs.
+ */
+export async function requestIntegrationSync(db: Database, ctx: OrgContext, id: string) {
+  requireCan(ctx.role, 'write');
+  const [integration] = await db
+    .select({ id: integrations.id, provider: integrations.provider })
+    .from(integrations)
+    .where(and(eq(integrations.id, id), orgEq(integrations.organizationId, ctx)));
+  if (!integration) throw notFound('integration');
+  return enqueueJob(db, {
+    jobType: `integration.${integration.provider.toLowerCase()}.sync`,
+    payload: { organizationId: ctx.organizationId, integrationId: id, manual: true },
+    organizationId: ctx.organizationId,
+  });
 }

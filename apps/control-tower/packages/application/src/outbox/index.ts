@@ -3,7 +3,7 @@ import type { Database, DbOrTx } from '@ct/db';
 import { outboxEvents } from '@ct/db/schema';
 import { logger } from '@ct/shared';
 import { STUCK_STALE_MS } from '../jobs/index';
-import { orgEq, type OrgContext } from '../auth/index';
+import { orgEq, requireCan, type OrgContext } from '../auth/index';
 
 /**
  * Transactional Outbox (doc 3 §3A.5, doc 4 §15). `emitOutbox` se inserta DENTRO de la misma
@@ -237,14 +237,15 @@ export function listFailedOutbox(db: Database, organizationId: string, limit = 2
  * Reencola un envío fallido (attempts a 0, disponible ya). Para el botón «Reintentar»: arreglas la causa en el
  * sistema externo y vuelves a lanzarlo sin tocar la base de datos a mano.
  */
-export async function retryFailedOutbox(db: Database, organizationId: string, id: string): Promise<boolean> {
+export async function retryFailedOutbox(db: Database, ctx: OrgContext, id: string): Promise<boolean> {
+  requireCan(ctx.role, 'write'); // F-50 #16: un VIEWER no reenvía
   const rows = await db
     .update(outboxEvents)
     .set({ status: 'PENDING', attempts: 0, availableAt: new Date(), lastError: null })
     .where(
       and(
         eq(outboxEvents.id, id),
-        eq(outboxEvents.organizationId, organizationId),
+        orgEq(outboxEvents.organizationId, ctx),
         eq(outboxEvents.status, 'FAILED'),
       ),
     )
@@ -270,14 +271,15 @@ export function listOutboxForExport(db: Database, ctx: OrgContext, limit = 5000)
  * sistema externo). No se borra —queda el registro de que ocurrió y su motivo— pero deja de contar como pendiente:
  * desaparece de los avisos y el pull vuelve a poder actualizar esa entidad desde el origen.
  */
-export async function discardFailedOutbox(db: Database, organizationId: string, id: string): Promise<boolean> {
+export async function discardFailedOutbox(db: Database, ctx: OrgContext, id: string): Promise<boolean> {
+  requireCan(ctx.role, 'write'); // F-50 #16: un VIEWER no descarta
   const rows = await db
     .update(outboxEvents)
     .set({ status: 'DISCARDED', processedAt: new Date() })
     .where(
       and(
         eq(outboxEvents.id, id),
-        eq(outboxEvents.organizationId, organizationId),
+        orgEq(outboxEvents.organizationId, ctx),
         eq(outboxEvents.status, 'FAILED'),
       ),
     )

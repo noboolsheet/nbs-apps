@@ -89,8 +89,9 @@ describe('favoritos (M51)', () => {
   it('sólo acepta páginas de Control Tower: nada que lleve fuera', async () => {
     await inRollback(async (tx) => {
       const me = await makeUser(tx, await makeOrg(tx));
-      for (const path of ['//evil.example', 'https://evil.example', 'crm', '/con espacio']) {
-        await expect(createFavorite(tx, me, { path, label: 'x' }), path).rejects.toThrow();
+      // `/\\evil.example`: el navegador lo lee como `//evil.example` (F-50).
+      for (const path of ['//evil.example', 'https://evil.example', 'crm', '/con espacio', '/\\evil.example']) {
+        await expect(createFavorite(tx, me, { path, label: 'x' }), path).rejects.toMatchObject({ name: 'ZodError' });
       }
     });
   });

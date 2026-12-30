@@ -20,7 +20,9 @@ const sectorLabel = z.string().trim().min(1).max(60); // sector/dominio (etiquet
 export const captureKnowledgeSchema = z.object({
   title: z.string().trim().max(300).optional(),
   rawContent: z.string().trim().min(1).max(20000),
-  sourceType: z.string().trim().min(1).max(60).default('MANUAL'),
+  // 80, como el nombre de un canal de la Bandeja (F-50): el webhook lo usa de origen, y con 60 un canal de 61–80
+  // caracteres rechazaba TODAS sus capturas con 400. La columna es `varchar` sin límite.
+  sourceType: z.string().trim().min(1).max(80).default('MANUAL'),
   sourceUrl: optionalUrl,
   sourceExternalId: z.string().trim().max(200).optional(),
 });

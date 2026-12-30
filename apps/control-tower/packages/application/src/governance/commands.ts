@@ -80,6 +80,14 @@ export async function createGoal(db: Database, ctx: OrgContext, input: unknown) 
       .where(and(eq(strategicAreas.id, data.strategicAreaId), orgEq(strategicAreas.organizationId, ctx)));
     if (!area) throw notFound('strategic_area');
   }
+  // El objetivo padre, de la misma organización (F-50): antes valía el de otra, y uno inexistente salía como 400 por FK.
+  if (data.parentGoalId) {
+    const [parent] = await db
+      .select({ id: goals.id })
+      .from(goals)
+      .where(and(eq(goals.id, data.parentGoalId), orgEq(goals.organizationId, ctx)));
+    if (!parent) throw notFound('goal');
+  }
   try {
     return await db.transaction(async (tx) => {
       const [row] = await tx

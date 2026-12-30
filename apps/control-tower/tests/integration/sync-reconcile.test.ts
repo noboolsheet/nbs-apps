@@ -158,6 +158,26 @@ describe('reconciliación de borrados (M40)', () => {
     });
   });
 
+  it('GitHub: si el único con esa URL está archivado, lo adopta y lo deja archivado (recuperarlo es de la owner)', async () => {
+    await inRollback(async (tx) => {
+      const ctx = systemCtx(await makeOrg(tx));
+      const viejo = await createAsset(tx, ctx, {
+        name: 'alondra (archivado)',
+        assetType: 'REPOSITORY',
+        status: 'ACTIVE',
+        repositoryUrl: 'https://github.com/x/alondra.git',
+      });
+      await tx.update(s.assets).set({ archivedAt: new Date('2026-01-01') }).where(eq(s.assets.id, viejo.id));
+
+      const sum = await syncGit(tx, ctx, new GitAdapter(new FixtureGit([repo(1, 'alondra')])));
+      expect(sum.repos).toMatchObject({ adopted: 1, created: 0 });
+      const rows = await assetsOf(tx, ctx);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.id).toBe(viejo.id);
+      expect(rows[0]!.archivedAt).not.toBeNull();
+    });
+  });
+
   it('una identidad huérfana se limpia y el registro vuelve a crearse desde el origen', async () => {
     await inRollback(async (tx) => {
       const ctx = systemCtx(await makeOrg(tx));

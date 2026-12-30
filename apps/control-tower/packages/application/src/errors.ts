@@ -1,4 +1,5 @@
 import { AppError } from '@ct/shared';
+import { z } from '@ct/validation';
 
 /**
  * Traduce errores de PostgreSQL (postgres.js expone `.code` SQLSTATE) a AppError.
@@ -7,7 +8,10 @@ import { AppError } from '@ct/shared';
  * con el original en `.cause`: hay que mirar los dos. Sin esto, un duplicado o una FK rota salían como «Error de
  * base de datos» genérico (500) en vez de su 409/400 con mensaje (lo destapó el test de numeración de facturas, M49).
  */
-export function mapDbError(error: unknown, context?: { entity?: string }): AppError {
+export function mapDbError(error: unknown, context?: { entity?: string }): Error {
+  // Un error de validación de un comando anidado (p. ej. archivar una nota rápida que crea otra cosa) sigue siendo
+  // un 400 con su detalle (F-50): antes caía abajo y salía como 500 «Error de base de datos».
+  if (error instanceof z.ZodError) return error;
   const e = error as { code?: unknown; cause?: { code?: unknown } } | null;
   const raw = typeof e?.code === 'string' ? e.code : typeof e?.cause?.code === 'string' ? e.cause.code : undefined;
   const code = raw;

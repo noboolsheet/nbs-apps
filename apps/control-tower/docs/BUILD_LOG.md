@@ -48,11 +48,31 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > (F-49): cerrada**, los veinte puntos en dos tandas el mismo día (migración **M56**, `0040`).
 > **Lo que F-49 dejó sin revisar (F-50): cerrado**, los veinte (migración **M57**, `0041`). Ojo: el historial de
 > jobs anterior al 2026-12-30 06:00 se perdió (lo borró un test, ya arreglado).
+> **Lo que F-50 dejó sin probar (F-51): cerrado.** Notion probado de verdad (`in_trash`), tests propios de F-50,
+> interfaz validada con `scripts/uiux-run.sh` (organización de prueba, axe 0, objetivos 10/10) y lo que encontró la
+> lectura de las rutas pequeñas y de los tests.
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Lo que F-50 dejó sin probar ni leer: los cinco puntos (F-51)
+
+- **Pedido de la owner:** «revisa y arregla los 5 puntos» (lo que quedó sin revisar tras F-50). Detalle de cada
+  arreglo en `FINDINGS_AND_DEFERRED.md` § F-51.
+- **Notion:** `archivePage` manda `in_trash: true`, probado contra la API real.
+- **Interfaz:** `scripts/uiux-run.sh` nuevo: monta una organización de prueba, pasa `uiux-validate.mjs` y la borra.
+  axe 53 vistas sin incidencias y los diez objetivos ✅.
+- **Código:** recursos que conservan su cliente, subtareas que siguen a su madre, objetivo padre de la organización,
+  notas sólo en registros que existen, auditoría de canales y de movimientos pagados desde MariFer, `completedAt`/
+  `reviewedAt` al crear terminado, salud de colaboración en la zona de la organización, «Por revisar» → Biblioteca y
+  su purga en una transacción, permisos de envíos/syncs en la capa de aplicación, `ZodError` que ya no sale como 500,
+  favoritos sin `\\`, Calendar sin «ubicación de trabajo».
+- **Tests:** `review-f50.test.ts` (25), Notion (propiedades enviadas y reconciliación), Drive (carpeta y fecha),
+  GitHub (adopta el archivado) y los que pasaban por casualidad.
+- **Verificado:** typecheck · lint · unit 309 · integración 320 (base igual antes y después) · build · e2e ·
+  `uiux-run.sh`.
 
 ## 2026-12-30 — F-50 del 8 al 20, y «Por revisar» borrado se archiva también en Notion
 

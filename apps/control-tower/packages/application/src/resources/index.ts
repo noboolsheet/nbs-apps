@@ -5,6 +5,7 @@ import { resources, projects, clients } from '@ct/db/schema';
 import { createResourceSchema, updateResourceSchema } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit, recordFieldChanges } from '../audit/index';
+import { AppError } from '@ct/shared';
 import { mapDbError, notFound } from '../errors';
 
 /**
@@ -85,15 +86,33 @@ export async function updateResource(db: Database, ctx: OrgContext, id: string, 
   if (!current) throw notFound('resource');
 
   const patch: Record<string, unknown> = { ...data, updatedAt: new Date() };
-  // Si cambia el proyecto, re-denormaliza el cliente desde el proyecto.
-  if ('projectId' in data && data.projectId) {
-    patch.clientId = await resolveClientFromProject(db, ctx, data.projectId);
-  } else if ('projectId' in data && !('clientId' in data)) {
-    // Quitar el proyecto no quita el cliente (F-49 #16): antes se vaciaban los dos y el recurso desaparecía de las
-    // dos fichas. Sigue siendo del cliente que tenía, salvo que la misma edición diga otro.
+  // El sitio final del recurso (F-50): si queda colgando de un proyecto, su cliente sale SIEMPRE del proyecto (si el
+  // proyecto no tiene cliente, conserva el que tenía); si no, el que diga la edición o el que ya tenía.
+  const projectId = 'projectId' in data ? (data.projectId ?? null) : current.projectId;
+  if (projectId) {
+    const fromProject = await resolveClientFromProject(db, ctx, projectId);
+    patch.clientId = fromProject ?? ('clientId' in data ? (data.clientId ?? null) : current.clientId);
+    if ('clientId' in data && data.clientId && fromProject && data.clientId !== fromProject) {
+      throw new AppError({
+        code: 'RESOURCE_CLIENT_MISMATCH',
+        kind: 'VALIDATION',
+        message: 'El recurso cuelga de una colaboración: su cliente es el de la colaboración.',
+      });
+    }
+  } else if ('clientId' in data) {
+    patch.clientId = data.clientId ?? null;
+  } else {
+    // Quitar el proyecto no quita el cliente (F-49 #16).
     patch.clientId = current.clientId;
-  } else if (data.clientId) {
-    await assertClientInOrg(db, ctx, data.clientId);
+  }
+  if (patch.clientId && patch.clientId !== current.clientId) await assertClientInOrg(db, ctx, patch.clientId as string);
+  // Como en el alta: sin cliente ni proyecto no sale en ninguna ficha.
+  if (!projectId && !patch.clientId) {
+    throw new AppError({
+      code: 'RESOURCE_NEEDS_OWNER',
+      kind: 'VALIDATION',
+      message: 'El recurso debe pertenecer a un cliente o a un proyecto.',
+    });
   }
   try {
     return await db.transaction(async (tx) => {

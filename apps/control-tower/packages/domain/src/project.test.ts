@@ -5,7 +5,8 @@ import { deriveProjectHealthDetail, deriveProjectHealth, computeProgress } from 
  * Salud derivada de un proyecto y, sobre todo, **su motivo** (petición del owner 2026-09-27: «En riesgo» sin decir
  * de qué no sirve). El motivo es lo que la ficha pinta, así que si deja de coincidir con la salud, la ficha miente.
  */
-const now = new Date('2026-09-27T12:00:00Z');
+/** Hoy en la zona de la organización (F-50: antes era un instante y el corte se hacía en UTC). */
+const now = '2026-09-27';
 
 describe('salud de un proyecto', () => {
   it('saludable: sin motivo que explicar', () => {
@@ -27,6 +28,12 @@ describe('salud de un proyecto', () => {
   it('fecha objetivo pasada con el proyecto abierto: AT_RISK, y devuelve QUÉ fecha se pasó', () => {
     const d = deriveProjectHealthDetail({ status: 'ACTIVE', targetDate: '2026-09-01' }, now);
     expect(d).toEqual({ health: 'AT_RISK', reason: 'TARGET_DATE_PASSED', targetDate: '2026-09-01' });
+  });
+
+  it('vence al empezar el día siguiente en la zona de la organización, no en UTC (F-50)', () => {
+    // El objetivo es hoy: todavía a tiempo. Mañana (en Roma, aunque en UTC aún sea hoy): en riesgo.
+    expect(deriveProjectHealth({ status: 'ACTIVE', targetDate: '2026-12-30' }, '2026-12-30')).toBe('ON_TRACK');
+    expect(deriveProjectHealth({ status: 'ACTIVE', targetDate: '2026-12-30' }, '2026-12-31')).toBe('AT_RISK');
   });
 
   it('un proyecto ya cerrado con fecha pasada NO está en riesgo', () => {

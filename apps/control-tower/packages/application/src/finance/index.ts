@@ -392,7 +392,13 @@ export async function updateFiscalObligation(db: Database, ctx: OrgContext, id: 
   const set: Record<string, unknown> = { updatedAt: new Date() };
   // El nombre sólo lo tienen los añadidos a mano: los de plantilla se nombran por su tipo.
   if (data.label !== undefined && current.kind === 'CUSTOM') set.label = data.label;
-  if (data.dueDate !== undefined) set.dueDate = isoDate(data.dueDate);
+  if (data.dueDate !== undefined) {
+    set.dueDate = isoDate(data.dueDate);
+    // Uno añadido a mano es del año de su fecha, como al crearlo (F-50): movido de diciembre a enero seguía en el
+    // calendario del año anterior. Los de plantilla son del año fiscal que liquidan (el saldo de junio es del año
+    // anterior), así que ésos no se tocan.
+    if (current.kind === 'CUSTOM' && data.dueDate) set.fiscalYear = data.dueDate.getUTCFullYear();
+  }
   if (data.estimatedAmount !== undefined) {
     set.estimatedAmount = data.estimatedAmount === null ? null : money2(data.estimatedAmount);
   }
@@ -458,6 +464,7 @@ export async function updateFiscalObligationStatus(
         paymentId = p!.id;
         await recordAudit(tx, ctx, { action: 'CREATE', entityType: 'payment', entityId: paymentId });
       } else if (paymentId) {
+        const [before] = await tx.select({ status: payments.status }).from(payments).where(eq(payments.id, paymentId));
         await tx
           .update(payments)
           .set({
@@ -470,6 +477,21 @@ export async function updateFiscalObligationStatus(
             updatedAt: new Date(),
           })
           .where(and(eq(payments.id, paymentId), orgEq(payments.organizationId, ctx)));
+        // El movimiento cambia de estado: su Historial y la auditoría lo cuentan (F-50), como si se cambiara desde
+        // MariFer. Antes sólo quedaba constancia en el vencimiento.
+        await recordChangeEvent(tx, ctx, {
+          entityType: 'payment',
+          entityId: paymentId,
+          changeType: 'STATUS',
+          previousState: { status: before?.status ?? null },
+          newState: { status: input.status },
+        });
+        await recordAudit(tx, ctx, {
+          action: 'UPDATE',
+          entityType: 'payment',
+          entityId: paymentId,
+          metadata: { status: input.status, via: 'fiscal_obligation' },
+        });
       }
     }
     const [row] = await tx

@@ -1925,6 +1925,65 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-51 · Lo que F-50 dejó sin probar ni leer: Notion de verdad, tests propios, la interfaz, ~60 rutas y la purga de «Por revisar» ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** la pregunta de la owner «¿se te quedó algo por revisar?» tras F-50, y los cinco puntos que salieron
+  («revisa y arregla los 5 puntos»). Para el 4, dos agentes: las rutas pequeñas una a una y los tests por dentro.
+- **Cómo se resolvió, punto por punto:**
+  1. **Notion de verdad.** Probado contra la API real con un id de página inventado (404 `object_not_found` con
+     `archived` y con `in_trash`; un campo inventado da 400). `archivePage` manda ahora **`in_trash: true`**, el
+     nombre vigente. «Decided at» con hora: Notion no se importa de vuelta y el push no compara, así que no causa
+     envíos de más. Test nuevo en `notion-decisions-sync.test.ts`.
+  2. **Tests propios de lo arreglado en F-50.** `tests/integration/review-f50.test.ts` (25 tests): tarea contextual,
+     descartar una captura ya resuelta, colaboración desde oportunidad (404 y restaurar la archivada), tipos de
+     entidad que no existen, reutilizable desde colaboración en una transacción, permisos en envíos/syncs/borrados,
+     proveedor único (M57, mirando el nombre de la restricción en `e.cause.constraint_name`) y desconectar.
+     `parseYearParam` con test unitario (`coerce.test.ts`).
+  3. **La interfaz.** `scripts/uiux-run.sh` (nuevo, en el repo): arranca la web standalone en el 4290, crea una
+     organización de prueba con datos para los objetivos, pasa `uiux-validate.mjs` y lo borra todo al salir. Resultado:
+     axe 53 vistas sin incidencias, foco de los diálogos bien, **los diez objetivos ✅**, y los candados nuevos
+     (`panel.lock.*`) se leen bien en el panel.
+  4. **Lo no leído.** Arreglado lo que encontraron los agentes:
+     - **Recursos:** al pasar a una colaboración sin cliente se quedaba sin el suyo; ahora lo conserva, el de la
+       colaboración manda si la hay (`RESOURCE_CLIENT_MISMATCH` si se pide otro) y no se puede quedar sin cliente ni
+       colaboración (`RESOURCE_NEEDS_OWNER`, como en el alta).
+     - **Subtareas:** no se mueven solas a otra colaboración, oportunidad o a personal (`SUBTASK_FOLLOWS_PARENT`);
+       se mueve la madre. Reenviar su mismo sitio sí vale.
+     - **Objetivos:** el padre tiene que ser de la organización.
+     - **`getAutomationSpec`** con `Object.hasOwn` («constructor» ya no es una automatización).
+     - **Vencimiento añadido a mano:** cambiar su fecha cambia su año fiscal (los de plantilla no: son del año que
+       liquidan).
+     - **Notas:** sólo en un registro que existe en la organización (la tabla sale de `ARCHIVABLE`; fases por su
+       colaboración, capturas aparte); un ADMIN que edita la de otra ya no la ve como «suya».
+     - **Canales de la Bandeja:** regenerar el token y pausar/activar dejan auditoría (sin el token).
+     - **`mapDbError`** deja pasar un `ZodError`: archivar una nota rápida con un destino inválido era un 500.
+     - **Nace terminado, nace con fecha:** colaboración entregada/cerrada y entregable entregado con `completedAt`;
+       conocimiento en revisión/aprobado con `reviewedAt`/`approvedAt`.
+     - **Vencimiento pagado/despagado:** el cambio de estado de su movimiento entra en el Historial del movimiento.
+     - **Colaboración desde oportunidad:** restaurar la archivada ya no pide permiso de borrar (lo hace a mano, con
+       la misma cascada y la huella `RESTORE`).
+     - **«Por revisar» → Biblioteca** en una transacción con la fila bloqueada (dos clics daban dos elementos) y
+       `sourceType` de las capturas hasta 80.
+     - **Desconectar una integración** y **lanzar un sync** (`requestIntegrationSync`) en la capa de aplicación, con
+       permiso y organización; reintentar/descartar envíos también (`retryFailedOutbox(db, ctx, id)`).
+     - **Sueltos:** la ruta de un favorito no admite `\` (el navegador lee `/\x` como `//x`) · contacto que se
+       queda sin nombre, apellido ni email (`CONTACT_NEEDS_IDENTITY`) · quitar un reutilizable que no estaba no deja
+       huella · reconectar una integración sí · los 400 de notas/historial llevan `code`.
+     - **Salud de una colaboración en la zona de la organización** (`deriveProjectHealthDetail` recibe el día
+       `YYYY-MM-DD`): en Roma salía «en riesgo» una hora tarde.
+     - **Calendar:** los eventos de «ubicación de trabajo» (`workingLocation`) se dejan fuera; no son citas y salían
+       cada día en la agenda y en «eventos de hoy». Ausencias y concentración se quedan.
+     - **Tests que pasaban por casualidad:** filtros por organización en `quick-notes` y `twenty-sync`, fecha vieja
+       antes de comprobar que `statusSummaryAt` avanza, rechazos que aceptaban cualquier error (piden `ZodError` o
+       su código), el fixture de Notion declara sus propiedades y se comprueba lo que se manda, y tests nuevos de la
+       reconciliación de Notion (archiva, restaura y no re-archiva lo restaurado a mano), carpeta/fecha de Drive y
+       GitHub adoptando un reutilizable archivado (lo deja archivado).
+  5. **`purgeReviewedItems` en una transacción**, como el resto de borrados.
+- **Lo que queda fuera a propósito:** crear con varios pasos fuera de una transacción en comandos que no lo
+  necesitan, y el texto «imagen (N KB)» del historial del portafolio, que se guarda así (es dato, no interfaz).
+- **Verificado:** typecheck · lint · unit **309** · integración **320** (la base, igual antes y después) · build ·
+  e2e · `uiux-run.sh` (axe 0, objetivos 10/10).
+
 ### F-50 · Lo que quedó sin revisar en F-49 (rutas API, tests por dentro, `system-health`, `identity`, i18n): veinte arreglos ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** la revisión de lo que el informe de F-49 dejó como «no revisado», que pidió la owner. Dos agentes

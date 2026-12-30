@@ -82,11 +82,15 @@ describe('notas por registro (E-15)', () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
       const client = await createClient(tx, ctx, { name: 'Cliente' });
-      await expect(createNote(tx, ctx, { entityType: 'client', entityId: client.id, body: '   ' })).rejects.toThrow();
+      await expect(createNote(tx, ctx, { entityType: 'client', entityId: client.id, body: '   ' })).rejects.toMatchObject({ name: 'ZodError' });
       // `integration` no está en NOTE_TARGETS: sin esta guarda la nota se crearía y NO se vería en ningún sitio.
       await expect(
         createNote(tx, ctx, { entityType: 'integration', entityId: client.id, body: 'nota' }),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({ code: 'NOTE_TARGET_NOT_SUPPORTED' });
+      // Ni a un registro que no existe (F-50): la nota quedaba huérfana, sin pantalla desde la que verla.
+      await expect(
+        createNote(tx, ctx, { entityType: 'task', entityId: crypto.randomUUID(), body: 'nota' }),
+      ).rejects.toMatchObject({ kind: 'NOT_FOUND' });
     });
   });
 

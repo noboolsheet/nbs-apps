@@ -261,7 +261,7 @@ describe('twenty sync (fixture)', () => {
         people: [{ id: 'p9', name: { firstName: 'Mar', lastName: 'Cambia' }, emails: { primaryEmail: 'mar@ex.com' }, relationshipRoles: ['COLLABORATOR'] }],
       };
       await syncTwenty(tx, sync(ctx), new TwentyAdapter(new FixtureSource(asContact)));
-      const [contacto] = await tx.select().from(s.contacts).where(eq(s.contacts.email, 'mar@ex.com'));
+      const [contacto] = await tx.select().from(s.contacts).where(and(eq(s.contacts.organizationId, ctx.organizationId), eq(s.contacts.email, 'mar@ex.com')));
       expect(contacto).toBeDefined();
 
       // En Twenty la marcan como cliente individual.
@@ -272,7 +272,7 @@ describe('twenty sync (fixture)', () => {
       await syncTwenty(tx, sync(ctx), new TwentyAdapter(new FixtureSource(asClient)));
 
       // Ahora es cliente…
-      const [clienteNuevo] = await tx.select().from(s.clients).where(eq(s.clients.name, 'Mar Cambia'));
+      const [clienteNuevo] = await tx.select().from(s.clients).where(and(eq(s.clients.organizationId, ctx.organizationId), eq(s.clients.name, 'Mar Cambia')));
       expect(clienteNuevo).toBeDefined();
       // …el contacto viejo sigue EXISTIENDO pero archivado (puede haber un proyecto o un pago apuntándolo)…
       const [contactoDespues] = await tx.select().from(s.contacts).where(eq(s.contacts.id, contacto!.id));
@@ -287,7 +287,7 @@ describe('twenty sync (fixture)', () => {
 
       // Un tercer sync no debe duplicar nada (idempotencia con la identidad re-apuntada).
       await syncTwenty(tx, sync(ctx), new TwentyAdapter(new FixtureSource(asClient)));
-      const clientes = await tx.select().from(s.clients).where(eq(s.clients.name, 'Mar Cambia'));
+      const clientes = await tx.select().from(s.clients).where(and(eq(s.clients.organizationId, ctx.organizationId), eq(s.clients.name, 'Mar Cambia')));
       expect(clientes).toHaveLength(1);
     });
   });
@@ -316,7 +316,7 @@ describe('twenty sync (fixture)', () => {
         opportunities: [],
       };
       await syncTwenty(tx, sync(ctx), new TwentyAdapter(new FixtureSource(conRoles)));
-      const [acme] = await tx.select().from(s.clients).where(eq(s.clients.name, 'Acme'));
+      const [acme] = await tx.select().from(s.clients).where(and(eq(s.clients.organizationId, ctx.organizationId), eq(s.clients.name, 'Acme')));
       expect(acme!.relationshipRoles).toEqual(['COMMERCIAL_ACCOUNT', 'SUPPLIER']);
 
       // Segundo sync SIN el campo (en ese Twenty se llama de otra forma): no se borra y se avisa.
@@ -351,7 +351,7 @@ describe('twenty sync (fixture)', () => {
       expect(avisos).toHaveLength(2);
       expect(avisos.find((a) => a.error.includes('empresa'))!.externalId).toBe('Investor');
       expect(avisos.find((a) => !a.error.includes('empresa'))!.externalId).toBe('Inversor');
-      const [acme] = await tx.select().from(s.clients).where(eq(s.clients.name, 'Acme'));
+      const [acme] = await tx.select().from(s.clients).where(and(eq(s.clients.organizationId, ctx.organizationId), eq(s.clients.name, 'Acme')));
       expect(acme!.relationshipRoles).toEqual([]); // lo desconocido no se guarda
     });
   });
@@ -401,7 +401,7 @@ describe('twenty sync (fixture)', () => {
       const failed = await listFailedOutbox(tx, ctx.organizationId);
       expect(failed).toHaveLength(1);
       expect(failed[0]!.lastError).toContain('stage no válido');
-      expect(await retryFailedOutbox(tx, ctx.organizationId, failed[0]!.id)).toBe(true);
+      expect(await retryFailedOutbox(tx, ctx, failed[0]!.id)).toBe(true);
       expect(await listFailedOutbox(tx, ctx.organizationId)).toHaveLength(0);
     });
   });
@@ -434,7 +434,7 @@ describe('twenty sync (fixture)', () => {
       await tx.update(s.outboxEvents).set({ status: 'FAILED', lastError: 'Twenty: stage no válido' }).where(eq(s.outboxEvents.id, push!.id));
 
       // El owner lo arregla a mano en Twenty y da el envío por cerrado.
-      expect(await discardFailedOutbox(tx, ctx.organizationId, push!.id)).toBe(true);
+      expect(await discardFailedOutbox(tx, ctx, push!.id)).toBe(true);
       expect(await listFailedOutbox(tx, ctx.organizationId)).toHaveLength(0); // deja de avisar
 
       // Y el pull vuelve a mandar sobre esa oportunidad (antes se saltaba para no perder el cambio local).

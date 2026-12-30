@@ -14,7 +14,7 @@ export function GET(req: Request) {
     const url = new URL(req.url);
     const entity = url.searchParams.get('entity');
     const id = url.searchParams.get('id');
-    if (!entity || !id) return NextResponse.json({ error: { message: 'Faltan entity/id' } }, { status: 400 });
+    if (!entity || !id) return NextResponse.json({ error: { code: 'VALIDATION', kind: 'VALIDATION', message: 'Faltan entity/id' } }, { status: 400 });
     parseId(id, 'nota');
     const data = await listNotes(getDb(), org, entity, id);
     return NextResponse.json({ data });

@@ -133,34 +133,43 @@ export async function getReviewItem(db: Database, ctx: OrgContext, id: string) {
  */
 export async function promoteReviewItemToKnowledge(db: Database, ctx: OrgContext, id: string) {
   requireCan(ctx.role, 'write');
-  const current = await loadItem(db, ctx, id);
-  if (current.status !== 'REVIEWED') {
-    throw new AppError({
-      code: 'REVIEW_ITEM_NOT_REVIEWED',
-      kind: 'CONFLICT',
-      message: 'Sólo se pasan a la biblioteca los recursos ya marcados como revisados.',
-    });
-  }
-  if (current.knowledgeItemId) {
-    throw new AppError({
-      code: 'REVIEW_ITEM_ALREADY_PROMOTED',
-      kind: 'CONFLICT',
-      message: 'Este recurso ya está en la biblioteca.',
-    });
-  }
+  // Todo en una transacción y con la fila bloqueada (F-50), como `promoteInboxToItem`: con dos clics o dos pestañas
+  // las dos veían «sin enlazar» y salían dos elementos en la Biblioteca; y si el enlace fallaba, el elemento quedaba
+  // creado y suelto, y reintentar creaba otro.
+  return db.transaction(async (raw) => {
+    const tx = raw as unknown as Database;
+    const [current] = await tx
+      .select()
+      .from(reviewItems)
+      .where(and(eq(reviewItems.id, id), orgEq(reviewItems.organizationId, ctx)))
+      .for('update');
+    if (!current) throw notFound('review_item');
+    if (current.status !== 'REVIEWED') {
+      throw new AppError({
+        code: 'REVIEW_ITEM_NOT_REVIEWED',
+        kind: 'CONFLICT',
+        message: 'Sólo se pasan a la biblioteca los recursos ya marcados como revisados.',
+      });
+    }
+    if (current.knowledgeItemId) {
+      throw new AppError({
+        code: 'REVIEW_ITEM_ALREADY_PROMOTED',
+        kind: 'CONFLICT',
+        message: 'Este recurso ya está en la biblioteca.',
+      });
+    }
 
-  const item = await createKnowledgeItem(db, ctx, {
-    title: current.title,
-    summary: current.notes ?? undefined,
-    // Es material externo que se consulta: en la biblioteca vive como REFERENCIA con su enlace.
-    knowledgeType: 'REFERENCE',
-    sector: current.sector ?? undefined,
-    status: 'APPROVED',
-    sourceType: 'REVIEW',
-    sourceUrl: current.url ?? undefined,
-  });
-
-  await db.transaction(async (tx) => {
+    const item = await createKnowledgeItem(tx, ctx, {
+      title: current.title,
+      summary: current.notes || undefined,
+      // Es material externo que se consulta: en la biblioteca vive como REFERENCIA con su enlace.
+      knowledgeType: 'REFERENCE',
+      // `||`, no `??`: un sector vacío ('') fallaba en el `min(1)` de la biblioteca con un 400.
+      sector: current.sector || undefined,
+      status: 'APPROVED',
+      sourceType: 'REVIEW',
+      sourceUrl: current.url || undefined,
+    });
     await tx
       .update(reviewItems)
       .set({ knowledgeItemId: item.id, updatedAt: new Date() })
@@ -171,8 +180,8 @@ export async function promoteReviewItemToKnowledge(db: Database, ctx: OrgContext
       entityId: id,
       metadata: { promotedTo: item.id },
     });
+    return item;
   });
-  return item;
 }
 
 /**
@@ -228,22 +237,26 @@ export async function purgeReviewedItems(
   const days = opts.retentionDays;
   if (days == null || days <= 0) return { deleted: 0 };
   const cutoff = new Date((opts.now ?? new Date()).getTime() - days * 86_400_000);
-  const rows = await db
-    .delete(reviewItems)
-    .where(purgeableReviewWhere(ctx, cutoff))
-    .returning({ id: reviewItems.id, title: reviewItems.title, status: reviewItems.status });
-  // Rastro en `audit_logs` como en los otros barridos de retención: el elemento desaparece, el registro de que
-  // se borró (y por qué) se conserva.
-  for (const r of rows) {
-    await recordAudit(db, ctx, {
-      action: 'DELETE',
-      entityType: 'review_item',
-      entityId: r.id,
-      metadata: { reason: 'review-retention', title: r.title, status: r.status, retentionDays: days },
-    });
-    // Sus notas y envíos pendientes, y su página de Notion a la papelera (F-50, decisión de la owner): si no, el
-    // sync la volvía a importar como fila nueva y la retención la volvía a borrar, sin fin.
-    await deleteRecordTraces(db, ctx, 'review_item', r.id);
-  }
-  return { deleted: rows.length };
+  // Todo o nada (F-50): borrar y después limpiar fila a fila sin transacción dejaba, si algo fallaba a mitad, filas
+  // borradas sin su limpieza (y su página de Notion sin archivar, que el sync volvía a traer).
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(reviewItems)
+      .where(purgeableReviewWhere(ctx, cutoff))
+      .returning({ id: reviewItems.id, title: reviewItems.title, status: reviewItems.status });
+    // Rastro en `audit_logs` como en los otros barridos de retención: el elemento desaparece, el registro de que
+    // se borró (y por qué) se conserva.
+    for (const r of rows) {
+      await recordAudit(tx, ctx, {
+        action: 'DELETE',
+        entityType: 'review_item',
+        entityId: r.id,
+        metadata: { reason: 'review-retention', title: r.title, status: r.status, retentionDays: days },
+      });
+      // Sus notas y envíos pendientes, y su página de Notion a la papelera (decisión de la owner): si no, el sync
+      // la volvía a importar como fila nueva y la retención la volvía a borrar, sin fin.
+      await deleteRecordTraces(tx, ctx, 'review_item', r.id);
+    }
+    return { deleted: rows.length };
+  });
 }

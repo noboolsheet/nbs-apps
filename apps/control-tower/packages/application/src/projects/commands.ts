@@ -156,6 +156,7 @@ export async function createProject(db: Database, ctx: OrgContext, input: unknow
           opportunityId: data.opportunityId,
           serviceId: data.serviceId,
           status: data.status,
+          completedAt: data.status === 'DELIVERED' || data.status === 'CLOSED' ? new Date() : null, // nace terminada (F-50)
           type: data.type,
           priority: data.priority,
           personal: data.personal,
@@ -379,6 +380,28 @@ export async function deleteProjectPhase(db: Database, ctx: OrgContext, phaseId:
   });
 }
 
+/**
+ * Creación contextual de una tarea (desde una colaboración o una oportunidad): **el sitio lo decide la URL, no el
+ * cuerpo** (F-50 #7). Con el cuerpo extendido sin más, un `projectId` ganaba a la oportunidad y un `parentTaskId` de
+ * otra colaboración se llevaba la tarea allí (la subtarea hereda el sitio de su padre).
+ */
+export function createTaskIn(
+  db: Database,
+  ctx: OrgContext,
+  where: { projectId: string } | { opportunityId: string },
+  input: unknown,
+) {
+  const body = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
+  return createTask(db, ctx, {
+    ...body,
+    projectId: undefined,
+    opportunityId: undefined,
+    personal: undefined,
+    parentTaskId: undefined,
+    ...where,
+  });
+}
+
 export async function createTask(db: Database, ctx: OrgContext, input: unknown) {
   requireCan(ctx.role, 'write');
   const data = createTaskSchema.parse(input);
@@ -486,6 +509,19 @@ export async function updateTask(db: Database, ctx: OrgContext, id: string, inpu
   await assertOpportunityNotFrozen(db, ctx, current.opportunityId); // congelar tareas de oportunidades archivadas/cerradas
   // Inmutabilidad por procedencia: si la task vino de Twenty, el título se edita en el origen.
   await assertNotEditingOwnedFields(db, ctx, 'task', id, data);
+  // Una subtarea vive donde viva su tarea madre (F-50): moverla sola la dejaba en otra colaboración mientras la madre
+  // seguía en la suya. Se mueve moviendo la madre (F-49 #10 arrastra a sus subtareas).
+  const moves =
+    (data.projectId !== undefined && data.projectId !== current.projectId) ||
+    (data.opportunityId !== undefined && data.opportunityId !== current.opportunityId) ||
+    (data.personal !== undefined && data.personal !== current.personal);
+  if (current.parentTaskId && moves) {
+    throw new AppError({
+      code: 'SUBTASK_FOLLOWS_PARENT',
+      kind: 'VALIDATION',
+      message: 'Una subtarea va donde va su tarea: mueve la tarea madre.',
+    });
+  }
   if (data.projectId) {
     await loadProject(db, ctx, data.projectId); // valida scope al reasignar proyecto
     await assertProjectNotClosed(db, ctx, data.projectId); // no mover una tarea a un proyecto cerrado
@@ -617,6 +653,7 @@ export async function createDeliverable(db: Database, ctx: OrgContext, projectId
         name: data.name,
         description: data.description,
         status: data.status,
+        completedAt: data.status === 'DELIVERED' ? new Date() : null, // nace entregado (F-50)
         dueDate: data.dueDate?.toISOString().slice(0, 10),
         externalUrl: data.externalUrl,
       })
@@ -839,15 +876,19 @@ export async function unlinkProjectAsset(db: Database, ctx: OrgContext, projectI
   requireCan(ctx.role, 'write');
   await loadProject(db, ctx, projectId);
   return await db.transaction(async (tx) => {
-    await tx
+    const gone = await tx
       .delete(projectAssets)
-      .where(and(eq(projectAssets.projectId, projectId), eq(projectAssets.assetId, assetId)));
-    await recordAudit(tx, ctx, {
-      action: 'UPDATE',
-      entityType: 'project',
-      entityId: projectId,
-      metadata: { unlinkedAsset: assetId },
-    });
+      .where(and(eq(projectAssets.projectId, projectId), eq(projectAssets.assetId, assetId)))
+      .returning({ assetId: projectAssets.assetId });
+    // Sólo si había enlace (F-50): si no, el Historial contaba un «quitó el reutilizable» que no pasó.
+    if (gone.length > 0) {
+      await recordAudit(tx, ctx, {
+        action: 'UPDATE',
+        entityType: 'project',
+        entityId: projectId,
+        metadata: { unlinkedAsset: assetId },
+      });
+    }
     return { projectId, assetId };
   });
 }

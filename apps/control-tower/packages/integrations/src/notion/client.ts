@@ -156,7 +156,9 @@ export class HttpNotionDataSource implements NotionDataSource {
     const res = await this.req(`${this.baseUrl}/v1/pages/${pageId}`, {
       method: 'PATCH',
       headers: this.headers(),
-      body: JSON.stringify({ archived: true }),
+      // `in_trash` es el nombre vigente; con la versión 2022-06-28 Notion acepta también `archived` (comprobado contra la
+      // API el 2026-12-30: los dos llegan a la búsqueda de la página, un campo inventado da 400).
+      body: JSON.stringify({ in_trash: true }),
     });
     // 404: ya la borró alguien en Notion (o la integración perdió el acceso a ella). Lo que se pedía ya está.
     if (res.status === 404) return;

@@ -90,12 +90,12 @@ export interface FiledQuickNote {
  * El reparto del texto lo decide el dominio (`parseQuickNote`): primera línea → título, el resto → el campo largo de
  * la entidad, y si la nota trae una URL se aprovecha en «Por revisar», que es donde un enlace pegado tiene sentido.
  *
- * **No va en una transacción, y el orden es a propósito:** primero se crea el registro, luego se borra la nota. Se
- * llama a los comandos de creación de verdad (`createTask`, `createDecision`…) para heredar sus reglas, sus valores
- * por defecto, su auditoría y su empuje a Notion, y esos comandos abren su propia transacción, así que no se pueden
- * meter dentro de otra. El peor caso de este orden es que la creación funcione y el borrado falle: te queda la nota
- * repetida en el bloc y la borras a mano. Al revés —nota borrada y registro sin crear— sería **perder la idea**, que
- * es lo único que este cajón tiene que garantizar.
+ * Va **en una transacción y con la nota bloqueada** (F-49 #20): crear el registro y borrar la nota pasan juntos o no
+ * pasa ninguno. Se llama a los comandos de creación de verdad (`createTask`, `createDecision`…) para heredar sus
+ * reglas, sus valores por defecto, su auditoría y su empuje a Notion; su propia transacción se convierte aquí en un
+ * savepoint. Si el destino no se puede crear (p. ej. un enlace demasiado largo para «Por revisar»), la nota se queda
+ * donde estaba y el error sale tal cual (400 si es de validación): perder la idea es lo único que este cajón no puede
+ * hacer.
  */
 export async function fileQuickNote(
   db: Database,

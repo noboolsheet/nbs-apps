@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mapCalendarEvent } from './mapper';
+import { CalendarAdapter } from './adapter';
 
 describe('gcalendar mapper', () => {
   it('mapea evento con hora (dateTime)', () => {
@@ -41,5 +42,16 @@ describe('gcalendar mapper', () => {
     const e = mapCalendarEvent({ id: 'e3', start: { dateTime: '2026-08-13T09:00:00Z' } });
     expect(e.title).toBe('(sin título)');
     expect(e.isAllDay).toBe(false);
+  });
+});
+
+describe('gcalendar adapter', () => {
+  it('deja fuera la «ubicación de trabajo», que no es una cita (F-50)', async () => {
+    const ev = (id: string, eventType?: string) => ({ id, summary: id, start: { date: '2026-12-30' }, end: { date: '2026-12-31' }, eventType });
+    const adapter = new CalendarAdapter({
+      ping: async () => true,
+      events: async () => [ev('Casa', 'workingLocation'), ev('Vacaciones', 'outOfOffice'), ev('Reunión', 'default'), ev('Sin tipo')],
+    } as never);
+    expect((await adapter.pull()).events.map((e) => e.title)).toEqual(['Vacaciones', 'Reunión', 'Sin tipo']);
   });
 });

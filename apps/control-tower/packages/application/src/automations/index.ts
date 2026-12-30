@@ -3,7 +3,8 @@ import type { Database } from '@ct/db';
 import { opportunities, projects } from '@ct/db/schema';
 import { orgEq, type OrgContext } from '../auth/index';
 import { createProject } from '../projects/commands';
-import { restoreRecords } from '../maintenance/archive';
+import { cascadeArchive } from '../maintenance/archive';
+import { recordAudit } from '../audit/index';
 import { notFound } from '../errors';
 
 export * from './catalog';
@@ -47,7 +48,13 @@ export async function createProjectFromWonOpportunity(
       .orderBy(sql`${projects.archivedAt} is not null`)
       .limit(1);
     if (existing) {
-      if (existing.archivedAt) await restoreRecords(tx, ctx, { entityType: 'project', ids: [existing.id] });
+      if (existing.archivedAt) {
+        // A mano y no con `restoreRecords` (F-50): ése pide permiso de borrar, y crear la colaboración sólo pide
+        // escribir. Misma restauración: la fila, sus hijos con la misma marca y la huella.
+        await tx.update(projects).set({ archivedAt: null }).where(eq(projects.id, existing.id));
+        await cascadeArchive(tx, ctx, 'project', [existing.id], null, existing.archivedAt);
+        await recordAudit(tx, ctx, { action: 'RESTORE', entityType: 'project', entityId: existing.id });
+      }
       return existing.id;
     }
 

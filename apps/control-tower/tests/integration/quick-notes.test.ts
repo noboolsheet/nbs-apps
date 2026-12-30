@@ -61,7 +61,12 @@ describe('bloc de notas rápidas', () => {
   it('una nota vacía o de espacios se rechaza (en el Zod y en la base)', async () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
-      await expect(createQuickNote(tx, ctx, { body: '   ' })).rejects.toThrow();
+      await expect(createQuickNote(tx, ctx, { body: '   ' })).rejects.toMatchObject({ name: 'ZodError' });
+      // Y la base, por si algo se salta el Zod (F-50: antes el test decía «y en la base» y sólo llegaba al Zod).
+      const raw = await tx
+        .transaction((t) => t.insert(s.quickNotes).values({ organizationId: ctx.organizationId, body: '   ' }))
+        .then(() => null, (e: { cause?: { code?: string } }) => e.cause?.code ?? null);
+      expect(raw).toBe('23514');
       expect(await listQuickNotes(tx, ctx)).toEqual([]);
     });
   });
@@ -75,7 +80,7 @@ describe('bloc de notas rápidas', () => {
       const [audit] = await tx
         .select()
         .from(s.auditLogs)
-        .where(and(eq(s.auditLogs.entityType, 'quick_note'), eq(s.auditLogs.action, 'DELETE')));
+        .where(and(eq(s.auditLogs.organizationId, ctx.organizationId), eq(s.auditLogs.entityId, n.id), eq(s.auditLogs.action, 'DELETE')));
       expect((audit!.metadata as { reason: string; body: string }).reason).toBe('discarded');
       expect((audit!.metadata as { body: string }).body).toContain('ninguna parte');
     });
@@ -139,7 +144,7 @@ describe('bloc de notas rápidas', () => {
       const [audit] = await tx
         .select()
         .from(s.auditLogs)
-        .where(and(eq(s.auditLogs.entityType, 'quick_note'), eq(s.auditLogs.action, 'DELETE')));
+        .where(and(eq(s.auditLogs.organizationId, ctx.organizationId), eq(s.auditLogs.entityId, n.id), eq(s.auditLogs.action, 'DELETE')));
       expect(audit!.metadata).toMatchObject({ reason: 'filed', targetType: 'task', targetId: res.entityId });
     });
   });
@@ -148,7 +153,7 @@ describe('bloc de notas rápidas', () => {
     await inRollback(async (tx) => {
       const ctx = await makeOrg(tx);
       const n = await createQuickNote(tx, ctx, { body: 'Sigue aquí' });
-      await expect(fileQuickNote(tx, ctx, n.id, { destination: 'payment' })).rejects.toThrow();
+      await expect(fileQuickNote(tx, ctx, n.id, { destination: 'payment' })).rejects.toMatchObject({ name: 'ZodError' });
       expect((await listQuickNotes(tx, ctx)).map((x) => x.id)).toEqual([n.id]);
     });
   });

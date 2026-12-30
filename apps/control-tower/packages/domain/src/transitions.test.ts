@@ -80,7 +80,7 @@ describe('project transitions + derived', () => {
 
   it('deriva health AT_RISK cuando target_date está vencido', async () => {
     const { deriveProjectHealth } = await import('./project');
-    const now = new Date('2026-06-15T12:00:00Z');
+    const now = '2026-06-15';
     expect(deriveProjectHealth({ status: 'ACTIVE', targetDate: '2026-05-01' }, now)).toBe('AT_RISK');
     expect(deriveProjectHealth({ status: 'ACTIVE', targetDate: '2026-12-01' }, now)).toBe('ON_TRACK');
     expect(deriveProjectHealth({ status: 'BLOCKED', targetDate: null }, now)).toBe('BLOCKED');

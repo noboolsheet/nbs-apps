@@ -63,6 +63,8 @@ export async function regenerateInboxChannelToken(db: Database, ctx: OrgContext,
     .where(and(eq(inboxChannels.id, id), orgEq(inboxChannels.organizationId, ctx)))
     .returning();
   if (!row) throw notFound('inbox_channel');
+  // Lo más sensible del canal (F-50): el token anterior deja de valer. Sin el token, sólo que se regeneró.
+  await recordAudit(db, ctx, { action: 'UPDATE', entityType: 'inbox_channel', entityId: id, metadata: { tokenRegenerated: true } });
   return { channel: row, token };
 }
 
@@ -75,6 +77,7 @@ export async function setInboxChannelStatus(db: Database, ctx: OrgContext, id: s
     .where(and(eq(inboxChannels.id, id), orgEq(inboxChannels.organizationId, ctx)))
     .returning();
   if (!row) throw notFound('inbox_channel');
+  await recordAudit(db, ctx, { action: 'UPDATE', entityType: 'inbox_channel', entityId: id, metadata: { status } });
   return row;
 }
 

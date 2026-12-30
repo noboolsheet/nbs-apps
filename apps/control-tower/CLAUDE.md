@@ -81,7 +81,9 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
   '<cookie>' <carpeta> [a11y|objectives|all]` pasa axe (WCAG 2.2 AA) por todas las secciones en claro/oscuro/móvil/
   tablet, comprueba el foco de los diálogos y mide los diez objetivos del §20 (`scripts/uiux-objectives.mjs`). Se dejó a
   **cero incidencias**: pásalo al tocar el shell, una primitiva o un color, y **sólo contra una organización de
-  prueba** (crea una tarea). Por debajo de `lg` (1024 px) la barra lateral es un **menú superpuesto** (`inert` cerrada)
+  prueba** (crea una tarea). **La forma cómoda es `bash scripts/uiux-run.sh [carpeta] [modo]`** (F-51, tras `pnpm
+  build`): monta esa organización con datos para los objetivos, lo pasa y la borra al salir (con `CHROMIUM=` si la
+  versión de Playwright no cuadra). Por debajo de `lg` (1024 px) la barra lateral es un **menú superpuesto** (`inert` cerrada)
   y `components/mobile-nav.tsx` pinta la barra inferior (Inicio · Agenda · Tareas · Capturar · Buscar · Menú); sigue
   sin haber barra superior. **Nada del shell usa `useSearchParams`**: su `Suspense` partía el HTML y rompía 24
   comprobaciones del e2e (que cuenta líneas). ⌘K busca también **documentos** por nombre (`SEARCH_NAME_ONLY_TYPES`).

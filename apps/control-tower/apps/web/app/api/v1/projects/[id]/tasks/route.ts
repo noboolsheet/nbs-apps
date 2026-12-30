@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@ct/db';
-import { listProjectTasks, createTask } from '@ct/application';
+import { listProjectTasks, createTaskIn } from '@ct/application';
 import { withContext, readJson, parseId } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
@@ -20,9 +20,7 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
     const { id } = await params;
     parseId(id);
     const body = (await readJson(req)) as Record<string, unknown>;
-    // El sitio de la tarea lo decide la URL, no el cuerpo (F-49): un `parentTaskId` de otra colaboración la mandaba
-    // allí (la subtarea hereda el sitio de su padre), y un `opportunityId` competía con el proyecto.
-    const data = await createTask(getDb(), org, { ...body, projectId: id, opportunityId: undefined, personal: undefined, parentTaskId: undefined });
+    const data = await createTaskIn(getDb(), org, { projectId: id }, body);
     return NextResponse.json({ data }, { status: 201 });
   });
 }

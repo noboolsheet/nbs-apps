@@ -37,6 +37,7 @@ function notInClosedProject() {
 import { orgEq, type OrgContext } from '../auth/index';
 import { notFound } from '../errors';
 import { rowCap } from '../list-limit';
+import { orgTimezoneOf } from '../finance/index';
 
 /** Consultas del módulo Projects, con datos derivados (health, progress). */
 
@@ -89,17 +90,22 @@ async function taskCountsByProject(db: Database, ctx: OrgContext) {
   return map;
 }
 
+/** Hoy en la zona de la organización (`YYYY-MM-DD`), el mismo «hoy» que Inicio y las tareas vencidas. */
+async function orgTodayOf(db: Database, ctx: OrgContext): Promise<string> {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: await orgTimezoneOf(db, ctx) }).format(new Date());
+}
+
 function enrich(
   p: ProjectRow,
   counts: { total: number; done: number } | undefined,
-  now: Date,
+  today: string,
   clientName: string | null,
   contactName: string | null,
   serviceName: string | null = null,
 ): ProjectWithDerived {
   const total = counts?.total ?? 0;
   const done = counts?.done ?? 0;
-  const healthDetail = deriveProjectHealthDetail({ status: p.status as ProjectStatus, targetDate: p.targetDate }, now);
+  const healthDetail = deriveProjectHealthDetail({ status: p.status as ProjectStatus, targetDate: p.targetDate }, today);
   return {
     ...p,
     taskTotal: total,
@@ -122,7 +128,7 @@ export async function listProjects(
    *  relación y el dashboard, donde recortar en silencio sería peor que una lista larga. */
   limit?: number,
 ): Promise<ProjectWithDerived[]> {
-  const now = new Date();
+  const today = await orgTodayOf(db, ctx);
   const where = and(
     orgEq(projects.organizationId, ctx),
     isNull(projects.archivedAt),
@@ -151,7 +157,7 @@ export async function listProjects(
     enrich(
       p,
       counts.get(p.id),
-      now,
+      today,
       p.clientId ? (clientById.get(p.clientId) ?? null) : null,
       p.contactId ? (contactById.get(p.contactId) ?? null) : null,
       p.serviceId ? (serviceById.get(p.serviceId) ?? null) : null,
@@ -206,7 +212,7 @@ export async function getProjectDetail(db: Database, ctx: OrgContext, id: string
   const serviceName = project.serviceId
     ? ((await db.select({ name: services.name }).from(services).where(and(eq(services.id, project.serviceId), orgEq(services.organizationId, ctx))))[0]?.name ?? null)
     : null;
-  const enriched = enrich(project, { total: projectTasks.length, done }, new Date(), clientName, contactName, serviceName);
+  const enriched = enrich(project, { total: projectTasks.length, done }, await orgTodayOf(db, ctx), clientName, contactName, serviceName);
 
   // M48: el contrato que cubre la colaboración, para enlazarlo desde la ficha.
   const contract = project.contractId

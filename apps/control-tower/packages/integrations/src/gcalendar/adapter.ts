@@ -18,6 +18,9 @@ export class CalendarAdapter implements CalendarSourceAdapter {
 
   async pull(): Promise<CalendarPullResult> {
     const events = await this.source.events();
-    return { events: events.map(mapCalendarEvent) };
+    // La «ubicación de trabajo» (`workingLocation`: Oficina, Casa…) no es una cita sino una marca de todo el día
+    // (F-50): sin este filtro salía cada día en la agenda y en «eventos de hoy» de Inicio. Las ausencias y el tiempo
+    // de concentración sí se quedan: ocupan tiempo de verdad.
+    return { events: events.filter((e) => e.eventType !== 'workingLocation').map(mapCalendarEvent) };
   }
 }
