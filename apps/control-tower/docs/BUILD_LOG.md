@@ -44,12 +44,32 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > **fase 2**, navegación y búsqueda. **Fase 1 cerrada** el 2026-12-28 (paleta, tipografía, Lucide y primitivas). Dato para la owner: zona horaria `Europe/Rome` en Ajustes. El «alondra» duplicado se
 > archivó el 2026-12-28 (venía de una segunda página de Notion, que sigue allí).
 >
-> **Revisión del 2026-12-30 (F-48): cerrada.** Los diecinueve puntos se hicieron en dos tandas.
+> **Revisión del 2026-12-30 (F-48): cerrada.** Los diecinueve puntos se hicieron en dos tandas. **Segunda revisión
+> (F-49):** del 1 al 11 hechos el mismo día (migración **M56**, `0040`); del 12 al 20 anotados en F-49, sin pedir.
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
-> implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+> implementar todavía**) · E-9a, E-18, A-7/E-11 · F-49 del 12 al 20. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Segunda revisión: del 1 al 11 (F-49)
+
+La owner pidió una segunda pasada (UI de MariFer, mappers de Drive/Git/Calendar, esquemas Zod y funciones de
+aplicación) y luego arreglar del 1 al 11. Detalle en **F-49**; en resumen:
+
+- **Datos que mentían en silencio:** vaciar un importe o una fecha obligatoria ya no se guarda como 0 o 1970
+  (`dateInput`/`numberInput`); un movimiento que vuelve a pendiente devuelve su vencimiento a pendiente; lo que se
+  vacía en Twenty se vacía en CT.
+- **Calendario:** los eventos de día completo de varios días salen cada día (**M56**, `calendar_events.end_date`).
+- **Inicio:** los indicadores cuentan todo, no el largo de las listas topadas.
+- **Sync:** textos largos a Notion en trozos de 2.000; Drive ve las unidades compartidas y nunca la papelera;
+  desconectar cancela los syncs en cola.
+- **Coherencia:** pausar una automatización ya no se pierde (escritura por clave); la cadena de decisiones no se queda
+  sin ninguna vigente ni forma ciclos; las subtareas se mueven con su tarea y no se anidan.
+
+Verificado: typecheck · lint · unit **304** · integración **278** (10 nuevos en `review-f49.test.ts`, con el worker
+parado) · build · e2e J1–J21. Migración aplicada en local; web y worker reconstruidos. Lo que vacía `end_date` en
+filas viejas se rellena en el siguiente sync de Calendar.
 
 ## 2026-12-30 — Revisión del proyecto, segunda tanda: del 12 al 19 (F-48)
 

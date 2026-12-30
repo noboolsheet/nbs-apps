@@ -51,6 +51,7 @@ export async function syncCalendar(
           endAt: toDate(ev.endAt),
           isAllDay: ev.isAllDay,
           startDate: ev.startDate ?? null,
+          endDate: ev.endDate ?? null,
           status: ev.status,
         })
         .onConflictDoUpdate({
@@ -63,6 +64,7 @@ export async function syncCalendar(
             endAt: toDate(ev.endAt),
             isAllDay: ev.isAllDay,
             startDate: ev.startDate ?? null,
+            endDate: ev.endDate ?? null,
             status: ev.status,
             updatedAt: new Date(),
           },

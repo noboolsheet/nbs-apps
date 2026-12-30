@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateInput, numberInput } from './coerce';
 import {
   PROJECT_STATUS,
   PROJECT_TYPE,
@@ -13,14 +14,14 @@ const name = z.string().trim().min(1).max(200);
 const optionalText = z.string().trim().max(5000).optional();
 
 /** M47 (ADR-011) — campos de la colaboración. Horas e importe: números ≥ 0 (el panel los manda como number). */
-const hours = z.coerce.number().min(0).max(100_000);
-const money = z.coerce.number().min(0).max(1_000_000_000);
+const hours = numberInput(z.coerce.number().min(0).max(100_000));
+const money = numberInput(z.coerce.number().min(0).max(1_000_000_000));
 const currency = z.string().trim().length(3).transform((c) => c.toUpperCase());
 const engagementCreate = {
   objectives: optionalText,
   statusSummary: optionalText,
   nextAction: optionalText,
-  nextActionDate: z.coerce.date().optional(),
+  nextActionDate: dateInput().optional(),
   contractedHours: hours.optional(),
   agreedAmount: money.optional(),
   currencyCode: currency.optional(),
@@ -30,7 +31,7 @@ const engagementUpdate = {
   objectives: optionalText.nullish(),
   statusSummary: optionalText.nullish(),
   nextAction: optionalText.nullish(),
-  nextActionDate: z.coerce.date().nullish(),
+  nextActionDate: dateInput().nullish(),
   contractedHours: hours.nullish(),
   agreedAmount: money.nullish(),
   currencyCode: currency.optional(),
@@ -53,8 +54,8 @@ export const createProjectSchema = z.object({
   // A-1 (ADR-005): CLIENT exige clientId — lo valida el comando (necesita mirar la fila existente en update).
   type: z.enum(PROJECT_TYPE).default('INTERNAL'),
   priority: z.enum(PRIORITY).default('MEDIUM'),
-  startDate: z.coerce.date().optional(),
-  targetDate: z.coerce.date().optional(),
+  startDate: dateInput().optional(),
+  targetDate: dateInput().optional(),
   personal: z.boolean().optional(), // proyecto "personal" (del owner para sí mismo)
   ...engagementCreate,
 });
@@ -69,8 +70,8 @@ export const updateProjectSchema = z.object({
   serviceId: z.string().uuid().nullish(),
   type: z.enum(PROJECT_TYPE).optional(),
   priority: z.enum(PRIORITY).optional(),
-  startDate: z.coerce.date().nullish(),
-  targetDate: z.coerce.date().nullish(),
+  startDate: dateInput().nullish(),
+  targetDate: dateInput().nullish(),
   personal: z.boolean().optional(), // proyecto "personal" (del owner para sí mismo)
   ...engagementUpdate,
 });
@@ -112,7 +113,7 @@ export const createTaskSchema = z.object({
   status: z.enum(TASK_STATUS).default('TODO'),
   priority: z.enum(PRIORITY).default('MEDIUM'),
   assigneeUserId: z.string().uuid().optional(),
-  dueDate: z.coerce.date().optional(),
+  dueDate: dateInput().optional(),
   personal: z.boolean().optional(), // marca "tarea personal" (excluyente con projectId; lo garantiza el comando)
 });
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
@@ -123,7 +124,7 @@ export const updateTaskSchema = z.object({
   title: z.string().trim().min(1).max(300).optional(),
   description: optionalText.nullish(),
   priority: z.enum(PRIORITY).optional(),
-  dueDate: z.coerce.date().nullish(),
+  dueDate: dateInput().nullish(),
   projectId: z.string().uuid().nullish(), // reasignar (o desasociar) el proyecto de la tarea
   opportunityId: z.string().uuid().nullish(), // reasignar (o desasociar) la oportunidad de la tarea
   personal: z.boolean().optional(), // marca "tarea personal" (excluyente con projectId/opportunityId)
@@ -134,7 +135,7 @@ export const createDeliverableSchema = z.object({
   name,
   description: optionalText,
   status: z.enum(DELIVERABLE_STATUS).default('PLANNED'),
-  dueDate: z.coerce.date().optional(),
+  dueDate: dateInput().optional(),
   externalUrl: z.string().trim().url().max(500).optional(),
 });
 export type CreateDeliverableInput = z.infer<typeof createDeliverableSchema>;
@@ -144,7 +145,7 @@ export const updateDeliverableStatusSchema = z.object({ status: z.enum(DELIVERAB
 export const updateDeliverableSchema = z.object({
   name: name.optional(),
   description: optionalText.nullish(),
-  dueDate: z.coerce.date().nullish(),
+  dueDate: dateInput().nullish(),
   externalUrl: z.string().trim().url().max(500).nullish(),
 });
 export type UpdateDeliverableInput = z.infer<typeof updateDeliverableSchema>;

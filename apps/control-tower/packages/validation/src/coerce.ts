@@ -1,0 +1,16 @@
+import { z } from 'zod';
+
+/**
+ * Fechas y números que llegan como texto (formularios, panel) **sin** los dos atajos peligrosos de `z.coerce`:
+ * `null` → 1970-01-01 / 0 y `""` → 0. El panel manda `null` al vaciar un campo, y en un campo `.optional()` (que no
+ * admite `null`) eso se colaba como fecha de 1970 o importe 0: una factura desaparecía de su año (F-49 #1).
+ * Con estos, `null` o `""` son un error de validación; donde vaciar sí está permitido, el esquema dice `.nullish()`
+ * y el `null` pasa tal cual, sin llegar a convertirse.
+ */
+const filled = z.union([z.string().trim().min(1), z.number(), z.date()]);
+
+export const dateInput = () => filled.pipe(z.coerce.date());
+
+export function numberInput<T extends z.ZodTypeAny>(inner: T) {
+  return z.union([z.string().trim().min(1), z.number()]).pipe(inner);
+}

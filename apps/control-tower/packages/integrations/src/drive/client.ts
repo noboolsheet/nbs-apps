@@ -73,8 +73,15 @@ export class HttpDriveDataSource implements DriveDataSource {
       const params = new URLSearchParams({
         pageSize: '100',
         fields: 'nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)',
+        // Unidades compartidas (F-49 #11): sin estos dos, una carpeta que vive en una unidad compartida
+        // devuelve 0 ficheros con HTTP 200, y la reconciliación lo toma por «no hay nada» sin avisar.
+        supportsAllDrives: 'true',
+        includeItemsFromAllDrives: 'true',
+        // Sin carpeta: todo lo accesible, también de las unidades compartidas. La papelera nunca: antes, sin
+        // carpeta, lo borrado seguía saliendo en Documentos.
+        q: folderId ? `'${folderId}' in parents and trashed = false` : 'trashed = false',
       });
-      if (folderId) params.set('q', `'${folderId}' in parents and trashed = false`);
+      if (!folderId) params.set('corpora', 'allDrives');
       if (pageToken) params.set('pageToken', pageToken);
       const res = await this.f(`${this.baseUrl}/drive/v3/files?${params.toString()}`, { headers });
       if (!res.ok) throw new Error(`Drive files → HTTP ${res.status}`);

@@ -1,5 +1,5 @@
 import { and, eq, inArray, ne } from 'drizzle-orm';
-import type { Database } from '@ct/db';
+import type { Database, DbOrTx } from '@ct/db';
 import {
   knowledgeInbox,
   knowledgeItems,
@@ -34,7 +34,7 @@ import { AppError } from '@ct/shared';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit, recordChangeEvent, recordFieldChanges } from '../audit/index';
 import { assertNotEditingOwnedFields } from '../integrations/identity';
-import { mapDbError, notFound, decisionAlreadySuperseded } from '../errors';
+import { mapDbError, notFound, decisionAlreadySuperseded, decisionSupersedeCycle } from '../errors';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** created_by_user_id: los syncs corren con ctx.userId='system' (no es UUID) → debe ser null. */
@@ -344,6 +344,33 @@ export async function updateDecisionStatus(
   });
 }
 
+/**
+ * Una decisión reemplazada lo está POR otra (ADR-006, cadena 1→1). Si deja de apuntarla nadie —se desenlaza o el
+ * reemplazo pasa a apuntar a otra—, vuelve a APROBADA, que es el único estado del que se llega a SUPERSEDED
+ * (`DECISION_TRANSITIONS`). Antes se quedaba reemplazada sin nada vigente en su lugar (F-49 #9).
+ */
+async function releaseSuperseded(tx: DbOrTx, ctx: OrgContext, prevId: string, byId: string) {
+  const [stillPointed] = await tx
+    .select({ id: decisions.id })
+    .from(decisions)
+    .where(and(eq(decisions.supersedesDecisionId, prevId), orgEq(decisions.organizationId, ctx), ne(decisions.id, byId)));
+  if (stillPointed) return;
+  const rows = await tx
+    .update(decisions)
+    .set({ status: 'APPROVED', updatedAt: new Date() })
+    .where(and(eq(decisions.id, prevId), orgEq(decisions.organizationId, ctx), eq(decisions.status, 'SUPERSEDED')))
+    .returning({ id: decisions.id });
+  if (rows.length === 0) return;
+  await recordChangeEvent(tx, ctx, {
+    entityType: 'decision',
+    entityId: prevId,
+    changeType: 'STATUS',
+    previousState: { status: 'SUPERSEDED' },
+    newState: { status: 'APPROVED', reason: 'supersede-released', by: byId },
+  });
+  await recordAudit(tx, ctx, { action: 'UPDATE', entityType: 'decision', entityId: prevId, metadata: { status: 'APPROVED', reason: 'supersede-released' } });
+}
+
 /** Edita campos de una decisión (título/contexto/decisión/rationale/relaciones). Emite audit. */
 export async function updateDecision(db: Database, ctx: OrgContext, id: string, input: unknown) {
   requireCan(ctx.role, 'write');
@@ -356,11 +383,14 @@ export async function updateDecision(db: Database, ctx: OrgContext, id: string, 
   await assertRefInOrg(db, ctx, projects, data.projectId ?? undefined, 'project');
   await assertRefInOrg(db, ctx, services, data.serviceId ?? undefined, 'service');
 
-  // A-2 (ADR-006): fijar "reemplaza a" marca la ANTIGUA como SUPERSEDED y escribe el enlace, todo en una tx
-  // (`supersedeDecision` hace ambas cosas). Ponerlo a null sólo desenlaza; el estado de la otra se gestiona aparte.
-  if (supersedesDecisionId) await supersedeDecision(db, ctx, supersedesDecisionId, id);
-
+  // A-2 (ADR-006): fijar "reemplaza a" marca la ANTIGUA como SUPERSEDED y escribe el enlace (`supersedeDecision`).
+  // Ponerlo a null desenlaza y la que estaba reemplazada vuelve a aprobada (`releaseSuperseded`). Todo en la MISMA
+  // transacción que el resto de la edición (F-49 #9): antes el reemplazo iba en otra y podía quedar a medias.
   return await db.transaction(async (tx) => {
+    if (supersedesDecisionId) await supersedeDecision(tx as unknown as Database, ctx, supersedesDecisionId, id);
+    else if (supersedesDecisionId === null && current.supersedesDecisionId) {
+      await releaseSuperseded(tx, ctx, current.supersedesDecisionId, id);
+    }
     const [row] = await tx
       .update(decisions)
       .set({
@@ -371,7 +401,13 @@ export async function updateDecision(db: Database, ctx: OrgContext, id: string, 
       .where(and(eq(decisions.id, id), orgEq(decisions.organizationId, ctx)))
       .returning();
     // F-4: diff campo a campo de la edición.
-    await recordFieldChanges(tx, ctx, { entityType: 'decision', entityId: id, before: current, changed: data });
+    await recordFieldChanges(tx, ctx, {
+      entityType: 'decision',
+      entityId: id,
+      before: current,
+      // El enlace «reemplaza a» también es un cambio de la ficha: sin esto no salía en el Historial.
+      changed: supersedesDecisionId !== undefined ? { ...data, supersedesDecisionId } : data,
+    });
     await recordAudit(tx, ctx, { action: 'UPDATE', entityType: 'decision', entityId: id });
     return row!;
   });
@@ -419,6 +455,17 @@ export async function supersedeDecision(
       ),
     );
   if (other) throw decisionAlreadySuperseded();
+  // Ciclo (F-49 #9): si siguiendo «reemplaza a» desde la antigua se llega a la nueva, las dos acabarían reemplazadas
+  // y no quedaría ninguna vigente (B reemplaza a A, y luego A a B).
+  let cursor: string | null = current.supersedesDecisionId;
+  for (let hops = 0; cursor && hops < 1000; hops++) {
+    if (cursor === bySupersedingId) throw decisionSupersedeCycle();
+    const [next] = await db
+      .select({ sup: decisions.supersedesDecisionId })
+      .from(decisions)
+      .where(and(eq(decisions.id, cursor), orgEq(decisions.organizationId, ctx)));
+    cursor = next?.sup ?? null;
+  }
   assertDecisionTransition(current.status as DecisionStatus, 'SUPERSEDED');
 
   return await db.transaction(async (tx) => {
@@ -431,6 +478,10 @@ export async function supersedeDecision(
       .update(decisions)
       .set({ supersedesDecisionId: id, updatedAt: new Date() })
       .where(and(eq(decisions.id, bySupersedingId), orgEq(decisions.organizationId, ctx)));
+    // La que reemplazaba ANTES (si pasa a reemplazar a otra) ya no tiene quién la sustituya: vuelve a aprobada.
+    if (superseding.supersedesDecisionId && superseding.supersedesDecisionId !== id) {
+      await releaseSuperseded(tx, ctx, superseding.supersedesDecisionId, bySupersedingId);
+    }
     await recordChangeEvent(tx, ctx, {
       entityType: 'decision',
       entityId: id,

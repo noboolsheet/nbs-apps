@@ -228,3 +228,21 @@ export function reviewItemFrozen(): AppError {
       'Este recurso ya está marcado como revisado y no admite cambios. Si aún no lo has pasado a la biblioteca, usa «Procesar».',
   });
 }
+
+/** Reemplazar formaría un ciclo (A reemplaza a B que reemplaza a A): no quedaría ninguna decisión vigente. */
+export function decisionSupersedeCycle(): AppError {
+  return new AppError({
+    code: 'DECISION_SUPERSEDE_CYCLE',
+    kind: 'VALIDATION',
+    message: 'Esa decisión ya reemplaza, directa o indirectamente, a esta: se formaría un ciclo.',
+  });
+}
+
+/** Sólo hay dos niveles: tarea y subtarea. Una subtarea no tiene subtareas. */
+export function taskNestingTooDeep(): AppError {
+  return new AppError({
+    code: 'TASK_NESTING_TOO_DEEP',
+    kind: 'VALIDATION',
+    message: 'Una subtarea no puede tener subtareas propias.',
+  });
+}

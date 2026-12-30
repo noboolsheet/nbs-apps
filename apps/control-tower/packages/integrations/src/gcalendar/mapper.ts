@@ -25,6 +25,7 @@ export function mapCalendarEvent(raw: CalendarRawEvent): NormalizedCalendarEvent
     startAt: allDay ? undefined : str(start.dateTime),
     endAt: allDay ? undefined : str(end.dateTime),
     startDate: allDay ? str(start.date) : undefined,
+    endDate: allDay ? str(end.date) : undefined,
     status: str(raw.status),
   };
 }

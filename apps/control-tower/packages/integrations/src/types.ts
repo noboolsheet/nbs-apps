@@ -147,6 +147,7 @@ export interface NormalizedCalendarEvent {
   endAt?: string; // ISO 8601
   isAllDay: boolean;
   startDate?: string; // YYYY-MM-DD (eventos de día completo)
+  endDate?: string; // YYYY-MM-DD, EXCLUSIVO (día completo): 5–9 ene → 2027-01-10
   status?: string; // confirmed | tentative | cancelled
 }
 export interface CalendarPullResult {

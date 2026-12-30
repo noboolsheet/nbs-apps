@@ -370,6 +370,13 @@ export function RecordPanel() {
       setSaveState((s) => (s === 'editing' ? 'idle' : s));
       return;
     }
+    // Un obligatorio vaciado no se manda: avisa junto al campo (F-49 #1). Antes salía como `null` y, en fechas e
+    // importes, el servidor lo convertía en 1970 / 0.
+    if (f.required && value.trim() === '') {
+      setFieldErrors((e) => ({ ...e, [f.name]: t('panel.fieldRequired') }));
+      setSaveState('error');
+      return;
+    }
     setBusyField(f.name);
     setError(null);
     setSaveState('saving');

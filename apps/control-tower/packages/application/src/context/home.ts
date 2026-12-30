@@ -1,4 +1,4 @@
-import { and, eq, count, sum, desc, lt, lte, gt, gte, or, inArray, notInArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, count, sum, desc, lt, lte, gt, gte, or, inArray, notInArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import {
   opportunities,
@@ -216,7 +216,12 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
           orgEq(calendarEvents.organizationId, ctx),
           or(
             and(eq(calendarEvents.isAllDay, false), gte(calendarEvents.startAt, dayStart), lt(calendarEvents.startAt, dayEnd)),
-            and(eq(calendarEvents.isAllDay, true), eq(calendarEvents.startDate, today)),
+            // Día completo que CUBRE hoy (F-49 #5), no sólo el que empieza hoy: fin exclusivo; sin fin, un día.
+            and(
+              eq(calendarEvents.isAllDay, true),
+              lte(calendarEvents.startDate, today),
+              sql`coalesce(${calendarEvents.endDate}, ${calendarEvents.startDate} + 1) > ${today}`,
+            ),
           ),
         ),
       )
@@ -478,6 +483,17 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
       })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
+  // El tope de 10 de «Trabajo de hoy» es de la lista; el número del indicador tiene que ser el real.
+  const todaysWorkTotal =
+    todaysWork.length < 10
+      ? todaysWork.length
+      : await toCount(
+          db
+            .select({ n: count() })
+            .from(tasks)
+            .leftJoin(projects, eq(projects.id, tasks.projectId))
+            .where(and(orgEq(tasks.organizationId, ctx), isNull(tasks.archivedAt), isNull(tasks.parentTaskId), inArray(tasks.status, [...ACTIVE_TASK_STATUSES]), eq(tasks.dueDate, today), notInClosedProject)),
+        );
   return {
     /**
      * Carga de trabajo, embudo y bandeja. **Inicio ya no las pinta** desde la fase 4 del plan UI/UX (2026-12-29):
@@ -498,6 +514,8 @@ export async function getHomeDashboard(db: Database, ctx: OrgContext) {
     attention,
     activeProjects,
     todaysWork: withProject(todaysWork),
+    /** Cuántas hay HOY de verdad: la lista va topada a 10 y el indicador no puede contar la lista (F-49 #6). */
+    todaysWorkTotal,
     upcoming: withProject(upcoming),
     agenda,
     horizonDays: HOME_HORIZON_DAYS,

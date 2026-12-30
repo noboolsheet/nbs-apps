@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { organizations } from '@ct/db/schema';
 import { updateOrganizationSchema, type OrganizationSettings } from '@ct/validation';
@@ -15,12 +15,15 @@ export async function updateOrganization(db: Database, ctx: OrgContext, input: u
   const data = updateOrganizationSchema.parse(input);
 
   const [current] = await db
-    .select({ id: organizations.id, settings: organizations.settings })
+    .select({ id: organizations.id })
     .from(organizations)
     .where(eq(organizations.id, ctx.organizationId));
   if (!current) throw notFound('organization');
 
-  const nextSettings: OrganizationSettings = { ...((current.settings as OrganizationSettings | null) ?? {}) };
+  // Sólo las claves que cambian, fusionadas EN la base (`settings || patch`): leer el JSON entero, tocarlo aquí y
+  // escribirlo de vuelta pisaba lo que otra petición cambiara entre medias — p. ej. pausar una automatización
+  // mientras se guardaban los Ajustes (F-49 #8).
+  const nextSettings: Partial<OrganizationSettings> = {};
   if ('timezone' in data) nextSettings.timezone = data.timezone ?? null;
   if ('defaultCurrency' in data) nextSettings.defaultCurrency = data.defaultCurrency ?? null;
   if ('completedTaskRetentionDays' in data) {
@@ -43,7 +46,7 @@ export async function updateOrganization(db: Database, ctx: OrgContext, input: u
       .update(organizations)
       .set({
         ...(data.name !== undefined ? { name: data.name } : {}),
-        settings: nextSettings,
+        settings: sql`coalesce(${organizations.settings}, '{}'::jsonb) || ${JSON.stringify(nextSettings)}::jsonb`,
         updatedAt: new Date(),
       })
       .where(eq(organizations.id, ctx.organizationId))

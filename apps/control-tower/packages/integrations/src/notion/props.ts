@@ -7,11 +7,30 @@ import type { NotionPage } from './client';
 type Json = Record<string, unknown>;
 
 // --- Escritura (valor plano → JSON de propiedad Notion) ---
+
+/** Límites de la API de Notion: 2.000 caracteres por trozo de texto y 100 trozos por propiedad. */
+const NOTION_TEXT_CHUNK = 2000;
+const NOTION_MAX_CHUNKS = 100;
+
+/**
+ * Parte un texto en los trozos que acepta Notion (F-49 #4). Con un solo trozo, un texto de más de 2.000 caracteres
+ * hacía que Notion rechazara la página entera (400) en cada sync, y con ella el resto de sus propiedades. Se corta por
+ * puntos de código (`Array.from`) para no partir un emoji por la mitad; lo que pase de 100 trozos se pierde.
+ */
+export function textChunks(text: string): { text: { content: string } }[] {
+  const chars = Array.from(text);
+  const out: { text: { content: string } }[] = [];
+  for (let i = 0; i < chars.length && out.length < NOTION_MAX_CHUNKS; i += NOTION_TEXT_CHUNK) {
+    out.push({ text: { content: chars.slice(i, i + NOTION_TEXT_CHUNK).join('') } });
+  }
+  return out;
+}
+
 export function writeTitle(text: string): Json {
-  return { title: [{ text: { content: text } }] };
+  return { title: textChunks(text) };
 }
 export function writeRichText(text: string | null | undefined): Json {
-  return { rich_text: text ? [{ text: { content: text } }] : [] };
+  return { rich_text: text ? textChunks(text) : [] };
 }
 export function writeSelect(name: string | null | undefined): Json {
   return { select: name ? { name } : null };

@@ -1,6 +1,6 @@
 import { and, eq, asc } from 'drizzle-orm';
 import type { Database } from '@ct/db';
-import { integrations, calendarEvents, syncRuns } from '@ct/db/schema';
+import { integrations, calendarEvents, syncRuns, jobs } from '@ct/db/schema';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
 import { recordAudit } from '../audit/index';
 import { checkIntegrationConfiguration } from '@ct/domain';
@@ -101,6 +101,18 @@ export async function disconnectIntegration(db: Database, ctx: OrgContext, id: s
       .set({ integrationId: null })
       .where(and(orgEq(syncRuns.organizationId, ctx), eq(syncRuns.integrationId, existing.id)));
     await db.delete(integrations).where(eq(integrations.id, existing.id));
+    // Los syncs que esperaban en la cola ya no tienen a qué sincronizar (F-49 #7). El worker también lo comprueba
+    // al empezar, para el que ya estuviera en marcha.
+    await db
+      .update(jobs)
+      .set({ status: 'CANCELLED', updatedAt: new Date() })
+      .where(
+        and(
+          orgEq(jobs.organizationId, ctx),
+          eq(jobs.jobType, `integration.${existing.provider.toLowerCase()}.sync`),
+          eq(jobs.status, 'PENDING'),
+        ),
+      );
   } catch (e) {
     // Si mañana aparece otra FK hacia `integrations`, que al menos el fallo diga de qué va en vez de
     // devolver un 500 sin texto: eso es lo que hizo falta depurar esto a mano.

@@ -36,6 +36,8 @@ export const calendarEvents = pgTable(
     endAt: timestamp('end_at', { withTimezone: true }),
     isAllDay: boolean('is_all_day').notNull().default(false),
     startDate: date('start_date'),
+    /** Fin de un evento de día completo, EXCLUSIVO como lo da Google (5–9 ene → `2027-01-10`). M56. */
+    endDate: date('end_date'),
     status: varchar('status'),
     raw: jsonb('raw'),
     createdAt: createdAt(),

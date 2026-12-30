@@ -15,7 +15,8 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
 > Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
 > abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
-> E-9a · E-18 · A-7/E-11. Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
+> E-9a · E-18 · A-7/E-11 · **F-49 del 12 al 20** (segunda revisión, sin pedir todavía). Con los datos reales por meter
+> (ver la cabecera de `BUILD_LOG.md`).
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
 > encargó la owner. Sus correcciones inmediatas están en **F-44**, y lo que deja fuera (con el selector de ámbito ❌), en
@@ -1842,6 +1843,63 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
   19. **Exports sin uso borrados:** `MetricCard`, `currencyOptions` (+ el tipo `CurrencyCode`), `getQueryStats` y
       `reviewItemNotPromoted`. **Se conservan a propósito** `unlinkServiceCapability` (el owner lo dejó como
       andamiaje el 2026-09-01) y `formatTime` (CLAUDE.md lo nombra como la forma de pintar horas).
+
+### F-49 · Segunda revisión (ponytail-audit): del 1 al 11 ✅ RESUELTO (2026-12-30) · del 12 al 20 🟡 ABIERTO
+
+- **Hallado en:** la segunda pasada que pidió la owner tras F-48 (UI de MariFer, mappers y adapters de Drive/Git/
+  Calendar, esquemas Zod uno a uno y las funciones de aplicación de los handlers). Informe numerado del 1 al 20; la
+  owner pidió arreglar del 1 al 11. Tests: `tests/integration/review-f49.test.ts` (uno por arreglo que toca la base),
+  `notion/props.test.ts`, `context/calendar-days.test.ts` y uno nuevo en `drive/client.test.ts`.
+- **Cómo se resolvió, uno por uno:**
+  1. **Un campo obligatorio vaciado se guardaba como 1970 o como 0.** `z.coerce.date()` convierte `null` en 1970 y
+     `z.coerce.number()` convierte `null` y `""` en 0, así que vaciar el importe de un cobro lo sacaba de los totales
+     sin error. Lo empeoró `paidAt` de F-48 #1. Ahora todos los esquemas usan `dateInput()` y `numberInput(...)`
+     (`packages/validation/src/coerce.ts`), que rechazan el vacío antes de convertir (los campos `.nullish()` siguen
+     aceptando `null` = vaciar). Y el panel no manda un campo `required` vacío: avisa en el propio campo.
+  2. **Volver un movimiento a pendiente dejaba su vencimiento fiscal pagado.** `updatePaymentStatus` cambia también, en
+     la misma transacción, el vencimiento que apunta a ese movimiento (`fiscal_obligations.payment_id`).
+  3. **Lo que se vaciaba en Twenty se quedaba en CT.** Drizzle omite los `undefined` del UPDATE; el sync de Twenty pasa
+     `?? null` en web de la empresa, nombre/email/teléfono/cargo del contacto e importe/moneda/fecha de cierre de la
+     oportunidad (`sync-twenty.ts`).
+  4. **Un texto de más de 2.000 caracteres rompía la página entera en Notion** (400 en cada sync). `textChunks` en
+     `notion/props.ts` lo parte en trozos de 2.000 (por puntos de código, para no cortar un emoji; tope de 100 trozos).
+  5. **Los eventos de día completo de varios días sólo salían el primero.** Columna `calendar_events.end_date`
+     (**M56**, `0040`; exclusiva, como la da Google), y Calendario e Inicio buscan por **solape**. Calendario pinta el
+     evento en cada día que cubre (`allDayDays`, puro). Una fila de antes de M56 (sin fin) dura un día, hasta el
+     siguiente sync.
+  6. **Los indicadores de Inicio contaban las listas**, que van topadas (10 de hoy, 25 vencidas). Ahora usan
+     `overdueTasks` (ya era exacto) y un nuevo `todaysWorkTotal`, que sólo cuenta en la base si la lista llega al tope.
+  7. **Desconectar una integración no paraba su sync en cola:** corría igual (en Calendar volvía a llenar la caché que
+     se acababa de vaciar) y fallaba al final. `disconnectIntegration` cancela los jobs PENDING de ese proveedor y el
+     worker no sincroniza si la integración del job ya no existe.
+  8. **Pausar una automatización se podía perder**: se leían los ajustes enteros y se escribían de vuelta, pisando lo que
+     otra petición cambiara entre medias. `setAutomationStatus` escribe sólo su clave con `jsonb_set` y
+     `updateOrganization` fusiona en la base (`settings || patch`).
+  9. **La cadena de decisiones podía quedarse sin ninguna vigente.** Desenlazar o re-apuntar «reemplaza a» devuelve la
+     antigua a **APROBADA** si ya nadie la reemplaza (`releaseSuperseded`), un ciclo se rechaza
+     (`DECISION_SUPERSEDE_CYCLE`) y todo va en la misma transacción que la edición. El enlace sale ahora en el Historial.
+  10. **Las subtareas no seguían a su tarea:** al moverla de colaboración se quedaban en la antigua, que ya no se podía
+      cerrar. `updateTask` mueve también las hijas, y `createTask` con `parentTaskId` comprueba que el padre sea de la
+      organización y de nivel superior (`TASK_NESTING_TOO_DEEP`) y hereda su sitio, diga lo que diga el cuerpo.
+  11. **Drive ignoraba las unidades compartidas y, sin carpeta, la papelera.** `supportsAllDrives` e
+      `includeItemsFromAllDrives` siempre, `corpora=allDrives` sin carpeta y `trashed = false` en los dos casos
+      (`drive/client.ts`).
+- **🟡 Sigue abierto (del 12 al 20 del informe, sin pedir todavía):**
+  12. Las tareas de preventa de una oportunidad cerrada siguen saliendo en Inicio (y completarlas falla) los 7 días
+      antes de archivarse (`home.ts`, `overdueTaskWhere`).
+  13. Se cuentan filas archivadas: entregables «en revisión» de Inicio, contadores de Negocio
+      (`governance/queries.ts`) y capacidades de un servicio. Falta `isNull(archivedAt)`.
+  14. Dos colaboraciones no pueden llamarse igual (el slug es único y sale del nombre). Sufijo al chocar.
+  15. Lo creado ya en estado final no lleva fecha (`createTask` hecha sin `completedAt` → la purga nunca la borra;
+      igual `createDecision`).
+  16. Un recurso se queda sin cliente al vaciarle el proyecto (`resources/index.ts`).
+  17. Los topes de MariFer cortan las filas equivocadas: con más de 500 movimientos se pierden los más nuevos.
+  18. Las piezas del portafolio de antes de M55 no se pueden despublicar ni descartar (`portfolioBlocker`).
+  19. «Ejecutar ahora» no marca las advertencias de una purga que conservó filas (`automations/run.ts`).
+  20. Sueltos: zona horaria sin `.refine` en la API · fecha de pago del panel cerca de medianoche · slugs sin largo
+      máximo · `'(contacto)'` escrito en la capa de aplicación (F-40) · enlaces de año de MariFer pierden la pestaña ·
+      moneda con sólo gastos no se muestra · doble envío duplica una nota rápida o una promoción · `GITHUB_OWNER`
+      pierde repos privados · fecha de cierre de Twenty quizá un día antes (sin confirmar).
 
 ### F-47 · Nueve páginas pintaban la ruta de navegación dos veces, y dos guardas de test no corrían nunca ✅ RESUELTO (2026-12-29)
 

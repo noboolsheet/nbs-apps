@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateInput } from './coerce';
 import { OPPORTUNITY_STAGE, LIFECYCLE_STATUS, CLIENT_STATUS } from '@ct/domain';
 
 /** Esquemas Zod del módulo CRM (Clients / Contacts / Opportunities). */
@@ -43,7 +44,7 @@ export const createOpportunitySchema = z.object({
   stage: z.enum(OPPORTUNITY_STAGE).default('LEAD'),
   estimatedValue: z.number().nonnegative().optional(),
   currencyCode: z.string().trim().length(3).toUpperCase().optional(),
-  expectedCloseDate: z.coerce.date().optional(),
+  expectedCloseDate: dateInput().optional(),
   companyName: z.string().trim().max(200).optional(),
   contactName: z.string().trim().max(200).optional(),
   source: z.string().trim().max(120).optional(),

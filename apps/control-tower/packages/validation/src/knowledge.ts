@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateInput } from './coerce';
 import {
   KNOWLEDGE_TYPE,
   KNOWLEDGE_ITEM_STATUS,
@@ -107,7 +108,7 @@ export const createDocumentSchema = z.object({
   externalProvider: z.string().trim().max(60).optional(),
   externalId: z.string().trim().max(200).optional(),
   folderPath: z.string().trim().max(1000).optional(),
-  modifiedAt: z.coerce.date().optional(),
+  modifiedAt: dateInput().optional(),
   status: z.string().trim().min(1).max(40).default('ACTIVE'),
   projectId: z.string().uuid().optional(),
   clientId: z.string().uuid().optional(),

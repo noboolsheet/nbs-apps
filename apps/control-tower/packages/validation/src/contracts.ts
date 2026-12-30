@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateInput, numberInput } from './coerce';
 import { CONTRACT_STATUS } from '@ct/domain';
 
 /**
@@ -8,8 +9,8 @@ import { CONTRACT_STATUS } from '@ct/domain';
 
 const title = z.string().trim().min(1).max(200);
 const text = z.string().trim().max(5000);
-const money = z.coerce.number().min(0).max(1_000_000_000);
-const hours = z.coerce.number().min(0).max(100_000);
+const money = numberInput(z.coerce.number().min(0).max(1_000_000_000));
+const hours = numberInput(z.coerce.number().min(0).max(100_000));
 const url = z.string().trim().url().max(2000);
 
 export const createContractSchema = z.object({
@@ -17,9 +18,9 @@ export const createContractSchema = z.object({
   title,
   kind: z.string().trim().max(100).optional(),
   status: z.enum(CONTRACT_STATUS).default('DRAFT'),
-  signedAt: z.coerce.date().optional(),
-  startDate: z.coerce.date().optional(),
-  endDate: z.coerce.date().optional(),
+  signedAt: dateInput().optional(),
+  startDate: dateInput().optional(),
+  endDate: dateInput().optional(),
   amount: money.optional(),
   currencyCode: z.string().trim().length(3).toUpperCase().default('EUR'),
   hours: hours.optional(),
@@ -32,9 +33,9 @@ export type CreateContractInput = z.infer<typeof createContractSchema>;
 export const updateContractSchema = z.object({
   title: title.optional(),
   kind: z.string().trim().max(100).nullish(),
-  signedAt: z.coerce.date().nullish(),
-  startDate: z.coerce.date().nullish(),
-  endDate: z.coerce.date().nullish(),
+  signedAt: dateInput().nullish(),
+  startDate: dateInput().nullish(),
+  endDate: dateInput().nullish(),
   amount: money.nullish(),
   currencyCode: z.string().trim().length(3).toUpperCase().optional(),
   hours: hours.nullish(),

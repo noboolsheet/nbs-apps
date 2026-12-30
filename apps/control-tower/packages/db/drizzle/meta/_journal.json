@@ -281,6 +281,13 @@
       "when": 1991600000000,
       "tag": "0039_m55_portfolio_cover_confidentiality",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 2091600000000,
+      "tag": "0040_m56_calendar_end_date",
+      "breakpoints": true
     }
   ]
 }

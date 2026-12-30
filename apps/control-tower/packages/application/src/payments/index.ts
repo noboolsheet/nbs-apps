@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, isNull, ne, sum } from 'drizzle-orm';
 import type { Database } from '@ct/db';
-import { payments, clients, contacts, invoices, projects } from '@ct/db/schema';
+import { payments, clients, contacts, invoices, projects, fiscalObligations } from '@ct/db/schema';
 import { categoryDirection, type PaymentStatus, type PaymentCategory } from '@ct/domain';
 import { createPaymentSchema, updatePaymentSchema } from '@ct/validation';
 import { requireCan, orgEq, type OrgContext } from '../auth/index';
@@ -235,6 +235,12 @@ export async function updatePaymentStatus(
       .set({ status, paidAt: status === 'PAID' ? (paidAt ?? current.paidAt ?? new Date()) : null, updatedAt: new Date() })
       .where(and(eq(payments.id, id), orgEq(payments.organizationId, ctx)))
       .returning();
+    // El vencimiento fiscal de este movimiento está pagado si y sólo si lo está su movimiento: volverlo a pendiente
+    // desde Movimientos dejaba el F24 en verde en el calendario mientras «Por apartar» subía (F-49 #2).
+    await tx
+      .update(fiscalObligations)
+      .set({ status, updatedAt: new Date() })
+      .where(and(eq(fiscalObligations.paymentId, id), orgEq(fiscalObligations.organizationId, ctx)));
     await recordChangeEvent(tx, ctx, {
       entityType: 'payment',
       entityId: id,

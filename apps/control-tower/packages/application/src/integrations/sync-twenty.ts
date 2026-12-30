@@ -140,7 +140,8 @@ export async function syncTwenty(
             name: c.name,
             ...(c.orgTypeFieldPresent ? { industry: c.industry } : {}),
             ...(c.rolesFieldPresent ? { relationshipRoles: c.relationshipRoles ?? [] } : {}),
-            websiteUrl: c.websiteUrl,
+            // `?? null`: lo que se borra en Twenty se borra aquí (Drizzle omite los `undefined` del UPDATE, F-49 #3).
+            websiteUrl: c.websiteUrl ?? null,
             updatedAt: new Date(),
           })
           .where(and(eq(clients.id, existing), orgEq(clients.organizationId, ctx)));
@@ -274,11 +275,12 @@ export async function syncTwenty(
         await db
           .update(contacts)
           .set({
-            firstName: p.firstName,
-            lastName: p.lastName,
-            email: p.email,
-            phone: p.phone,
-            jobTitle: p.jobTitle,
+            // `?? null`: un valor borrado en Twenty se borra aquí (F-49 #3); `undefined` lo dejaba como estaba.
+            firstName: p.firstName ?? null,
+            lastName: p.lastName ?? null,
+            email: p.email ?? null,
+            phone: p.phone ?? null,
+            jobTitle: p.jobTitle ?? null,
             // Sin empresa en Twenty ⇒ `null` (se desenlaza). `undefined` sólo si la empresa existe pero aún no está
             // en CT: entonces se deja el enlace que hubiera. Drizzle omite los `undefined` del UPDATE.
             clientId: p.companyExternalId ? clientId : null,
@@ -347,9 +349,10 @@ export async function syncTwenty(
             name: o.name,
             stage,
             status: deriveOpportunityStatus(stage),
-            estimatedValue: o.estimatedValue?.toFixed(2),
-            currencyCode: o.currencyCode,
-            expectedCloseDate: o.expectedCloseDate,
+            // `?? null` (F-49 #3): quitarle el importe o la fecha en Twenty los quita aquí.
+            estimatedValue: o.estimatedValue != null ? o.estimatedValue.toFixed(2) : null,
+            currencyCode: o.currencyCode ?? null,
+            expectedCloseDate: o.expectedCloseDate ?? null,
             // Igual que en contactos: quitarle la empresa en Twenty la desenlaza aquí.
             clientId: o.companyExternalId ? clientId : null,
             // `null` y no `undefined`: si en Twenty se borra el texto, aquí también se borra.

@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { calendarEvents, tasks, fiscalObligations, contracts, clients, projects, organizations } from '@ct/db/schema';
 import { orgEq, type OrgContext } from '../auth/index';
@@ -43,6 +43,20 @@ const DONE_TASK = ['DONE', 'CANCELLED'];
 /** Orden dentro de un día: primero lo que pide algo de ti (pagar, cobrar, renovar, hacer), luego los eventos. */
 const KIND_ORDER: Record<CalendarItemKind, number> = { fiscal: 0, invoice_due: 1, contract_end: 2, task: 3, event: 4 };
 
+/**
+ * Días (`YYYY-MM-DD`) que cubre un evento de día completo dentro de `[from, to]`. `end` es exclusivo, como lo da
+ * Google; sin él, el evento dura un día. Pura.
+ */
+export function allDayDays(start: string | null, end: string | null, from: string, to: string): string[] {
+  if (!start) return [];
+  const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const last = Math.min(day(end ?? iso(day(start) + 86_400_000)) - 86_400_000, day(to));
+  const out: string[] = [];
+  for (let d = Math.max(day(start), day(from)); d <= last; d += 86_400_000) out.push(iso(d));
+  return out;
+}
+
 /** Eventos y fechas de CT en `[from, to]` (días locales, ambos incluidos). */
 export async function listCalendarRange(db: Database, ctx: OrgContext, from: string, to: string): Promise<CalendarRange> {
   const [orgRow] = await db
@@ -70,7 +84,13 @@ export async function listCalendarRange(db: Database, ctx: OrgContext, from: str
           orgEq(calendarEvents.organizationId, ctx),
           or(
             and(eq(calendarEvents.isAllDay, false), gte(calendarEvents.startAt, range.start), lt(calendarEvents.startAt, range.end)),
-            and(eq(calendarEvents.isAllDay, true), gte(calendarEvents.startDate, from), lte(calendarEvents.startDate, to)),
+            // Día completo por SOLAPE con el rango (F-49 #5): unas vacaciones del 28/12 al 3/1 también salen en enero.
+            // El fin es exclusivo; sin fin (filas de antes de M56), dura un día.
+            and(
+              eq(calendarEvents.isAllDay, true),
+              lte(calendarEvents.startDate, to),
+              sql`coalesce(${calendarEvents.endDate}, ${calendarEvents.startDate} + 1) > ${from}`,
+            ),
           ),
         ),
       )
@@ -102,17 +122,23 @@ export async function listCalendarRange(db: Database, ctx: OrgContext, from: str
   ]);
 
   const items: CalendarItem[] = [
-    ...events.map((e): CalendarItem => ({
-      kind: 'event',
-      id: e.id,
-      date: e.isAllDay || !e.startAt ? (e.startDate ?? '') : dayFmt.format(e.startAt),
-      time: e.isAllDay || !e.startAt ? null : timeFmt.format(e.startAt),
-      endTime: e.isAllDay || !e.startAt || !e.endAt ? null : timeFmt.format(e.endAt),
-      title: e.title,
-      done: e.status === 'cancelled',
-      context: e.location ?? null,
-      href: e.htmlLink ?? null,
-    })),
+    ...events.flatMap((e): CalendarItem[] => {
+      const base = {
+        kind: 'event' as const,
+        title: e.title,
+        done: e.status === 'cancelled',
+        context: e.location ?? null,
+        href: e.htmlLink ?? null,
+      };
+      if (!e.isAllDay && e.startAt) {
+        return [
+          { ...base, id: e.id, date: dayFmt.format(e.startAt), time: timeFmt.format(e.startAt), endTime: e.endAt ? timeFmt.format(e.endAt) : null },
+        ];
+      }
+      // Día completo: una entrada por cada día que cubre dentro del rango. El id lleva el día para que la vista no
+      // repita claves (un evento no abre ficha de CT: el id no se usa para nada más).
+      return allDayDays(e.startDate, e.endDate, from, to).map((date) => ({ ...base, id: `${e.id}:${date}`, date, time: null, endTime: null }));
+    }),
     ...taskRows.map((tk): CalendarItem => ({
       kind: 'task',
       id: tk.id,

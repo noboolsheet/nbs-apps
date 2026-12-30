@@ -50,6 +50,7 @@ import {
   opportunityClosed,
   projectClientRequired,
   contractClientMismatch,
+  taskNestingTooDeep,
 } from '../errors';
 
 /** Casos de uso del módulo Projects. A-1 (ADR-005): `projects.type` existe desde la migración 0014 y el
@@ -379,6 +380,20 @@ export async function deleteProjectPhase(db: Database, ctx: OrgContext, phaseId:
 export async function createTask(db: Database, ctx: OrgContext, input: unknown) {
   requireCan(ctx.role, 'write');
   const data = createTaskSchema.parse(input);
+  // Subtarea (F-49 #10): el padre tiene que ser de la organización y de nivel superior (sólo hay dos niveles:
+  // `deleteTasks` borra un nivel de hijas, así que una sub-subtarea bloqueaba el borrado de la de arriba), y la
+  // subtarea vive donde vive su padre, venga lo que venga en el cuerpo.
+  if (data.parentTaskId) {
+    const [parent] = await db
+      .select({ parentTaskId: tasks.parentTaskId, projectId: tasks.projectId, opportunityId: tasks.opportunityId, personal: tasks.personal })
+      .from(tasks)
+      .where(and(eq(tasks.id, data.parentTaskId), orgEq(tasks.organizationId, ctx)));
+    if (!parent) throw notFound('task');
+    if (parent.parentTaskId) throw taskNestingTooDeep();
+    data.projectId = parent.projectId ?? undefined;
+    data.opportunityId = parent.opportunityId ?? undefined;
+    data.personal = parent.personal;
+  }
   if (data.projectId) {
     await loadProject(db, ctx, data.projectId); // creación contextual (valida scope)
     await assertProjectNotClosed(db, ctx, data.projectId); // no crear tareas en un proyecto cerrado
@@ -507,6 +522,17 @@ export async function updateTask(db: Database, ctx: OrgContext, id: string, inpu
         .set(set)
         .where(and(eq(tasks.id, id), orgEq(tasks.organizationId, ctx)))
         .returning();
+      // Las subtareas van con su tarea (F-49 #10): si no, al mover T de A a B sus subtareas se quedaban en A, y A
+      // ya no se podía cerrar («1 tarea activa») por una subtarea que no se ve en su lista.
+      const placement = Object.fromEntries(
+        Object.entries({ projectId: projectIdSet, opportunityId: opportunityIdSet, personal: personalSet }).filter(([, v]) => v !== undefined),
+      );
+      if (Object.keys(placement).length > 0) {
+        await tx
+          .update(tasks)
+          .set({ ...placement, updatedAt: new Date() })
+          .where(and(eq(tasks.parentTaskId, id), orgEq(tasks.organizationId, ctx)));
+      }
       // F-4: diff campo a campo. `undefined` = campo no enviado en el PATCH → el helper lo ignora
       // (compara contra el valor previo, que no cambia).
       await recordFieldChanges(tx, ctx, {

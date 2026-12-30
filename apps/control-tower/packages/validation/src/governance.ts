@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateInput } from './coerce';
 import {
   CAPABILITY_STATUS,
   CAPABILITY_MATURITY,
@@ -31,7 +32,7 @@ export const createGoalSchema = z.object({
   parentGoalId: z.string().uuid().optional(),
   status: z.enum(LIFECYCLE_STATUS).default('ACTIVE'),
   priority: z.enum(PRIORITY).default('MEDIUM'),
-  targetDate: z.coerce.date().optional(),
+  targetDate: dateInput().optional(),
 });
 export type CreateGoalInput = z.infer<typeof createGoalSchema>;
 
@@ -87,7 +88,7 @@ export const updateGoalSchema = z.object({
   status: z.enum(LIFECYCLE_STATUS).optional(),
   priority: z.enum(PRIORITY).optional(),
   strategicAreaId: z.string().uuid().nullish(),
-  targetDate: z.coerce.date().nullish(),
+  targetDate: dateInput().nullish(),
 });
 export type UpdateGoalInput = z.infer<typeof updateGoalSchema>;
 

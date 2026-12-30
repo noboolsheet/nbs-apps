@@ -462,8 +462,13 @@ si la owner la quiere automática o propuesta.
 - **Vocabulario (2026-09-01):** `resources` = **«Recursos»** (infraestructura operativa de proyecto/cliente) y
   `assets` = **«Reutilizables»** (catálogo de plantillas/repos). No volver a llamar «Activos» a ninguno de los dos: la
   palabra significaba las dos cosas y además el filtro de estado (`filter.active`). `deliverables` = «Entregables».
+- **Fechas y números en Zod (F-49):** nunca `z.coerce.date()` ni `z.coerce.number()` a pelo en un esquema de entrada:
+  convierten `null` en 1970 y `null`/`""` en 0, y un campo vaciado se guarda sin error. Usa `dateInput()` y
+  `numberInput(z.coerce.number()...)` de `packages/validation/src/coerce.ts`; para permitir vaciar, `.nullish()` encima.
 - **Migraciones aditivas** (el modelo base está congelado): `pnpm --filter @ct/db generate`, luego renombra el `.sql`
-  con tag `NNNN_mXX_...` y edita `drizzle/meta/_journal.json`. `status`/enums nuevos con CHECK salvo que se quiera etiqueta libre.
+  con tag `NNNN_mXX_...` y edita `drizzle/meta/_journal.json`. **Ojo:** desde la `0024` no hay snapshots, así que
+  `generate` compara contra uno viejo y saca un SQL enorme: déjalo sólo en el `ALTER` que toca, borra el
+  `meta/NNNN_snapshot.json` que crea y pon un `when` **mayor** que el de la anterior (si no, Drizzle no la aplica). `status`/enums nuevos con CHECK salvo que se quiera etiqueta libre.
 - **Tema y foco:** el color vive en los tokens de `apps/web/app/globals.css` (ver `docs/DESIGN_TOKENS.md`) — nada de
   `neutral-*`/`dark:` a mano. El **foco de teclado** está resuelto globalmente (`:where(...):focus-visible` con
   `--ring`), así que un control nuevo no necesita nada; **nunca pongas `outline-none` sin dar una alternativa visible**.

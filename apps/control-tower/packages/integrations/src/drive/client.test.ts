@@ -34,4 +34,20 @@ describe('drive datasource (recursivo)', () => {
     const files = await ds.files();
     expect(files.map((f) => f.id).sort()).toEqual(['fA', 'fB']);
   });
+
+  it('pide las unidades compartidas y nunca la papelera, con carpeta y sin ella (F-49 #11)', async () => {
+    const urls: URL[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(new URL(url));
+      return { ok: true, status: 200, json: async () => ({ files: [] }) };
+    }) as unknown as typeof fetch;
+    await new HttpDriveDataSource({ accessToken: 'x', folderId: 'root', fetchImpl }).files();
+    await new HttpDriveDataSource({ accessToken: 'x', fetchImpl }).files();
+    for (const u of urls) {
+      expect(u.searchParams.get('supportsAllDrives')).toBe('true');
+      expect(u.searchParams.get('includeItemsFromAllDrives')).toBe('true');
+      expect(u.searchParams.get('q')).toContain('trashed = false');
+    }
+    expect(urls[1]!.searchParams.get('corpora')).toBe('allDrives');
+  });
 });

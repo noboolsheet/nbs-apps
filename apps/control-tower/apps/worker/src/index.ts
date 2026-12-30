@@ -84,6 +84,16 @@ async function withIntegrationHealth(
   const ctx: OrgContext = { userId: 'system', organizationId: p.organizationId, role: 'OWNER' };
   // F-16: el provider sale del tipo de job (`integration.<provider>.sync`).
   const provider = (jobType.split('.')[1] ?? 'UNKNOWN').toUpperCase();
+  // Integración desconectada mientras el job esperaba (F-49 #7): no se sincroniza nada. Antes corría igual —con
+  // Calendar volvía a llenar la caché que la desconexión acababa de vaciar— y al final fallaba al marcar la salud
+  // de una fila que ya no existe, así que se reintentaba entero hasta agotar los intentos.
+  if (p.integrationId) {
+    const integ = await getIntegrationByProvider(db, ctx, provider);
+    if (!integ || integ.id !== p.integrationId) {
+      log.info(`${jobType}: la integración ya no está conectada, se omite`, { integrationId: p.integrationId });
+      return;
+    }
+  }
   const startedAt = new Date();
   try {
     const summary = await run(ctx);

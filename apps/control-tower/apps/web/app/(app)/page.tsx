@@ -79,9 +79,10 @@ export default async function HomePage() {
         <Indicator
           href="#hoy"
           label={t('home.indTodayTasks')}
-          value={String(d.todaysWork.length)}
-          sub={d.overdue.length > 0 ? tPlural('home.indOverdue', d.overdue.length) : t('home.indNothingOverdue')}
-          tone={d.overdue.length > 0 ? 'danger' : undefined}
+          // Recuentos exactos, no el largo de las listas (que van topadas a 10 y 25), F-49 #6.
+          value={String(d.todaysWorkTotal)}
+          sub={d.overdueTasks > 0 ? tPlural('home.indOverdue', d.overdueTasks) : t('home.indNothingOverdue')}
+          tone={d.overdueTasks > 0 ? 'danger' : undefined}
         />
         <Indicator
           href="#agenda"

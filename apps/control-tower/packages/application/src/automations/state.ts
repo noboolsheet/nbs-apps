@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Database, DbOrTx } from '@ct/db';
 import { jobs, organizations } from '@ct/db/schema';
 import type { OrganizationSettings } from '@ct/validation';
@@ -151,22 +151,18 @@ export async function setAutomationStatus(
     });
   }
 
-  const [current] = await db
-    .select({ settings: organizations.settings })
-    .from(organizations)
-    .where(eq(organizations.id, ctx.organizationId));
-  if (!current) throw notFound('organization');
-
-  const settings: OrganizationSettings = { ...((current.settings as OrganizationSettings | null) ?? {}) };
-  const automations = { ...(settings.automations ?? {}) };
-  automations[key] = status;
-  settings.automations = automations;
-
   try {
-    await db
+    // Sólo ESTA clave, escrita en la base (F-49 #8): leer los ajustes, cambiar una clave aquí y escribirlos enteros
+    // perdía la pausa si otra petición tocaba los ajustes entre medias (dos interruptores seguidos, o Ajustes).
+    const [row] = await db
       .update(organizations)
-      .set({ settings, updatedAt: new Date() })
-      .where(eq(organizations.id, ctx.organizationId));
+      .set({
+        settings: sql`jsonb_set(coalesce(${organizations.settings}, '{}'::jsonb), '{automations}', coalesce(${organizations.settings}->'automations', '{}'::jsonb) || jsonb_build_object(${key}::text, ${status}::text))`,
+        updatedAt: new Date(),
+      })
+      .where(eq(organizations.id, ctx.organizationId))
+      .returning({ id: organizations.id });
+    if (!row) throw notFound('organization');
     await recordAudit(db, ctx, {
       action: 'UPDATE',
       entityType: 'automation',

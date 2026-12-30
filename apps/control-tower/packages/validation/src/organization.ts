@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { numberInput } from './coerce';
 
 /** Esquema de ajustes de organización (Fase 3 · Settings). Entrada plana desde la UI. */
 
@@ -8,16 +9,16 @@ export const updateOrganizationSchema = z.object({
   defaultCurrency: z.string().trim().length(3).toUpperCase().nullish(),
   // Retención de tareas completadas: null = conservar siempre; N>0 = borrar tras N días (el registro
   // queda en audit_logs). 0 se normaliza a null (conservar).
-  completedTaskRetentionDays: z.coerce.number().int().min(0).max(3650).nullish(),
+  completedTaskRetentionDays: numberInput(z.coerce.number().int().min(0).max(3650)).nullish(),
   // Retención de ARCHIVADOS: null = conservar siempre; N>0 = borrar definitivamente lo que lleve archivado
   // más de N días (el registro queda en audit_logs). 0 se normaliza a null (conservar). Aplica a todas las
   // entidades archivables (soft-delete → purga definitiva).
-  archivedRetentionDays: z.coerce.number().int().min(0).max(3650).nullish(),
+  archivedRetentionDays: numberInput(z.coerce.number().int().min(0).max(3650)).nullish(),
   // Retención de la cola «Por revisar»: null = conservar siempre; N>0 = borrar los ya REVISADOS/DESCARTADOS N días
   // después de resolverse. Lo que se pasó a la biblioteca ya vive allí, así que la cola no tiene por qué crecer.
-  reviewRetentionDays: z.coerce.number().int().min(0).max(3650).nullish(),
+  reviewRetentionDays: numberInput(z.coerce.number().int().min(0).max(3650)).nullish(),
   // MariFer (ADR-011): % de lo facturado que se aparta para impuestos. null = el valor por defecto (30).
-  taxReservePct: z.coerce.number().min(0).max(100).nullish(),
+  taxReservePct: numberInput(z.coerce.number().min(0).max(100)).nullish(),
 });
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
 
