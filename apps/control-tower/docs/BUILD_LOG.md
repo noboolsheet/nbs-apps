@@ -58,6 +58,8 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > una etapa cambiada durante el sync, cobros restaurados que pasaban del total de su factura…) y ~140 líneas de
 > código muerto fuera. Lo menor que queda está al final de F-52.
 >
+> **Biblioteca como lista, búsqueda centrada y notas rápidas a la Bandeja (F-55): cerrado.**
+>
 > **Contexto plegado, interruptores y sin Contactos (F-54): cerrado.** El bloque «Contexto» del panel nace cerrado,
 > los estados de dos valores son un interruptor y Contactos deja de ser sección (sus personas, en la ficha del cliente
 > con enlace a Twenty).
@@ -70,6 +72,14 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
 > implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Biblioteca como lista, búsqueda centrada y notas rápidas a la Bandeja (F-55)
+
+- **Pedido de la owner:** Biblioteca sin panel ni filtros, con tipo y sector en desplegable; la búsqueda otra vez
+  centrada; fuera el campo «manual» de la captura y que las notas rápidas de la barra lateral vayan a la Bandeja.
+  Detalle en `FINDINGS_AND_DEFERRED.md` § F-55.
+- **Nuevo:** `components/ui/cell-select.tsx`, `listPendingInbox`; el diálogo de ⌘K se monta en el `body` con un portal.
+- **Verificado:** typecheck · lint · unit 318 · build · e2e J1–J21 · `uiux-run.sh` (axe 0, objetivos 10/10).
 
 ## 2026-12-30 — Contexto plegado, interruptor de estados y fuera Contactos (F-54)
 

@@ -24,7 +24,7 @@ export function AppShell({
   children,
 }: {
   user: { name: string; email: string; image?: string | null };
-  quickNotes: QuickNoteRow[] | null;
+  quickNotes: { notes: QuickNoteRow[]; pending: number } | null;
   navCounts: NavCounts | null;
   favorites: FavoriteItem[];
   twentyUrl: string | null;

@@ -120,6 +120,10 @@ historial de hallazgos) todavía nombra esas máquinas: es historia.
 - **Huella de las automatizaciones (E-8, M45):** tabla `automation_runs` — una fila por ejecución de cada barrido, con
   lo que hizo. Es lo que el panel de Sistema › Automatizaciones enseña como «última ejecución»; los `sync.*` la siguen sacando de
   la tabla `jobs`, porque ésos sí pasan por la cola.
+- **⚑ Notas rápidas de la barra lateral = Bandeja (owner 2026-12-30):** escriben en `knowledge_inbox` (fuente
+  `MANUAL`) y enseñan las capturas sin procesar (`listPendingInbox`); lo de abajo sobre `quick_notes` es historia —la
+  tabla y su API siguen, sin uso desde la interfaz—. La **Biblioteca** es una lista sin panel ni barra: el título abre
+  Notion y tipo/sector se cambian en la fila (`CellSelect`).
 - **Bloc de notas rápidas (M44, barra lateral desde 2026-12-27):** tabla `quick_notes` + `packages/application/src/quick-notes/`. Es un cajón de
   **paso**: una nota sale por `fileQuickNote` (se convierte en tarea/decisión/conocimiento/«por revisar») o se descarta,
   y en los dos casos **se borra** —el rastro queda en `audit_logs` con `targetType`/`targetId`—. Por eso **no** tiene

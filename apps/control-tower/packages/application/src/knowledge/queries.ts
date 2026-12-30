@@ -1,4 +1,4 @@
-import { and, eq, asc, desc, ilike, isNull, isNotNull, type SQL } from 'drizzle-orm';
+import { and, eq, asc, desc, ilike, isNull, isNotNull, count, type SQL } from 'drizzle-orm';
 import type { Database } from '@ct/db';
 import { knowledgeInbox, knowledgeItems, learningItems, decisions, documents, assets, reviewItems } from '@ct/db/schema';
 import { SECTOR_SUGGESTIONS } from '@ct/domain';
@@ -15,6 +15,24 @@ export function listInbox(db: Database, ctx: OrgContext, limit?: number) {
     .where(orgEq(knowledgeInbox.organizationId, ctx))
     .orderBy(desc(knowledgeInbox.capturedAt))
     .limit(rowCap(limit));
+}
+
+/**
+ * Capturas sin procesar (`NEW`) para las notas rápidas de la barra lateral (owner 2026-12-30): las `limit` más
+ * recientes y cuántas hay en total. Se carga en cada página, así que no trae la Bandeja entera.
+ */
+export async function listPendingInbox(db: Database, ctx: OrgContext, limit: number) {
+  const where = and(orgEq(knowledgeInbox.organizationId, ctx), eq(knowledgeInbox.status, 'NEW'));
+  const [rows, [total]] = await Promise.all([
+    db
+      .select({ id: knowledgeInbox.id, title: knowledgeInbox.title, rawContent: knowledgeInbox.rawContent })
+      .from(knowledgeInbox)
+      .where(where)
+      .orderBy(desc(knowledgeInbox.capturedAt))
+      .limit(limit),
+    db.select({ n: count() }).from(knowledgeInbox).where(where),
+  ]);
+  return { rows, total: total?.n ?? 0 };
 }
 
 /**

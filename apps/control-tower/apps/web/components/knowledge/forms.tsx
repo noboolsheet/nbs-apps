@@ -28,22 +28,21 @@ export function AssetStatusControl({ id, current }: { id: string; current: strin
   return <StatusSelect endpoint={`/api/v1/assets/${id}/status`} current={current} options={selectableStatus(ASSET_STATUS)} />;
 }
 
+/** Captura rápida a la Bandeja: sólo el texto y el botón; la fuente es siempre `MANUAL` (owner 2026-12-30). */
 export function CaptureForm() {
   const [rawContent, setRawContent] = useState('');
-  const [sourceType, setSourceType] = useState('MANUAL');
   const { error, busy, run } = useFormAction();
   return (
     <form
       className="flex flex-col gap-2"
       onSubmit={async (e) => {
         e.preventDefault();
-        const ok = await run(() => postJson('/api/v1/knowledge-inbox', { rawContent, sourceType }));
+        const ok = await run(() => postJson('/api/v1/knowledge-inbox', { rawContent, sourceType: 'MANUAL' }));
         if (ok) setRawContent('');
       }}
     >
       <textarea className={`${inputCls} min-h-20`} placeholder={t('knowledge.quickCapturePlaceholder')} value={rawContent} onChange={(e) => setRawContent(e.target.value)} required />
       <div className="flex items-center gap-2">
-        <input className={inputCls} placeholder={t('knowledge.captureSourcePlaceholder')} value={sourceType} onChange={(e) => setSourceType(e.target.value)} />
         <button className={submitBtn} disabled={busy}>{t('knowledge.captureAction')}</button>
         {error && <span className="text-xs text-danger">{error}</span>}
       </div>

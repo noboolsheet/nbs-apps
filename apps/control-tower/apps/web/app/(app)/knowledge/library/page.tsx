@@ -1,5 +1,6 @@
 import { getDb } from '@ct/db';
-import { listKnowledgeItems } from '@ct/application';
+import { listKnowledgeItems, listSectors } from '@ct/application';
+import { SECTOR_SUGGESTIONS } from '@ct/domain';
 import { getCurrentContext } from '@/lib/auth-context';
 import { EmptyState } from '@/components/ui/empty-state';
 import { NewRecordButton } from '@/components/ui/new-record-button';
@@ -12,10 +13,12 @@ export const dynamic = 'force-dynamic';
 export default async function LibraryPage() {
   const ctx = await getCurrentContext();
   if (!ctx?.org) return <p className="text-warning">{t('common.noOrg')}</p>;
-  const [rows, notionUrls] = await Promise.all([
+  const [rows, notionUrls, usedSectors] = await Promise.all([
     listKnowledgeItems(getDb(), ctx.org),
     notionUrlsByKnowledgeItem(ctx.org),
+    listSectors(getDb(), ctx.org),
   ]);
+  const sectors = [...SECTOR_SUGGESTIONS, ...usedSectors];
   const items = rows.map((r) => ({ ...r, notionUrl: notionUrls.get(r.id) ?? null }));
 
   return (
@@ -27,7 +30,7 @@ export default async function LibraryPage() {
       {rows.length === 0 ? (
         <EmptyState title={t('knowledge.libraryEmpty')} />
       ) : (
-        <LibraryList items={items} />
+        <LibraryList items={items} sectors={sectors} />
       )}
     </div>
   );

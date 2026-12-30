@@ -1925,6 +1925,25 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
 
+### F-55 · Biblioteca como lista, búsqueda centrada otra vez y notas rápidas a la Bandeja ✅ RESUELTO (2026-12-30)
+
+- **Hallado en:** tres peticiones de la owner (2026-12-30).
+- **Cómo se resolvió:**
+  1. **Biblioteca (y Negocio › Procesos)** sin panel ni barra (`library-list.tsx`): ninguna columna declara `value`,
+     así que no hay buscar/filtrar/agrupar/vistas; el título abre la página de Notion (o es texto si no está
+     espejada) y **tipo** y **sector** son desplegables que guardan al elegir (`components/ui/cell-select.tsx`). El
+     sector ofrece `SECTOR_SUGGESTIONS` más los usados (`listSectors`). Se quedan el estado, el enlace a la url
+     relacionada y archivar por selección. El panel de `knowledge_item` sigue existiendo para crear y para ⌘K.
+  2. **La búsqueda salía en el lateral** desde la fase 11: la barra lateral lleva un `translate` (menú móvil) y eso
+     hace que un `position: fixed` de dentro se coloque respecto a la barra. El diálogo va ahora al `body` con
+     `createPortal` (`global-search.tsx`) y vuelve a salir centrado arriba, como Spotlight.
+  3. **Captura:** fuera el campo de fuente («MANUAL») del formulario de Conocimiento y de la Bandeja; se envía siempre
+     `MANUAL`. **Las notas rápidas de la barra lateral escriben en la Bandeja** (`POST /api/v1/knowledge-inbox`) y
+     enseñan debajo las cinco capturas sin procesar más recientes con el total (`listPendingInbox`), que abren su
+     panel. Se retiran del bloc los destinos (tarea/decisión/…) y el descarte: eso se hace en la Bandeja. La tabla
+     `quick_notes` y su API quedan sin uso desde la interfaz (estaba vacía); no se borran.
+- **Pruebas:** typecheck · lint · unit 318 · build · e2e J1–J21 · `uiux-run.sh` (axe 0 en 53 vistas, objetivos 10/10).
+
 ### F-54 · Contexto plegado, interruptor para los estados de dos valores y fuera la sección de Contactos ✅ RESUELTO (2026-12-30)
 
 - **Hallado en:** tres peticiones de la owner (2026-12-30).

@@ -9,6 +9,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
@@ -350,7 +351,10 @@ export function GlobalSearch() {
         <Search size={16} aria-hidden />
       </button>
 
-      {open && (
+      {/* Al `body` con un portal: la barra lateral lleva un `translate` (menú móvil, fase 11) y un `fixed` dentro de
+          ella se coloca respecto a la barra, no a la ventana: la búsqueda salía en el lateral (owner 2026-12-30). */}
+      {open &&
+        createPortal(
         <div
           className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-24"
           onClick={() => setOpen(false)}
@@ -496,8 +500,9 @@ export function GlobalSearch() {
               {t('palette.hint')}
             </p>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

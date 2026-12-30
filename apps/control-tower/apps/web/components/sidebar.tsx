@@ -194,7 +194,7 @@ export function Sidebar({
   twentyUrl,
 }: {
   user: { name: string; email: string; image?: string | null };
-  quickNotes: QuickNoteRow[] | null;
+  quickNotes: { notes: QuickNoteRow[]; pending: number } | null;
   counts: NavCounts | null;
   favorites: FavoriteItem[];
   twentyUrl: string | null;
@@ -329,7 +329,7 @@ export function Sidebar({
               <FavoriteLinks favorites={favorites} />
               {/* Debajo de los favoritos, el bloc de notas (a mano desde cualquier página). */}
               <hr className="my-2 border-line" />
-              {quickNotes && <QuickNotes notes={quickNotes} />}
+              {quickNotes && <QuickNotes notes={quickNotes.notes} pending={quickNotes.pending} />}
             </>
           )}
         </div>

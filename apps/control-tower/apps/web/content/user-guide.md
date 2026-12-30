@@ -86,8 +86,9 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 - **Conocimiento** — su portada tiene un **buscador** que mira sólo aquí (biblioteca, decisiones, reutilizables,
   aprendizaje, por revisar y los **documentos de Drive por su nombre**), la **captura** rápida a la Bandeja y lo
   **reciente**, con accesos a cada sección y su número. Dentro: **Por revisar** (artículos, vídeos y libros que quieres
-  leer/ver, con su enlace); la **Biblioteca** (notas de conocimiento), que sale **agrupada por tema** (el sector:
-  Programación, IA, Marketing…) y se puede agrupar por fuente desde «Agrupar»; la **Ruta de aprendizaje**
+  leer/ver, con su enlace); la **Biblioteca** (notas de conocimiento), una lista sencilla: el título abre la página en **Notion**, que es
+  donde se lee, y el **tipo**, el **sector** y el **estado** se cambian con su desplegable en la propia fila (sin panel
+  ni filtros, 2026-12-30); la **Ruta de aprendizaje**
   (cursos/habilidades/temas/roadmaps), en columnas Planificado → En progreso → Completado → Pausado y con el **avance
   de cada tema** —cuántos llevas completados de cuántos—; las **Decisiones**, en **línea temporal** por mes y con su
   **cadena** («Cadena: la antigua → … → la vigente»); los **Reutilizables** (repos/plantillas) en **galería**; los
@@ -116,16 +117,11 @@ información tiene UNA fuente de verdad**. Según el dato, la relación es una d
 Los **Recursos** (resources) no tienen sección propia en el menú: se ven y se crean desde la pestaña **"Recursos"** de
 cada **Cliente** o **Proyecto**.
 
-> **El bloc de notas rápidas (barra lateral, debajo de las secciones).** Está en todas las páginas. Para una idea que se te ocurre y **no sabes todavía dónde va**: la escribes
-> ahí y sigues con lo tuyo (⌘/Ctrl + Enter para anotar). Cuando sepas qué es, la nota tiene dos salidas y ninguna más:
-> **convertirla** en **Tarea** (personal), **Decisión**, **Conocimiento** o **Por revisar** —la primera línea pasa a ser
-> el título, el resto el cuerpo, y si pegaste un enlace se aprovecha en «Por revisar»— o **descartarla**. En los dos
-> casos la nota **se va del bloc**: la idea acaba viviendo en un solo sitio, no en dos. Pulsa el texto para reescribirla
-> mientras siga ahí.
->
-> No es la **Bandeja de conocimiento** (esa es para contenido capturado, tiene canales por webhook y acaba en la
-> Biblioteca) ni las **notas de un registro** (esas cuelgan de un cliente, un proyecto…). El bloc no se espeja a
-> Notion: es un pósit.
+> **Las notas rápidas (barra lateral, debajo de las secciones).** Están en todas las páginas. Para una idea que se te
+> ocurre y **no sabes todavía dónde va**: la escribes ahí y sigues con lo tuyo (⌘/Ctrl + Enter para anotar). **Se
+> guarda en la Bandeja de Conocimiento**, igual que la captura de la portada de Conocimiento (2026-12-30): debajo del
+> campo salen las capturas que aún no has procesado, y al pulsar una se abre su panel para pasarla a la Biblioteca o
+> descartarla.
 
 > **La barra lateral.** Las secciones van en cinco grupos: **Mi espacio** (Inicio, Calendario, Tareas) · **Actividad**
 > (Negocio, CRM, Colaboraciones, Portafolio) · **Recursos** (Conocimiento) · **Administración** (MariFer) ·
