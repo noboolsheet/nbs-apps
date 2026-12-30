@@ -1,4 +1,5 @@
 import { and, eq, inArray, ne } from 'drizzle-orm';
+import { deleteRecordTraces } from '../maintenance/archive';
 import type { Database, DbOrTx } from '@ct/db';
 import {
   knowledgeInbox,
@@ -191,13 +192,16 @@ export async function discardInboxItem(db: Database, ctx: OrgContext, inboxId: s
 /** Borra (definitivo) una captura del inbox. Acción manual del usuario (botón Eliminar del panel). */
 export async function deleteInboxItem(db: Database, ctx: OrgContext, inboxId: string) {
   requireCan(ctx.role, 'write');
-  const [row] = await db
-    .delete(knowledgeInbox)
-    .where(and(eq(knowledgeInbox.id, inboxId), orgEq(knowledgeInbox.organizationId, ctx)))
-    .returning();
-  if (!row) throw notFound('knowledge_inbox');
-  await recordAudit(db, ctx, { action: 'DELETE', entityType: 'knowledge_inbox', entityId: inboxId });
-  return row;
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .delete(knowledgeInbox)
+      .where(and(eq(knowledgeInbox.id, inboxId), orgEq(knowledgeInbox.organizationId, ctx)))
+      .returning();
+    if (!row) throw notFound('knowledge_inbox');
+    await deleteRecordTraces(tx, ctx, 'knowledge_inbox', inboxId); // sus notas (F-49)
+    await recordAudit(tx, ctx, { action: 'DELETE', entityType: 'knowledge_inbox', entityId: inboxId });
+    return row;
+  });
 }
 
 /**
@@ -211,11 +215,15 @@ export async function purgeProcessedInbox(db: Database, ctx: OrgContext): Promis
   // la biblioteca —su texto pasó al Resumen del elemento en la misma transacción del promote—, así que conservarla
   // sería una segunda copia de la misma información y la bandeja se llenaría. Las descartadas tampoco se guardan.
   // NO añadir aquí una política de retención "por seguridad": ya se propuso y se rechazó (ver FINDINGS F-23).
-  const rows = await db
-    .delete(knowledgeInbox)
-    .where(and(inArray(knowledgeInbox.status, ['PROCESSED', 'DISCARDED']), orgEq(knowledgeInbox.organizationId, ctx)))
-    .returning({ id: knowledgeInbox.id });
-  return { deleted: rows.length };
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(knowledgeInbox)
+      .where(and(inArray(knowledgeInbox.status, ['PROCESSED', 'DISCARDED']), orgEq(knowledgeInbox.organizationId, ctx)))
+      .returning({ id: knowledgeInbox.id });
+    // Sus notas se van con ellas (F-49): la tabla es polimórfica y no hay FK que las arrastre.
+    for (const r of rows) await deleteRecordTraces(tx, ctx, 'knowledge_inbox', r.id);
+    return { deleted: rows.length };
+  });
 }
 
 // --- Knowledge Item ---

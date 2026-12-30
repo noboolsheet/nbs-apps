@@ -1,4 +1,5 @@
 import { and, eq, desc, isNull } from 'drizzle-orm';
+import { deleteRecordTraces } from '../maintenance/archive';
 import type { Database } from '@ct/db';
 import { resources, projects, clients } from '@ct/db/schema';
 import { createResourceSchema, updateResourceSchema } from '@ct/validation';
@@ -113,12 +114,17 @@ export async function updateResource(db: Database, ctx: OrgContext, id: string, 
 
 export async function deleteResource(db: Database, ctx: OrgContext, id: string) {
   requireCan(ctx.role, 'delete');
-  const [row] = await db
-    .delete(resources)
-    .where(and(eq(resources.id, id), orgEq(resources.organizationId, ctx)))
-    .returning();
-  if (!row) throw notFound('resource');
-  await recordAudit(db, ctx, { action: 'DELETE', entityType: 'resource', entityId: id });
+  // Con sus rastros (F-49): notas, identidad de Notion y envíos pendientes. Sin esto la nota quedaba huérfana, sin
+  // pantalla desde la que verla, y la identidad apuntando a una fila muerta.
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .delete(resources)
+      .where(and(eq(resources.id, id), orgEq(resources.organizationId, ctx)))
+      .returning();
+    if (!row) throw notFound('resource');
+    await deleteRecordTraces(tx, ctx, 'resource', id);
+    await recordAudit(tx, ctx, { action: 'DELETE', entityType: 'resource', entityId: id });
+  });
 }
 
 export function listResourcesByClient(db: Database, ctx: OrgContext, clientId: string) {

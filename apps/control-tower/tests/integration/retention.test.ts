@@ -48,10 +48,31 @@ import {
  * todo lo que una FK bloqueaba, y su orden hijo→padre estaba incompleto — proyectos, clientes, reutilizables,
  * pagos y «por revisar» archivados NO se borraban nunca por mucho que se pulsara «Purgar ahora».
  *
- * No usa `inRollback`: la purga captura errores de FK por fila, y dentro de una transacción un error deja la
- * transacción abortada. Cada test crea su propia organización y la borra al final.
+ * ⚑ F-49 (2026-12-30): **cada test corre en una transacción que se deshace.** Antes confirmaba en la base de dev
+ * (con el motivo de que un error de FK abortaba la transacción; ya no es así: cada borrado de la purga es su propio
+ * savepoint) y con eso `runArchivedPurgeSweep` purgaba DE VERDAD lo archivado de todas las organizaciones, la de la
+ * owner incluida, y dejaba `notion.push` confirmados. Ahora `db` apunta a la transacción del test mientras dura.
  */
-const db = getDb();
+const rootDb = getDb();
+let db = rootDb;
+const ROLLBACK = new Error('__rollback__');
+
+/** Corre `fn` con una organización nueva dentro de una transacción que se deshace al terminar. */
+async function isolated(fn: (ctx: OrgContext) => Promise<void>) {
+  try {
+    await rootDb.transaction(async (tx) => {
+      db = tx as unknown as typeof rootDb;
+      try {
+        await fn(await makeOrg());
+      } finally {
+        db = rootDb;
+      }
+      throw ROLLBACK;
+    });
+  } catch (e) {
+    if (e !== ROLLBACK) throw e;
+  }
+}
 
 /** Crea una organización aislada para el test. */
 async function makeOrg(): Promise<OrgContext> {
@@ -62,36 +83,6 @@ async function makeOrg(): Promise<OrgContext> {
   await db.insert(s.users).values({ id: userId, name: slug, email: `${slug}@ex.com` });
   await db.insert(s.organizationMembers).values({ organizationId, userId, role: 'OWNER' });
   return { userId, organizationId, role: 'OWNER' };
-}
-
-/** Borra todo rastro de la organización del test (incluidas las tablas hijas no archivables). */
-async function dropOrg(ctx: OrgContext) {
-  const org = ctx.organizationId;
-  await db.execute(sql`delete from notes where organization_id = ${org}`);
-  // Tablas con FK a la organización que no son entidades archivables: si falta una, el `delete from organizations`
-  // del final falla con un error de FK y el test se cae al limpiar, no al probar (pasó al añadir `automation_runs`).
-  await db.execute(sql`delete from automation_runs where organization_id = ${org}`);
-  await db.execute(sql`delete from quick_notes where organization_id = ${org}`);
-  await db.execute(sql`delete from sync_runs where organization_id = ${org}`);
-  await db.execute(sql`delete from change_events where organization_id = ${org}`);
-  await db.execute(sql`delete from audit_logs where organization_id = ${org}`);
-  await db.execute(sql`delete from outbox_events where organization_id = ${org}`);
-  await db.execute(sql`delete from project_assets where project_id in (select id from projects where organization_id = ${org})`);
-  await db.execute(sql`update projects set current_phase_id = null where organization_id = ${org}`);
-  await db.execute(sql`delete from project_phases where project_id in (select id from projects where organization_id = ${org})`);
-  await db.execute(sql`delete from service_capabilities where service_id in (select id from services where organization_id = ${org})`);
-  for (const type of [
-    'task', 'deliverable', 'decision', 'resource', 'portfolio_item', 'document', 'review_item', 'payment',
-    'project', 'opportunity', 'contact', 'goal', 'knowledge_item', 'asset', 'learning_item', 'capability',
-    'service', 'client', 'strategic_area',
-  ]) {
-    const meta = ARCHIVABLE[type]!;
-    const c = meta.table as unknown as { organizationId: never };
-    await db.delete(meta.table).where(eq(c.organizationId, org));
-  }
-  await db.delete(s.organizationMembers).where(eq(s.organizationMembers.organizationId, org));
-  await db.delete(s.users).where(eq(s.users.id, ctx.userId));
-  await db.delete(s.organizations).where(eq(s.organizations.id, org));
 }
 
 /** Una fila de CADA entidad archivable, con sus relaciones reales (el grafo completo de FKs). */
@@ -179,8 +170,7 @@ const sync = (c: OrgContext): OrgContext => ({ ...c, userId: 'system' });
 
 describe('purga de archivados', () => {
   it('borra TODAS las entidades archivables, incluidas las que bloqueaban FKs (proyecto, cliente, pago, por revisar)', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const ids = await seedEverything(ctx);
       await archiveAndAge(ctx, ids);
 
@@ -192,14 +182,11 @@ describe('purga de archivados', () => {
       expect(res.skipped).toBe(0);
       expect(res.deleted).toBe(Object.keys(ids).length);
       expect(await remaining(ctx)).toEqual({});
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('conserva (y REPORTA) lo que un registro vivo aún referencia, sin lanzar error', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const cl = await createClient(db, ctx, { name: 'Cliente con proyecto vivo' });
       // El proyecto NO se archiva: mantiene viva la FK hacia el cliente archivado.
       await createProject(db, ctx, { name: 'Proyecto vivo', clientId: cl.id, type: 'CLIENT' });
@@ -210,21 +197,16 @@ describe('purga de archivados', () => {
       expect(res.deleted).toBe(0);
       expect(res.blocked).toEqual({ client: 1 });
       expect(res.skipped).toBe(1);
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('sin política de retención no borra nada', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const cl = await createClient(db, ctx, { name: 'Cliente' });
       await archiveAndAge(ctx, { client: cl.id });
       expect(await purgeArchivedRecords(db, ctx, { retentionDays: 0 })).toEqual({ deleted: 0, skipped: 0, blocked: {} });
       expect((await remaining(ctx)).client).toBe(1);
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 });
 
@@ -236,8 +218,7 @@ async function ageReviewItem(id: string) {
 
 describe('recuento de la purga de tareas completadas (F-44)', () => {
   it('cuenta lo mismo que luego borra: las hechas fuera de plazo, sin las que son padre de otra', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const vieja = await createTask(db, ctx, { title: 'Hecha hace mucho' });
       const padre = await createTask(db, ctx, { title: 'Padre hecho hace mucho' });
       await createTask(db, ctx, { title: 'Subtarea viva', parentTaskId: padre.id });
@@ -250,9 +231,7 @@ describe('recuento de la purga de tareas completadas (F-44)', () => {
       expect(await countPurgeableCompletedTasks(db, ctx, { retentionDays: 30 })).toBe(1);
       expect(await purgeCompletedTasks(db, ctx, { retentionDays: 30 })).toMatchObject({ deleted: 1, skippedParents: 1 });
       expect(await countPurgeableCompletedTasks(db, ctx, { retentionDays: 0 })).toBe(0);
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 });
 
@@ -263,27 +242,23 @@ describe('purga de «Por revisar»', () => {
    * otro sitio—, así que la retención NO puede borrarlo. Antes sí lo hacía: era pérdida de información.
    */
   it('NO borra un revisado que todavía no está en la biblioteca, por viejo que sea', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const revisado = await createReviewItem(db, ctx, { title: 'Revisado sin procesar' });
       await updateReviewItemStatus(db, ctx, revisado.id, 'REVIEWED');
       await ageReviewItem(revisado.id);
 
       expect(await countPurgeableReviewed(db, ctx, { retentionDays: 30 })).toBe(0);
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 });
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 , skipped: 0 });
       const left = await db
         .select({ id: s.reviewItems.id })
         .from(s.reviewItems)
         .where(eq(s.reviewItems.organizationId, ctx.organizationId));
       expect(left.map((r) => r.id)).toEqual([revisado.id]);
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('borra el revisado que YA está en la biblioteca (no se pierde nada: sigue allí)', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pendiente = await createReviewItem(db, ctx, { title: 'Sin revisar' });
       const revisado = await createReviewItem(db, ctx, { title: 'Revisado y procesado' });
       await updateReviewItemStatus(db, ctx, revisado.id, 'REVIEWED');
@@ -291,7 +266,7 @@ describe('purga de «Por revisar»', () => {
       await ageReviewItem(revisado.id);
 
       expect(await countPurgeableReviewed(db, ctx, { retentionDays: 30 })).toBe(1);
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 });
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 , skipped: 0 });
       const left = await db
         .select({ id: s.reviewItems.id })
         .from(s.reviewItems)
@@ -303,44 +278,33 @@ describe('purga de «Por revisar»', () => {
         .from(s.knowledgeItems)
         .where(eq(s.knowledgeItems.id, ki.id));
       expect(survivor).toHaveLength(1);
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('borra los descartados fuera de plazo (descartar no guarda nada que preservar)', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const descartado = await createReviewItem(db, ctx, { title: 'No me interesa' });
       await updateReviewItemStatus(db, ctx, descartado.id, 'DISCARDED');
       await ageReviewItem(descartado.id);
 
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 });
-    } finally {
-      await dropOrg(ctx);
-    }
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 1 , skipped: 0 });
+    });
   });
 
   it('conserva los pendientes aunque sean antiguos', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pendiente = await createReviewItem(db, ctx, { title: 'Sin revisar' });
       await ageReviewItem(pendiente.id);
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 });
-    } finally {
-      await dropOrg(ctx);
-    }
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 30 })).toEqual({ deleted: 0 , skipped: 0 });
+    });
   });
 
   it('sin política de retención conserva todo', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const item = await createReviewItem(db, ctx, { title: 'Revisado' });
       await updateReviewItemStatus(db, ctx, item.id, 'REVIEWED');
-      expect(await purgeReviewedItems(db, ctx, { retentionDays: 0 })).toEqual({ deleted: 0 });
-    } finally {
-      await dropOrg(ctx);
-    }
+      expect(await purgeReviewedItems(db, ctx, { retentionDays: 0 })).toEqual({ deleted: 0 , skipped: 0 });
+    });
   });
 });
 
@@ -351,8 +315,7 @@ describe('purga de «Por revisar»', () => {
  */
 describe('archivado en cascada', () => {
   it('archivar un proyecto se lleva sus tareas y sus entregables', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Proyecto con hijos' });
       const tarea = await createTask(db, ctx, { title: 'Tarea', projectId: pr.id });
       const ent = await createDeliverable(db, ctx, pr.id, { name: 'Entregable' });
@@ -363,14 +326,11 @@ describe('archivado en cascada', () => {
       const [d] = await db.select().from(s.deliverables).where(eq(s.deliverables.id, ent.id));
       expect(t!.archivedAt).not.toBeNull();
       expect(d!.archivedAt).not.toBeNull();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('restaurar devuelve los hijos que se archivaron CON él, y sólo esos', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Proyecto' });
       const propia = await createTask(db, ctx, { title: 'Archivada aparte', projectId: pr.id });
       const conElPadre = await createTask(db, ctx, { title: 'Archivada con el proyecto', projectId: pr.id });
@@ -384,14 +344,11 @@ describe('archivado en cascada', () => {
       const [b] = await db.select().from(s.tasks).where(eq(s.tasks.id, conElPadre.id));
       expect(a!.archivedAt, 'la que se archivó aparte sigue archivada').not.toBeNull();
       expect(b!.archivedAt, 'la que fue con el proyecto vuelve').toBeNull();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('gracias a la cascada, la purga del proyecto ya avanza (antes se bloqueaba para siempre)', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Proyecto a purgar' });
       await createTask(db, ctx, { title: 'Tarea', projectId: pr.id });
       await createDeliverable(db, ctx, pr.id, { name: 'Entregable' });
@@ -403,16 +360,13 @@ describe('archivado en cascada', () => {
       const res = await purgeArchivedRecords(db, ctx, { retentionDays: 1 });
       expect(res.skipped).toBe(0);
       expect(await remaining(ctx)).toEqual({});
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 });
 
 describe('el CRM se archiva en el origen', () => {
   it('cliente, contacto y oportunidad no se pueden archivar ni restaurar a mano', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const cl = await createClient(db, ctx, { name: 'Cliente de Twenty' });
       const co = await createContact(db, ctx, { email: 'x@ex.com', clientId: cl.id });
       const op = await createOpportunity(db, sync(ctx), { name: 'Oportunidad', clientId: cl.id });
@@ -423,14 +377,11 @@ describe('el CRM se archiva en el origen', () => {
       // Y siguen vivos: el rechazo es antes de tocar nada.
       const [row] = await db.select().from(s.clients).where(eq(s.clients.id, cl.id));
       expect(row!.archivedAt).toBeNull();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('`listArchived` los marca como no restaurables y dice por qué están archivados', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const cl = await createClient(db, ctx, { name: 'Desaparecido de Twenty' });
       const pr = await createProject(db, ctx, { name: 'Proyecto archivado a mano' });
       // Como lo deja la reconciliación del sync.
@@ -453,16 +404,13 @@ describe('el CRM se archiva en el origen', () => {
       expect(proyectos?.restorable).toBe(true);
       // El archivado a mano no escribe motivo: la pantalla lo muestra como «Archivado a mano».
       expect(proyectos?.items[0]?.reason).toBe('manual');
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 });
 
 describe('borrado definitivo por selección', () => {
   it('borra lo archivado, ignora lo vivo y avisa de lo que algo vivo aún usa', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const archivado = await createKnowledgeItem(db, ctx, { title: 'Archivado' });
       const vivo = await createKnowledgeItem(db, ctx, { title: 'Vivo' });
       await archiveRecords(db, ctx, { entityType: 'knowledge_item', ids: [archivado.id] });
@@ -478,14 +426,11 @@ describe('borrado definitivo por selección', () => {
         .from(s.knowledgeItems)
         .where(eq(s.knowledgeItems.organizationId, ctx.organizationId));
       expect(quedan.map((r) => r.id)).toEqual([vivo.id]);
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('arrastra a los hijos archivados (si no, su FK bloqueaba al padre y no se borraba nunca)', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Proyecto con hijos' });
       const tarea = await createTask(db, ctx, { title: 'Tarea', projectId: pr.id });
       const sub = await createTask(db, ctx, { title: 'Subtarea', projectId: pr.id, parentTaskId: tarea.id });
@@ -500,14 +445,11 @@ describe('borrado definitivo por selección', () => {
       });
       expect(await remaining(ctx)).toEqual({});
       expect(sub.id).toBeTruthy();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('conserva —y lo dice— lo que una fila viva sigue referenciando', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Proyecto' });
       const doc = await createDocument(db, ctx, { name: 'Documento vivo', projectId: pr.id });
       // El proyecto se archiva (y arrastra tareas/entregables), pero el DOCUMENTO no es hijo de la cascada.
@@ -524,9 +466,7 @@ describe('borrado definitivo por selección', () => {
         blocked: 0,
         skipped: 0,
       });
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 });
 
@@ -537,8 +477,7 @@ describe('autoarchivado por estado terminal', () => {
   }
 
   it('archiva lo cerrado hace más de una semana y deja en paz lo reciente', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const viejo = await createProject(db, ctx, { name: 'Cerrado hace tiempo' });
       const reciente = await createProject(db, ctx, { name: 'Cerrado ayer' });
       await db.update(s.projects).set({ status: 'CLOSED' }).where(eq(s.projects.id, viejo.id));
@@ -553,14 +492,11 @@ describe('autoarchivado por estado terminal', () => {
       const [r] = await db.select().from(s.projects).where(eq(s.projects.id, reciente.id));
       expect(v!.archivedAt).not.toBeNull();
       expect(r!.archivedAt).toBeNull();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('recoge lo que quedó con el viejo estado «Archivado», que no archivaba nada', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const dec = await createDecision(db, ctx, { title: 'Decisión', decision: 'Algo' });
       await db.update(s.decisions).set({ status: 'ARCHIVED' }).where(eq(s.decisions.id, dec.id));
       await ageUpdated('decisions', dec.id, 30);
@@ -568,14 +504,11 @@ describe('autoarchivado por estado terminal', () => {
       expect((await archiveTerminalRecords(db, ctx, {})).byEntity.decision).toBe(1);
       const [d] = await db.select().from(s.decisions).where(eq(s.decisions.id, dec.id));
       expect(d!.archivedAt).not.toBeNull();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('arrastra a los hijos del proyecto que archiva', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Proyecto cerrado' });
       const tarea = await createTask(db, ctx, { title: 'Tarea', projectId: pr.id });
       await db.update(s.projects).set({ status: 'CLOSED' }).where(eq(s.projects.id, pr.id));
@@ -584,14 +517,11 @@ describe('autoarchivado por estado terminal', () => {
       await archiveTerminalRecords(db, ctx, {});
       const [t] = await db.select().from(s.tasks).where(eq(s.tasks.id, tarea.id));
       expect(t!.archivedAt).not.toBeNull();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 
   it('no toca las tareas por su cuenta (tienen su propia política de retención)', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Proyecto activo' });
       const tarea = await createTask(db, ctx, { title: 'Tarea hecha', projectId: pr.id, status: 'DONE' });
       await ageUpdated('tasks', tarea.id, 90);
@@ -600,9 +530,7 @@ describe('autoarchivado por estado terminal', () => {
       expect(res.byEntity.task).toBeUndefined();
       const [t] = await db.select().from(s.tasks).where(eq(s.tasks.id, tarea.id));
       expect(t!.archivedAt).toBeNull();
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 });
 
@@ -613,8 +541,7 @@ describe('autoarchivado por estado terminal', () => {
  */
 describe('huella de la purga (E-8)', () => {
   it('lo que se conserva porque algo vivo lo usa deja el run «con advertencias», no en verde', async () => {
-    const ctx = await makeOrg();
-    try {
+    await isolated(async (ctx) => {
       const pr = await createProject(db, ctx, { name: 'Con documento vivo' });
       await createDocument(db, ctx, { name: 'Documento', projectId: pr.id });
       await archiveRecords(db, ctx, { entityType: 'project', ids: [pr.id] });
@@ -627,8 +554,6 @@ describe('huella de la purga (E-8)', () => {
       const detail = await getAutomation(db, ctx, 'sweep.archived_purge');
       expect(detail.lastRunStatus).toBe('COMPLETED_WITH_WARNINGS');
       expect(detail.lastRunResult).toMatchObject({ skipped: 1 });
-    } finally {
-      await dropOrg(ctx);
-    }
+    });
   });
 });

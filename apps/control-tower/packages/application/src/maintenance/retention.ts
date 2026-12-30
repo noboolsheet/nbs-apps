@@ -147,7 +147,8 @@ export async function runReviewPurgeSweep(
     const days = settings?.reviewRetentionDays;
     if (typeof days !== 'number' || days <= 0) return null;
     const res = await purgeReviewedItems(db, ctx, { retentionDays: days, now });
-    return { deleted: res.deleted };
+    // `skipped` = lo que tiene página en Notion y se conserva (F-49): deja el run «con advertencias».
+    return { deleted: res.deleted, skipped: res.skipped };
   });
   return { organizations, deleted: totals.deleted ?? 0 };
 }

@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { deleteRecordTraces } from '../maintenance/archive';
 import type { Database } from '@ct/db';
 import { reviewItems } from '@ct/db/schema';
 import { isReviewItemFrozen, type ReviewItemStatus } from '@ct/domain';
@@ -204,6 +205,13 @@ function purgeableReviewWhere(ctx: OrgContext, cutoff: Date) {
   );
 }
 
+/**
+ * ¿Tiene página en Notion? (F-49) «Por revisar» es bidireccional: borrarlo aquí dejaba la página allí, el sync la
+ * volvía a importar como fila nueva y la retención la volvía a borrar, para siempre. Hasta que la owner decida si
+ * purgar en CT debe archivar también la página de Notion, lo que tiene página se CONSERVA y se cuenta.
+ */
+const mirroredInNotion = sql`exists (select 1 from external_identities ei where ei.internal_type = 'review_item' and ei.internal_id = ${reviewItems.id} and ei.provider = 'NOTION')`;
+
 /** Cuántos elementos borraría AHORA `purgeReviewedItems` (F-44: lo dice la confirmación de «Purgar ahora»). */
 export async function countPurgeableReviewed(
   db: Database,
@@ -214,7 +222,7 @@ export async function countPurgeableReviewed(
   const days = opts.retentionDays;
   if (days == null || days <= 0) return 0;
   const cutoff = new Date((opts.now ?? new Date()).getTime() - days * 86_400_000);
-  const [row] = await db.select({ n: count() }).from(reviewItems).where(purgeableReviewWhere(ctx, cutoff));
+  const [row] = await db.select({ n: count() }).from(reviewItems).where(and(purgeableReviewWhere(ctx, cutoff), sql`not ${mirroredInNotion}`));
   return Number(row?.n ?? 0);
 }
 
@@ -222,14 +230,15 @@ export async function purgeReviewedItems(
   db: Database,
   ctx: OrgContext,
   opts: { retentionDays?: number | null; now?: Date } = {},
-): Promise<{ deleted: number }> {
+): Promise<{ deleted: number; skipped: number }> {
   requireCan(ctx.role, 'delete');
   const days = opts.retentionDays;
-  if (days == null || days <= 0) return { deleted: 0 };
+  if (days == null || days <= 0) return { deleted: 0, skipped: 0 };
   const cutoff = new Date((opts.now ?? new Date()).getTime() - days * 86_400_000);
+  const [kept] = await db.select({ n: count() }).from(reviewItems).where(and(purgeableReviewWhere(ctx, cutoff), mirroredInNotion));
   const rows = await db
     .delete(reviewItems)
-    .where(purgeableReviewWhere(ctx, cutoff))
+    .where(and(purgeableReviewWhere(ctx, cutoff), sql`not ${mirroredInNotion}`))
     .returning({ id: reviewItems.id, title: reviewItems.title, status: reviewItems.status });
   // Rastro en `audit_logs` como en los otros barridos de retención: el elemento desaparece, el registro de que
   // se borró (y por qué) se conserva.
@@ -240,6 +249,7 @@ export async function purgeReviewedItems(
       entityId: r.id,
       metadata: { reason: 'review-retention', title: r.title, status: r.status, retentionDays: days },
     });
+    await deleteRecordTraces(db, ctx, 'review_item', r.id); // sus notas y envíos pendientes (F-49)
   }
-  return { deleted: rows.length };
+  return { deleted: rows.length, skipped: Number(kept?.n ?? 0) };
 }

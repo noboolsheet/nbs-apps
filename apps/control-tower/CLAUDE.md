@@ -281,8 +281,11 @@ pnpm build               # build (web standalone). El warning de BETTER_AUTH_SEC
 pnpm --filter @ct/db generate|migrate|seed
 ```
 
-Los tests de integración usan `inRollback` (transacción revertida) o limpian sus filas; es seguro correrlos contra la
-DB de dev **con el worker parado**: `docker compose stop worker` antes y `docker compose start worker` después. Si
+Los tests de integración corren **todos** dentro de una transacción que se deshace (`inRollback`, o `isolated` en
+`automation`/`twenty-push`/`retention`). **Un test que llame a algo global** —despachar el outbox, reclamar un job,
+rotar logs, un barrido `run*Sweep`— tiene que apartar antes, dentro de su transacción, los trabajos y eventos
+ajenos: esas funciones no miran la organización, y confirmándolos se comían los envíos reales, borraban el historial
+de jobs y purgaban lo archivado de la owner (F-50, pasó el 2026-12-30). Aun así, córrelos **con el worker parado**: `docker compose stop worker` antes y `docker compose start worker` después. Si
 está levantado, reclama cada 2 s los eventos del outbox que crean los tests, se los quita (falla
 `twenty-push.test.ts`, sólo en la suite completa) y los manda al Twenty de dev con la clave real (pasó el
 2026-12-30: `PATCH /rest/opportunities/EXT-O1 → 400`). Añade `DATABASE_URL=...` delante del comando.

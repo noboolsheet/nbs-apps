@@ -125,11 +125,14 @@ export function PurgeArchivedRow() {
 /** Purga de la cola «Por revisar» (lo ya revisado o descartado). */
 export function PurgeReviewedRow() {
   return (
-    <PurgeRow<{ deleted: number }>
+    <PurgeRow<{ deleted: number; skipped: number }>
       endpoint="/api/v1/maintenance/purge-reviewed"
       title={t('settings.retentionReviewItems')}
       describe={(n) => t('settings.purgeReviewedDescribe', { n })}
-      result={(d) => t('settings.purgeDone', { n: String(d.deleted) })}
+      result={(d) =>
+        t('settings.purgeDone', { n: String(d.deleted) }) +
+        (d.skipped ? ` ${t('settings.purgeKeptNotion', { n: String(d.skipped) })}` : '')
+      }
     />
   );
 }

@@ -1,4 +1,5 @@
 import { and, eq, desc, isNull } from 'drizzle-orm';
+import { deleteRecordTraces } from '../maintenance/archive';
 import type { Database } from '@ct/db';
 import { learningItems } from '@ct/db/schema';
 import { createLearningItemSchema, updateLearningItemSchema } from '@ct/validation';
@@ -71,12 +72,16 @@ export async function updateLearningItem(db: Database, ctx: OrgContext, id: stri
 
 export async function deleteLearningItem(db: Database, ctx: OrgContext, id: string) {
   requireCan(ctx.role, 'delete');
-  const [row] = await db
-    .delete(learningItems)
-    .where(and(eq(learningItems.id, id), orgEq(learningItems.organizationId, ctx)))
-    .returning();
-  if (!row) throw notFound('learning_item');
-  await recordAudit(db, ctx, { action: 'DELETE', entityType: 'learning_item', entityId: id });
+  // Con sus rastros (F-49): notas, identidad de Notion y envíos pendientes.
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .delete(learningItems)
+      .where(and(eq(learningItems.id, id), orgEq(learningItems.organizationId, ctx)))
+      .returning();
+    if (!row) throw notFound('learning_item');
+    await deleteRecordTraces(tx, ctx, 'learning_item', id);
+    await recordAudit(tx, ctx, { action: 'DELETE', entityType: 'learning_item', entityId: id });
+  });
 }
 
 /** Todos los items de learning (para la lista y el espejo a Notion; campos escalares). */

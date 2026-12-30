@@ -373,6 +373,7 @@ export async function deleteProjectPhase(db: Database, ctx: OrgContext, phaseId:
       .set({ currentPhaseId: null, updatedAt: new Date() })
       .where(and(eq(projects.id, phase.projectId), eq(projects.currentPhaseId, phaseId)));
     await tx.delete(projectPhases).where(eq(projectPhases.id, phaseId));
+    await deleteRecordTraces(tx, ctx, 'project_phase', phaseId); // sus notas (F-49)
     await recordAudit(tx, ctx, { action: 'DELETE', entityType: 'project_phase', entityId: phaseId });
     return { deleted: true };
   });
@@ -728,16 +729,20 @@ export async function purgeCompletedTasks(
       continue;
     }
     try {
-      await db.delete(tasks).where(and(eq(tasks.id, t.id), orgEq(tasks.organizationId, ctx)));
-      // DESPUÉS del borrado, como en la purga de archivados: si la FK lo bloquea, la fila sigue viva y su
-      // puntero tiene que seguir ahí. Este barrido NO limpiaba nada (la misma trampa que M40 arregló en la
-      // purga de archivados): dejaba la identidad de sync huérfana y las notas colgando.
-      await deleteRecordTraces(db, ctx, 'task', t.id);
-      await recordAudit(db, ctx, {
-        action: 'DELETE',
-        entityType: 'task',
-        entityId: t.id,
-        metadata: { reason: 'retention', title: t.title, retentionDays: opts.retentionDays },
+      // Todo o nada por tarea (F-49), como `hardDelete`: si la FK bloquea el borrado, sólo se deshace esta tarea, y
+      // dentro de una transacción mayor el error no la deja abortada (aquí es un savepoint).
+      await db.transaction(async (tx) => {
+        await tx.delete(tasks).where(and(eq(tasks.id, t.id), orgEq(tasks.organizationId, ctx)));
+        // DESPUÉS del borrado, como en la purga de archivados: si la FK lo bloquea, la fila sigue viva y su
+        // puntero tiene que seguir ahí. Este barrido NO limpiaba nada (la misma trampa que M40 arregló en la
+        // purga de archivados): dejaba la identidad de sync huérfana y las notas colgando.
+        await deleteRecordTraces(tx, ctx, 'task', t.id);
+        await recordAudit(tx, ctx, {
+          action: 'DELETE',
+          entityType: 'task',
+          entityId: t.id,
+          metadata: { reason: 'retention', title: t.title, retentionDays: opts.retentionDays },
+        });
       });
       deleted++;
     } catch (e) {

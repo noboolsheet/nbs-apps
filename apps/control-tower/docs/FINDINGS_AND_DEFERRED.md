@@ -15,7 +15,8 @@ Leyenda impacto: 🟢 cosmético/menor · 🟡 funcional visible · 🔴 decisi�
 > **Plan completo (2026-12-27):** Fase 1 (Colaboraciones, M47), Fase 2 (contratos en la ficha del cliente, M48),
 > Fase 3 (MariFer, M49), Fase 4 (Inicio) y Fase 5 (Calendario), todas cerradas el mismo día. **Lo que sigue
 > abierto de verdad:** E-20 (lo que el plan deja fuera) · HAB-1 (Telegram, sin implementar por decisión del owner) ·
-> E-9a · E-18 · A-7/E-11. Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
+> E-9a · E-18 · A-7/E-11 · **F-50 del 8 al 20** (sin pedir todavía) y su decisión sobre «Por revisar» en Notion.
+> Con los datos reales por meter (ver la cabecera de `BUILD_LOG.md`).
 
 > **⚑ Nota (2026-12-27, noche): plan de rediseño UI/UX** (`UIUX_PLAN_2027.md`), sacado del análisis heurístico que
 > encargó la owner. Sus correcciones inmediatas están en **F-44**, y lo que deja fuera (con el selector de ámbito ❌), en
@@ -1923,6 +1924,62 @@ descartaron: moverían gobierno del CRM a CT, que es justo lo que ADR-009 evita.
         sync lee el día en la zona de la organización (`closeDay`), no recortando el ISO en UTC.
 - **Un test mío que no probaba nada:** el del #1 para facturas pasaba porque faltaba `taxableAmount`, no por la fecha.
   Ahora los rechazos de F-49 comprueban la ruta exacta del error (`issues[].path`).
+
+### F-50 · Lo que quedó sin revisar en F-49 (rutas API, tests por dentro, `system-health`, `identity`, i18n): del 1 al 7 ✅ RESUELTO (2026-12-30) · del 8 al 20 🟡 ABIERTO
+
+- **Hallado en:** la revisión de lo que el informe de F-49 dejó como «no revisado», que pidió la owner. Dos agentes
+  (las 119 rutas API una a una; los tests de integración por dentro) y a mano `system-health.ts`, `identity.ts` y
+  las claves de `es.ts` (todas existen: fijas, plurales y las 26 dinámicas). Tests nuevos en `review-f49.test.ts`.
+- **Daño real visto al revisar:** el historial de trabajos terminados de la organización de la owner anterior al
+  2026-12-30 06:00 **desapareció**; casi seguro lo borró el test de rotación (#2) en las pasadas de tests del mismo
+  día. Era sólo el log de jobs: `sync_runs`, los datos y el outbox real (7 eventos, todos procesados) siguen enteros.
+- **Cómo se resolvió:**
+  1. **Los tests se comían envíos reales a Notion/Twenty.** `automation.test.ts` y `twenty-push.test.ts` despachaban
+     el outbox de TODA la base confirmando filas. Ahora cada test corre en `isolated(...)`: una transacción que
+     aparta todos los trabajos y eventos ajenos (los borra dentro de ella), crea su organización y se deshace. En
+     `twenty-push` el parámetro se llama `db` y es la transacción, así que el cuerpo no cambió; sus `toThrow()` piden
+     ya `FIELD_OWNED_EXTERNALLY`. El test de atomicidad del outbox prueba ahora el rollback de verdad.
+  2. **El test de rotación borraba el historial real de jobs** (la rotación es global). Va en el mismo aislamiento y
+     exige `rowCount === 3` exacto.
+  3. **`retention.test.ts` purgaba de verdad lo archivado de todas las organizaciones.** Todo el fichero corre dentro
+     de una transacción (`db` apunta a ella mientras dura el test; fuera `dropOrg`). Para eso
+     `purgeCompletedTasks` borra cada tarea en su propia transacción, como `hardDelete`: dentro de otra es un
+     savepoint, y fuera el borrado y la limpieza de rastros ya no pueden quedar a medias.
+     Comprobado: antes y después de la suite completa la base tiene las mismas filas en `jobs`, `outbox_events`,
+     `log_archives`, `organizations`, `automation_runs` y `audit_logs`.
+  4. **Un registro con origen y espejo se trataba como del espejo.** `getIdentityForInternal` prefiere el origen a
+     Notion, y `assertNotEditingOwnedFields` mira TODAS las identidades (`listIdentitiesForRecord`). Caso real: uno de
+     los 4 reutilizables con GitHub + Notion salía como «Notion» y dejaba editar nombre, descripción y URL del repo.
+  5. **Borrados sin rastros:** `deleteResource`, `deleteLearningItem`, `deleteProjectPhase`, `deleteInboxItem`,
+     `purgeProcessedInbox` y `purgeReviewedItems` llaman ya a `deleteRecordTraces` (notas, identidades, envíos
+     pendientes), en la misma transacción que el borrado. **«Por revisar» con página en Notion no se purga:** se
+     conserva y se cuenta (`skipped`, el run sale «con advertencias» y Ajustes lo dice), porque borrarlo aquí hacía
+     que el sync de Notion lo volviera a importar y la retención lo borrara otra vez, sin fin. **Decisión abierta de
+     la owner:** si purgar en CT debe archivar también la página en Notion (archivaría el cuerpo escrito allí).
+  6. **Los 500 no se escribían en ningún log.** `errorResponse` (`apps/web/lib/api.ts`) escribe `logger.error` con el
+     mensaje, la pila y la causa para lo que va al cliente como «Error interno» (y los `AppError` de tipo INTERNAL).
+  7. **El cuerpo decidía dónde iba una tarea creada desde un contexto.** `POST /projects/:id/tasks` y
+     `POST /opportunities/:id/tasks` fijan proyecto, oportunidad, `personal` y `parentTaskId` después del cuerpo.
+- **🟡 Sigue abierto (del 8 al 20 del informe):**
+  8. «Outbox pendiente» en Estado del sistema dice siempre «Sí» (`hasPendingOutbox` no filtra por estado).
+  9. Descartar una captura ya PROCESSED la marca DISCARDED (`discardInboxItem` no mira el estado).
+  10. «Crear colaboración desde la oportunidad»: 409 en vez de 404 si no existe; dos pestañas crean dos (sin índice
+      único); lleva a una colaboración archivada.
+  11. 500 en vez de 400: ids sin `parseId` en favoritos, vistas guardadas, historial y documentos; `?year=1e10`;
+      `entityType: "constructor"` en archivar/restaurar/purgar (`Object.hasOwn`).
+  12. Alta de reutilizable desde proyecto en dos pasos sin transacción; `assetId` sin validar.
+  13. Los handlers reales del outbox del worker no tienen test (volver a `return` en vez de `OutboxDeferred` no
+      pondría nada en rojo).
+  14. Tests que no prueban lo que dicen: `reorder` (falla por otro motivo), tres que sólo miran la forma.
+  15. Tests de Inicio que calculan «hoy» en UTC (coinciden porque la organización de prueba no tiene zona).
+  16. Escrituras sin `requireCan`: reintentar/descartar envíos y lanzar un sync (latente: sólo hay una usuaria).
+  17. `provider` de integración como texto libre y sin UNIQUE (org, provider).
+  18. El aviso de «worker parado» mira sólo la cola de jobs; los barridos no pasan por ella.
+  19. «Decided at» a Notion recortado en UTC (`isoDate`).
+  20. Altas que responden 200 en vez de 201; `readOnlyReason` en castellano desde cuatro rutas (fuera de `es.ts`);
+      una decena de `rejects.toThrow()` sin código.
+- **Sin comprobar:** el tipo de evento de Calendar («ubicación de trabajo»), porque la caché no lo guarda; unas 60
+  rutas finas de PATCH/POST revisadas por muestreo.
 
 ### F-47 · Nueve páginas pintaban la ruta de navegación dos veces, y dos guardas de test no corrían nunca ✅ RESUELTO (2026-12-29)
 

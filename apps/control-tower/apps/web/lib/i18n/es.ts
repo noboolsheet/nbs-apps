@@ -1308,6 +1308,7 @@ export const es = {
   'settings.purgeDone': 'Purga hecha: {n} borrado(s).',
   'settings.purgeKeptParents': '{n} conservada(s) por tener subtareas.',
   'settings.purgeKeptReferenced': '{n} conservado(s) porque otro registro aún los usa.',
+  'settings.purgeKeptNotion': 'Se conservan {n} con página en Notion: si se borraran aquí, el sync los volvería a traer.',
   'tasks.nativeSource': 'Control Tower (tarea nativa)',
   'tasks.readOnlyProjectClosed': 'La colaboración está cerrada; la tarea es de solo lectura.',
   'tasks.readOnlyOpportunityArchived': 'La oportunidad está archivada; la tarea es de solo lectura.',

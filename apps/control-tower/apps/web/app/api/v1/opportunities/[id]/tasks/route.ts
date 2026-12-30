@@ -20,7 +20,9 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
     const { id } = await params;
     parseId(id);
     const body = (await readJson(req)) as Record<string, unknown>;
-    const data = await createTask(getDb(), org, { ...body, opportunityId: id });
+    // El sitio de la tarea lo decide la URL, no el cuerpo (F-49): con un `projectId` en el cuerpo, el proyecto ganaba
+    // a la oportunidad y la «tarea de preventa» acababa en una colaboración, sin oportunidad.
+    const data = await createTask(getDb(), org, { ...body, opportunityId: id, projectId: undefined, personal: undefined, parentTaskId: undefined });
     return NextResponse.json({ data }, { status: 201 });
   });
 }

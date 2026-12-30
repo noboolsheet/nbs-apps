@@ -86,7 +86,12 @@ export async function listIdentitiesByInternalType(
     .where(and(orgEq(externalIdentities.organizationId, ctx), eq(externalIdentities.internalType, internalType)));
 }
 
-/** Identidad externa de una entidad interna concreta (para el detalle: "Open in CRM"). */
+/**
+ * Identidad externa de una entidad interna concreta (para el detalle: "Open in CRM" y la insignia de procedencia).
+ * Si tiene varias, **gana el ORIGEN sobre el espejo** (F-49): un reutilizable que viene de GitHub y además se espeja
+ * en Notion es «de GitHub». Antes salía una cualquiera, y si era la de Notion el panel decía «Notion» y dejaba
+ * editar lo que manda GitHub.
+ */
 export async function getIdentityForInternal(
   db: Database,
   ctx: OrgContext,
@@ -109,7 +114,10 @@ export async function getIdentityForInternal(
         eq(externalIdentities.internalType, internalType),
         eq(externalIdentities.internalId, internalId),
       ),
-    );
+    )
+    // Notion es el espejo de CT; cualquier otro proveedor es el origen del registro.
+    .orderBy(sql`${externalIdentities.provider} = 'NOTION'`, externalIdentities.provider)
+    .limit(1);
   return row ?? null;
 }
 
@@ -149,12 +157,11 @@ export async function assertNotEditingOwnedFields(
   internalId: string,
   incoming: Record<string, unknown>,
 ): Promise<void> {
-  const identity = await getIdentityForInternal(db, ctx, internalType, internalId);
-  if (!identity) return;
-  const owned = ownedFields(internalType, identity.provider);
-  const violated = owned.find((f) => f in incoming && incoming[f] !== undefined);
-  if (violated) {
-    throw fieldOwnedExternally(violated, PROVIDER_LABEL[identity.provider] ?? identity.provider);
+  // TODAS las identidades (F-49): con dos (GitHub + espejo en Notion) se miraba una cualquiera, y si era la de Notion
+  // los campos de GitHub se podían editar y el siguiente sync los pisaba.
+  for (const identity of await listIdentitiesForRecord(db, ctx, internalType, internalId)) {
+    const violated = ownedFields(internalType, identity.provider).find((f) => f in incoming && incoming[f] !== undefined);
+    if (violated) throw fieldOwnedExternally(violated, PROVIDER_LABEL[identity.provider] ?? identity.provider);
   }
 }
 

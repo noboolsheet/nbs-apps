@@ -37,6 +37,15 @@ import {
   runAutomationNow,
   getAutomation,
   closeDay,
+  createAsset,
+  updateAsset,
+  upsertIdentity,
+  getIdentityForInternal,
+  createNote,
+  deleteResource,
+  createReviewItem,
+  updateReviewItemStatus,
+  purgeReviewedItems,
   type OrgContext,
 } from '@ct/application';
 import { TwentyAdapter, type TwentyDataSource, type TwentyRawRecord } from '@ct/integrations';
@@ -384,5 +393,46 @@ describe('F-49 #20 — sueltos', () => {
     expect(closeDay('2027-01-02T11:20:00.000Z', '2027-01-02', 'Europe/Rome')).toBe('2027-01-02');
     expect(closeDay('2027-01-02', '2027-01-02', 'Europe/Rome')).toBe('2027-01-02');
     expect(closeDay(undefined, undefined, 'UTC')).toBeUndefined();
+  });
+});
+
+describe('F-49 (tercera tanda) #4 — un registro con origen y espejo es del origen', () => {
+  it('un reutilizable de GitHub espejado en Notion no deja editar lo que manda GitHub', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const a = await createAsset(tx, ctx, { name: 'repo', assetType: 'TEMPLATE' });
+      // La de Notion primero: antes la consulta podía devolver ésta y el candado desaparecía.
+      await upsertIdentity(tx, ctx, { provider: 'NOTION', externalType: 'page', externalId: `n-${a.id}`, internalType: 'asset', internalId: a.id });
+      await upsertIdentity(tx, ctx, { provider: 'GITHUB', externalType: 'repo', externalId: `g-${a.id}`, internalType: 'asset', internalId: a.id });
+      expect((await getIdentityForInternal(tx, ctx, 'asset', a.id))!.provider).toBe('GITHUB');
+      await expect(updateAsset(tx, ctx, a.id, { name: 'otro' })).rejects.toMatchObject({ code: 'FIELD_OWNED_EXTERNALLY' });
+    });
+  });
+});
+
+describe('F-49 (tercera tanda) #5 — los borrados se llevan sus rastros', () => {
+  it('borrar un recurso borra sus notas', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const cl = await createClient(tx, ctx, { name: 'Cliente' });
+      const r = await createResource(tx, ctx, { name: 'Servidor', type: 'hosting', clientId: cl.id });
+      await createNote(tx, ctx, { entityType: 'resource', entityId: r.id, body: 'contraseña en 1Password' });
+      await deleteResource(tx, ctx, r.id);
+      expect(await tx.select().from(s.notes).where(eq(s.notes.entityId, r.id))).toHaveLength(0);
+    });
+  });
+
+  it('la purga de «Por revisar» conserva lo que tiene página en Notion y lo cuenta', async () => {
+    await inRollback(async (tx) => {
+      const ctx = await makeOrg(tx);
+      const a = await createReviewItem(tx, ctx, { title: 'Sin Notion' });
+      const b = await createReviewItem(tx, ctx, { title: 'Con Notion' });
+      for (const it of [a, b]) await updateReviewItemStatus(tx, ctx, it.id, 'DISCARDED');
+      await upsertIdentity(tx, ctx, { provider: 'NOTION', externalType: 'page', externalId: `p-${b.id}`, internalType: 'review_item', internalId: b.id });
+      const res = await purgeReviewedItems(tx, ctx, { retentionDays: 1, now: new Date(Date.now() + 3 * 86_400_000) });
+      expect(res).toEqual({ deleted: 1, skipped: 1 });
+      const left = await tx.select().from(s.reviewItems).where(eq(s.reviewItems.organizationId, ctx.organizationId));
+      expect(left.map((r) => r.id)).toEqual([b.id]);
+    });
   });
 });

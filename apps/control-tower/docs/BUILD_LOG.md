@@ -46,11 +46,28 @@ Leyenda estado: ⬜ pendiente · 🚧 en curso · ✅ hecho · ⛔ bloqueado
 >
 > **Revisión del 2026-12-30 (F-48): cerrada.** Los diecinueve puntos se hicieron en dos tandas. **Segunda revisión
 > (F-49): cerrada**, los veinte puntos en dos tandas el mismo día (migración **M56**, `0040`).
+> **Lo que F-49 dejó sin revisar (F-50):** del 1 al 7 hechos; del 8 al 20 anotados, sin pedir. Ojo: el historial de
+> jobs anterior al 2026-12-30 06:00 se perdió (lo borró un test, ya arreglado).
 >
 > **Abierto en el backlog:** E-21 · E-20 (lo que el plan dejó fuera: releer el stage de Twenty antes de escribirlo, evidencia
 > para `PROPOSAL_SENT`/`ONBOARDED`, calendario de Academy «sólo ocupado», sesiones y saldos de horas, Integraciones en
 > pestañas/Learning/agentes/Gmail/Sheets) · automatizaciones bloqueadas por HAB-1 (bot de Telegram elegido, **no
-> implementar todavía**) · E-9a, E-18, A-7/E-11. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+> implementar todavía**) · E-9a, E-18, A-7/E-11 · F-50 del 8 al 20. En espera de servidor: F-31, E-14 y la contraseña de Postgres.
+
+## 2026-12-30 — Lo que quedó sin revisar: tests que tocaban datos reales y seis arreglos más (F-50)
+
+- **Tests de integración aislados:** `automation`, `twenty-push` y `retention` ya no confirman nada. Antes se comían
+  los envíos pendientes a Notion/Twenty, borraban el historial real de jobs (pasó hoy: se perdió el anterior a las
+  06:00) y ejecutaban la purga real de archivados. Comprobado con la suite completa: la base queda igual.
+- **Origen sobre espejo:** un registro de GitHub espejado en Notion es «de GitHub» y no deja editar lo de GitHub.
+- **Borrados con sus rastros** en recursos, aprendizaje, fases, capturas y las purgas; «Por revisar» con página en
+  Notion se conserva y se avisa (decisión de la owner pendiente: ¿archivar también la página?).
+- **Los 500 se escriben en el log** de la web.
+- **Tareas creadas desde una colaboración u oportunidad** van siempre a esa colaboración u oportunidad.
+
+Verificado: typecheck · lint · unit **306** · integración **289** (con el worker parado; antes y después, mismas filas
+en `jobs`, `outbox_events`, `log_archives`, `organizations`, `automation_runs` y `audit_logs`) · build · e2e J1–J21.
+Web y worker reconstruidos.
 
 ## 2026-12-30 — Segunda revisión, segunda tanda: del 12 al 20 (F-49)
 

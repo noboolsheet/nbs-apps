@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { z } from '@ct/validation';
-import { AppError, isAppError, toClientError, HTTP_STATUS_BY_KIND } from '@ct/shared';
+import { AppError, isAppError, toClientError, HTTP_STATUS_BY_KIND, logger } from '@ct/shared';
 import { withQueryStats } from '@ct/db';
 import { requireCurrentContext, type CurrentContext } from './auth-context';
 import { rateLimit } from './rate-limit';
@@ -79,10 +79,14 @@ export function errorResponse(e: unknown): NextResponse {
     );
   }
   if (isAppError(e)) {
+    // Un INTERNAL es un fallo nuestro (p. ej. `mapDbError` con «Error de base de datos»): al cliente va genérico,
+    // así que el detalle tiene que quedar en el log o no queda en ningún sitio (F-49).
+    if (e.kind === 'INTERNAL') logInternal(e);
     return NextResponse.json({ error: toClientError(e) }, { status: HTTP_STATUS_BY_KIND[e.kind] });
   }
   const status = (e as { status?: number })?.status ?? 500;
   const unauth = status === 401;
+  if (status >= 500) logInternal(e);
   return NextResponse.json(
     {
       error: {
@@ -93,6 +97,20 @@ export function errorResponse(e: unknown): NextResponse {
     },
     { status },
   );
+}
+
+/**
+ * Lo que el cliente recibe como «Error interno» se escribe entero en el log del contenedor web (F-49): antes un 500
+ * no dejaba rastro y no había forma de saber qué había pasado. Sin datos de la petición: sólo el error y su causa.
+ */
+function logInternal(e: unknown): void {
+  const err = e instanceof Error ? e : new Error(String(e));
+  const cause = (err as { cause?: unknown }).cause;
+  logger.error('api: error interno', {
+    error: err.message,
+    stack: err.stack,
+    ...(cause ? { cause: cause instanceof Error ? cause.message : String(cause) } : {}),
+  });
 }
 
 export async function readJson(req: Request): Promise<unknown> {
